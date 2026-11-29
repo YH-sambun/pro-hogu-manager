@@ -1291,7 +1291,7 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#na
 document.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('[data-hq]');if(q){e.preventDefault();e.stopPropagation();document.body.classList.toggle('showhelp')}},true);
 hdr.addEventListener('click',e=>{const hb=e.target.closest('#helpBtn,#helpBtn2');if(hb){document.body.classList.toggle('showhelp');render()}});
 // 기존 게임 동작 (경기 진행·리그·친구 리그·저장 코드·사진 올리기)
-const REALA=new Set(['dkdel','dkdelx','slotout','dkvload','tview','tvx','tsk','tss','lgtab','mstab','oft','guest','start','auto','newseason','pa','inn','end','fin','tk','copy','load','reset','more','rmphoto','dexmore','dexclr','dexhv','phexp','ntcok','ntcall','cpok','lumore','vercheck','abonly','abmore','luview','decknew','decksave','deckren','deckload','deckdel','lustat','dism','synview','bldmore','bldclr','bldfrom','bldapply','bldsave','bldrec','bldview','luana','bldcode','bldimg','bldimp','coupon','eqon','eqoff','eqsl','eqmore','mssub','msgo','msclose','msopt','theme','work']);
+const REALA=new Set(['dkdel','dkdelx','slotout','dkvload','tview','tvx','tsk','tss','ldk','lgtab','mstab','oft','guest','start','auto','newseason','pa','inn','end','fin','tk','copy','load','reset','more','rmphoto','dexmore','dexclr','dexhv','phexp','ntcok','ntcall','cpok','lumore','vercheck','abonly','abmore','luview','decknew','decksave','deckren','deckload','deckdel','lustat','dism','synview','bldmore','bldclr','bldfrom','bldapply','bldsave','bldrec','bldview','luana','bldcode','bldimg','bldimp','coupon','eqon','eqoff','eqsl','eqmore','mssub','msgo','msclose','msopt','theme','work']);
 function realClick(b){const a=b.dataset.a;if(a.startsWith('o-')){oAct(a,b);return}if(a.startsWith('m-')){mAct(a,b);return}
   if(a==='start')startGame(false);else if(a==='auto')startGame(true);else if(a==='newseason'){newSeason();render()}
   else if(a==='pa'){pa(G,true);render()}else if(a==='inn'){const h=G.half,n=G.inn;let k=0;while(!G.done&&G.half===h&&G.inn===n&&k++<300)pa(G);render()}
@@ -1327,7 +1327,7 @@ function realClick(b){const a=b.dataset.a;if(a.startsWith('o-')){oAct(a,b);retur
   else if(a==='theme'){S.theme=b.dataset.v||'';S.setbOpen=1;save();render()}
   else if(a==='work'){S.work=!S.work;save();render()}
   else if(a==='mssub'){S.msSub={line:b.dataset.line,sel:{}};S.msMsg='';render()}
-  else if(a==='tsk'){S.tsK=b.dataset.k;S.tsS='';render()}else if(a==='tss'){S.tsS=b.dataset.k;render()}
+  else if(a==='tsk'){S.tsK=b.dataset.k;S.tsS='';render()}else if(a==='tss'){S.tsS=b.dataset.k;render()}else if(a==='ldk'){S.ldK=b.dataset.k;render()}
   else if(a==='tview'){S['tv_'+b.dataset.g]=+b.dataset.i;render();scrollTo(0,0)}else if(a==='tvx'){S['tv_'+b.dataset.g]=null;render()}
   else if(a==='lgtab'){S['tv_'+b.dataset.g]=null;S['lgTab_'+b.dataset.g]=b.dataset.k;render();scrollTo(0,0)}
   else if(a==='mstab'){S.msTab=b.dataset.k;S.dexLim=0;render()}

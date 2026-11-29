@@ -873,6 +873,7 @@ body.xl .lgtabs2 button.on{background:#217346!important;color:#fff!important;bor
 .tsrow>b{width:3em;color:var(--gold)}
 .tsr{padding:3px 9px;border-radius:8px;border:1px solid var(--line);font-size:13px;background:rgba(0,0,0,.25)}
 .tsr b{color:var(--ink)}.tsr small{color:var(--mute)}
+.lrk{display:block;font-size:10px;color:var(--mute);line-height:1.1}.lrk.top{color:#7fe0a3;font-weight:700}tr.me .lrk{color:#f0b48a}.ldtabs{flex-wrap:wrap}.ldtabs button.p{border-color:rgba(200,35,58,.45)}.ldr td b{color:var(--ink)}body.xl .lrk.top{color:#107c10!important}
 .tsr.top{border-color:#4fbf7d}.tsr.top b{color:#7fe0a3}.tsr.low{border-color:#c8233a}.tsr.low b{color:#ff8a7a}
 .thb{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}.thb.on{color:var(--gold)}
 body.xl .tsr{background:#fff!important;border-radius:0!important;border-color:#d4d4d4!important}body.xl .tsr b{color:#222!important}body.xl .tsr.top b{color:#107c10!important}body.xl .tsr.low b{color:#c00!important}body.xl .tsrow>b{color:#217346}
@@ -1441,7 +1442,9 @@ function manage(g,f){
   const lo=[1,1,1,0,-1][cv],hi=[3,3,4,4,4][cv],cfree=closer&&!g.used[f].has(closer.id)&&p.c.id!==closer.id;
   if(cfree&&!(p.starter&&ERA_SP(p.c.year)>1.05&&p.bf<lim(p)*.85)&&((g.inn>=9&&lead>=lo&&lead<=hi&&(clean||cv>=1)&&(lead>0||f===1||g.inn>9))||((cv>=4||fx.close8)&&g.inn===8&&(g.outs===2||fx.close8)&&lead>0&&lead<=(fx.close8?3:2)))){bring(g,f,closer,'마무리');return}
   const setup=T.pen[1];if(g.inn===8&&lead>0&&lead<=3&&g.outs===0&&setup&&!g.used[f].has(setup.id)&&!(p.starter&&p.bf<lim(p)*.8)){bring(g,f,setup,'셋업');return}
-  const need=p.bf>=lim(p)||(p.starter&&p.r>=[8,7,6,5,4][tac.hook]+Math.round(Math.max(0,ERA_SP(p.c.year)-0.82)*5))||(!p.starter&&p.r>=[4,3,3,2,2][tac.relief]&&p.bf>=3);
+  // 2026-11-29 SJ: 컨디션 유지 등판. 점수 차 4점 이상인 7~9회 시작에, 다 쉰(피로 0) 마무리·셋업·필승조·접전 중 한 명이 확률로 1이닝 던짐
+  if(g.inn>=7&&g.outs===0&&clean&&Math.abs(lead)>=4&&(p.starter?ERA_SP(p.c.year)<=1.05&&p.bf>=lim(p)*.7:p.outs>=3)){g.cck=g.cck||{};const ck=f+'-'+g.inn;if(!g.cck[ck]){g.cck[ck]=1;const cs=T.pen.slice(0,4).filter(c=>c&&!(c.fat>0)&&!g.used[f].has(c.id)&&c.id!==p.c.id);if(cs.length&&rnd()<.4){const c=cs[Math.floor(rnd()*cs.length)];bring(g,f,c,'컨디션 조절');g.pit[f].cond=1;return}}}
+  const need=(p.cond&&p.outs>=3&&Math.abs(lead)>=4)||p.bf>=lim(p)||(p.starter&&p.r>=[8,7,6,5,4][tac.hook]+Math.round(Math.max(0,ERA_SP(p.c.year)-0.82)*5))||(!p.starter&&p.r>=[4,3,3,2,2][tac.relief]&&p.bf>=3);
   if(!need)return;
   // 2026-11-28 SJ: 중계 보직. pen[2] 필승조(7회 이후 동점~3점 리드), pen[3] 접전(점수 차 3점 이내), pen[4] 롱릴리프(5회 이전 선발 강판, 길게 던짐), pen[5] 패전처리(5점 이상 차). 그 상황 보직이 없거나 지쳤으면 다음 순서
   // 중계5 추격조(1~3점 뒤질 때), 중계6 전천후(어느 상황이든 앞 순서 다음)
@@ -2923,6 +2926,8 @@ function bldModal(){const c0=byId[S.bmodal];if(!c0)return '';const c=simCard(c0)
 //  · tix.prem / block / star / gg / ch / ex / legend / abr / pick (econ.js TIX 참고)
 // 형식: {id:'nYYYYMMDD-x', d:'YYYY-MM-DD', t:'제목', b:['바뀐 점 한 줄', ...], rw:{tix:{pk_n:10}}}
 var NOTICES=[
+ {id:'n1129c',d:'2026-11-29',t:'불펜 컨디션 조절 등판',b:['점수 차가 큰 경기에도 쉬고 있던 필승조·마무리가 컨디션 조절 등판'],rw:{tix:{pk_n:10}}},
+ {id:'n1129b',d:'2026-11-29',t:'기록실 순위 추가',b:['기록실에 개인 순위 추가. 타율 · 홈런 · 타점 · 안타 · 도루 · 출루율 · 평균자책 · 다승 · 세이브 · 탈삼진 부문별 리그 전체 TOP 10과 구단 표시.','부문마다 우리 선수 최고 순위 한눈에. 10위 밖이면 표 아래에 따로 표시.','내 선수 시즌 기록 · 팀 기록 표의 숫자 옆에 리그 순위 표시.','타율 · 출루율은 규정타석(팀 경기×3.1), 평균자책은 규정이닝(팀 경기×1) 적용.'],rw:{tix:{pk_n:10}}},
  {id:'n1129a',d:'2026-11-29',t:'폰 속도 · 동기화 개선',b:['라인업 아래 보유 카드는 60장씩 표시(더 보기 버튼). 카드가 많을 때 라인업 화면이 크게 빨라짐.','폰 홈 맨 위에 공지 · 쿠폰 입력 칸과 계정 동기화 상태 표시. 지금 동기화 버튼은 받기 후 올리기.','PC에서 고친 덱 · 라인업이 홈 화면 앱(폰)에서 옛 내용으로 되돌아가던 문제 수정. 앱으로 돌아올 때 자동으로 다시 받음.','폰에서는 업무 모드 버튼 숨김.'],rw:{tix:{pk_n:10}}},
  {id:'n1128z3',d:'2026-11-28',t:'쿠폰 보상 누락 수정',b:['쿠폰에 들어 있던 블록 팩 · 커리어하이 · 레전드 선택권 · 구단 묶음 팩 등이 지급되지 않던 문제 수정.','이미 그 쿠폰을 썼다면 같은 코드를 한 번 더 넣으면 빠졌던 보상만 지급.','구단 묶음 · 연도 묶음 · 구단 · 팀 팩 확정권도 열기 전에 구단·연도 고르기.'],rw:{tix:{pk_n:10}}},
  {id:'n1128z2',d:'2026-11-28',t:'쿠폰 보상 팝업',b:['쿠폰을 쓰면 받은 보상을 팝업으로 표시. 확정권 보기 버튼으로 바로 이동.'],rw:{tix:{pk_n:10}}},
@@ -3400,11 +3405,12 @@ function gamesHTML(L){const G=(L.gl||[]).slice().reverse();if(!G.length)return '
    ${x.hl.length?`<ol class="glog">${x.hl.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}</details>`}).join('')}</section>`}
 // 내 선수 시즌 누적 기록(정규시즌, L.ps)
 function statsHTML(L){const P=Object.values(L.ps||{}).filter(r=>r.t===0);if(!P.length)return '';const nm=r=>esc((byId[baseId(r.id)]||{}).name||'?'),f3=v=>v.toFixed(3).replace(/^0/,'');
+  const LR=ldrRank(L),rkS=(k,r)=>{const x=LR[k]&&LR[k].ix.get(r);return x?`<small class="lrk${x.rk<=3?' top':''}">${x.rk}위</small>`:''};
   const Bt=P.filter(r=>r.ab+r.bb>0).sort((a,b)=>(b.ab+b.bb)-(a.ab+a.bb)),Pt=P.filter(r=>r.outs>0).sort((a,b)=>b.outs-a.outs);
-  return `<section class="band"><details><summary><b>내 선수 시즌 기록</b></summary><div class="scroll"><table class="tbl"><thead><tr><th class="l">타자</th><th>타율</th><th>출루율</th><th>타수</th><th>안타</th><th>홈런</th><th>타점</th><th>도루</th><th>볼넷</th><th>보살</th><th>실책</th></tr></thead><tbody>
-  ${Bt.map(r=>`<tr><td class="l">${nm(r)}</td><td>${r.ab?f3(r.h/r.ab):'-'}</td><td>${f3((r.h+r.bb)/Math.max(1,r.ab+r.bb))}</td><td>${r.ab}</td><td>${r.h}</td><td>${r.hr}</td><td>${r.rbi}</td><td>${r.sb}</td><td>${r.bb}</td><td>${r.a||0}</td><td>${r.e||0}</td></tr>`).join('')}</tbody></table>
+  return `<section class="band"><details><summary><b>내 선수 시즌 기록</b> <small class="note">옆 숫자는 리그 순위</small></summary><div class="scroll"><table class="tbl"><thead><tr><th class="l">타자</th><th>타율</th><th>출루율</th><th>타수</th><th>안타</th><th>홈런</th><th>타점</th><th>도루</th><th>볼넷</th><th>보살</th><th>실책</th></tr></thead><tbody>
+  ${Bt.map(r=>`<tr><td class="l">${nm(r)}</td><td>${r.ab?f3(r.h/r.ab):'-'}${rkS('avg',r)}</td><td>${f3((r.h+r.bb)/Math.max(1,r.ab+r.bb))}${rkS('obp',r)}</td><td>${r.ab}</td><td>${r.h}${rkS('h',r)}</td><td>${r.hr}${rkS('hr',r)}</td><td>${r.rbi}${rkS('rbi',r)}</td><td>${r.sb}${rkS('sb',r)}</td><td>${r.bb}</td><td>${r.a||0}</td><td>${r.e||0}</td></tr>`).join('')}</tbody></table>
   <table class="tbl"><thead><tr><th class="l">투수</th><th>평균자책</th><th>이닝</th><th>승</th><th>세이브</th><th>탈삼진</th><th>실점</th></tr></thead><tbody>
-  ${Pt.map(r=>`<tr><td class="l">${nm(r)}</td><td>${(r.er*27/r.outs).toFixed(2)}</td><td>${Math.floor(r.outs/3)}.${r.outs%3}</td><td>${r.w}</td><td>${r.sv}</td><td>${r.so}</td><td>${r.er}</td></tr>`).join('')}</tbody></table></div></details></section>`}
+  ${Pt.map(r=>`<tr><td class="l">${nm(r)}</td><td>${(r.er*27/r.outs).toFixed(2)}${rkS('era',r)}</td><td>${Math.floor(r.outs/3)}.${r.outs%3}</td><td>${r.w}${rkS('w',r)}</td><td>${r.sv}${rkS('sv',r)}</td><td>${r.so}${rkS('so',r)}</td><td>${r.er}</td></tr>`).join('')}</tbody></table></div></details></section>`}
 const hlOf=(g,pr)=>({a:pr[0],h:pr[1],sc:g.sc,log:(gameMVP(g)?['경기 MVP · '+gameMVP(g)]:[]).concat(g.log.filter(x=>HLK.includes(x.k)||/보살|실책|저지/.test(x.txt)).map(x=>`${x.inn}회${x.half?'말':'초'} ${x.txt}`).slice(-14))});
 function ylStep(L){let res=null,msg='';
   if(!L.post){res=lgPlay(L,null);msg+=midAS(L);if(L.round>=L.sched.length){const inP=ylStartPost(L);msg+=` · 정규시즌 ${L.rank}위${L.titleMsg||''}${inP?' · 포스트시즌 진출':' · 포스트시즌 진출 실패'}`+ylAdvance(L)}}
@@ -3470,18 +3476,36 @@ function muHTML(L,pr,label,aS,aA){const T=S.team,e=validate(),A=teamOf(pr[0],L),
 function ladderHTML(s){return `<div class="btns" style="flex-wrap:wrap;margin-top:8px" aria-label="리그 단계">${TIERS.map((t,i)=>`<span class="chip lad ${i+1===s.tier?'cur':i+1<=(S.lgBest||1)?'done':'todo'}">${i+1<s.tier||(i+1!==s.tier&&i+1<=(S.lgBest||1))?'✓ ':''}${i+1}. ${t.n}</span>`).join('')}</div>`}
 // 리그 화면 탭(SJ 2026-11-26): 감독실 판 + 상세는 탭으로 나눠 한 화면에 하나씩
 // 팀 기록(SJ 2026-11-26, OOTP 참고): 리그 모든 팀 공격·수비 기록 + 항목별 우리 팀 순위
+// 개인 순위(SJ 2026-11-29): 리그 전체 선수 부문별 순위 · 규정타석(팀 경기×3.1)·규정이닝(팀 경기×1) 적용
+const LDC=[['avg','타율',1,r=>r.ab?r.h/r.ab:0,v=>v.toFixed(3).replace(/^0/,''),'b'],['hr','홈런',1,r=>r.hr,v=>v,'b'],['rbi','타점',1,r=>r.rbi,v=>v,'b'],['h','안타',1,r=>r.h,v=>v,'b'],['sb','도루',1,r=>r.sb,v=>v,'b'],['obp','출루율',1,r=>(r.h+r.bb)/Math.max(1,r.ab+r.bb),v=>v.toFixed(3).replace(/^0/,''),'b'],
+ ['era','평균자책',0,r=>r.er*27/r.outs,v=>v.toFixed(2),'p'],['w','다승',1,r=>r.w,v=>v,'p'],['sv','세이브',1,r=>r.sv,v=>v,'p'],['so','탈삼진',1,r=>r.so,v=>v,'p']];
+function ldrRank(L){
+ const P=Object.values(L.ps||{}),gp=L.st.map(x=>x.w+x.l+x.d),out={};
+ for(const [k,,hi,f,,ty] of LDC){const ok=k==='avg'||k==='obp'?r=>r.ab+r.bb>=Math.max(1,gp[r.t]*3.1):k==='era'?r=>r.outs>0&&r.outs>=Math.max(1,gp[r.t]*3):ty==='b'?r=>r.ab+r.bb>0:r=>r.outs>0;
+  const Q=P.filter(ok).map(r=>({r,v:f(r)})).filter(x=>isFinite(x.v)&&(k==='avg'||k==='obp'||k==='era'||x.v>0));Q.sort((a,b)=>hi?b.v-a.v:a.v-b.v);
+  let rk=0;Q.forEach((x,i)=>{if(!i||x.v!==Q[i-1].v)rk=i+1;x.rk=rk});out[k]={Q,ix:new Map(Q.map(x=>[x.r,x]))}}
+ return out}
+function leadersHTML(L){const P=Object.values(L.ps||{});if(!P.some(r=>r.ab+r.outs>0))return '';const R=ldrRank(L),K=LDC.find(c=>c[0]===S.ldK)||LDC[0],[k,n,,,fm]=K,D=R[k];
+ const nm=r=>esc((byId[baseId(r.id)]||{}).name||'?');
+ const best=LDC.map(([k2,n2,,,f2])=>{const m=R[k2].Q.find(x=>x.r.t===0);return m?`<span class="tsr${m.rk<=3?' top':''}">${n2} <b>${m.rk}위</b> <small>${nm(m.r)} ${f2(m.v)}</small></span>`:''}).filter(Boolean).join('');
+ const top=D.Q.slice(0,10),mine=D.Q.filter(x=>x.r.t===0&&x.rk>10).slice(0,3);
+ const row=x=>`<tr class="${x.r.t===0?'me':''}"><td>${x.rk}</td><td class="l">${nm(x.r)}</td><td class="l"><small>${esc(tname(x.r.t,L))}</small></td><td><b>${fm(x.v)}</b></td></tr>`;
+ return `<section class="band ldr"><div class="tools"><h3 style="margin:0;margin-right:auto">개인 순위 <small class="note">리그 전체 선수 · 타율·출루율 규정타석, 평균자책 규정이닝</small></h3></div>
+ ${best?`<div class="tsrow"><b>우리</b>${best}</div>`:''}
+ <div class="tabs ldtabs" style="margin:10px 0 6px">${LDC.map(([k2,n2,,,,ty])=>`<button class="${k===k2?'on':''}${ty==='p'?' p':''}" data-a="ldk" data-k="${k2}">${n2}</button>`).join('')}</div>
+ ${D.Q.length?`<div class="scroll"><table class="tbl"><thead><tr><th>순위</th><th class="l">선수</th><th class="l">구단</th><th>${n}</th></tr></thead><tbody>${top.map(row).join('')}${mine.length?`<tr><td colspan="4" class="note">· · ·</td></tr>`+mine.map(row).join(''):''}</tbody></table></div>`:`<p class="note">아직 ${n} 순위에 들 만한 기록 없음${k==='avg'||k==='obp'||k==='era'?' (규정 미달)':''}</p>`}</section>`}
 function teamStatsHTML(L){const N=L.teams.length,T=Array.from({length:N},(_,i)=>({i,ab:0,h:0,hr:0,bb:0,sb:0,outs:0,er:0,so:0,sv:0,e:0}));
  for(const r of Object.values(L.ps||{})){const t=T[r.t];if(!t)continue;t.ab+=r.ab;t.h+=r.h;t.hr+=r.hr;t.bb+=r.bb;t.sb+=r.sb;t.outs+=r.outs;t.er+=r.er;t.so+=r.so;t.sv+=r.sv;t.e+=r.e||0}
  if(!T.some(t=>t.ab))return '';const f3=v=>v.toFixed(3).replace(/^0/,'');
  for(const t of T){const st=L.st[t.i]||{};t.g=(st.w||0)+(st.l||0)+(st.d||0);t.rs=st.rs||0;t.ra=st.ra||0;t.avg=t.ab?t.h/t.ab:0;t.obp=t.ab+t.bb?(t.h+t.bb)/(t.ab+t.bb):0;t.era=t.outs?t.er*27/t.outs:0}
  const OF=[['avg','타율',f3,1],['obp','출루율',f3,1],['hr','홈런',v=>v,1],['rs','득점',v=>v,1],['sb','도루',v=>v,1]],DF=[['era','평균자책',v=>v.toFixed(2),0],['ra','실점',v=>v,0],['so','탈삼진',v=>v,1],['sv','세이브',v=>v,1],['e','실책',v=>v,0]];
- const rk=(k,hi)=>{const me=T[0][k];return 1+T.filter(t=>hi?t[k]>me:t[k]<me).length};
+ const rk2=(x,k,hi)=>1+T.filter(t=>hi?t[k]>x[k]:t[k]<x[k]).length,rk=(k,hi)=>rk2(T[0],k,hi);
  const chips=(C)=>C.map(([k,n,f,hi])=>{const r=rk(k,hi);return `<span class="tsr${r<=3?' top':r>N-3?' low':''}">${n} <b>${r}위</b> <small>${f(T[0][k])}</small></span>`}).join('');
  const K=S.tsK||'o',C=K==='o'?OF:DF,sk=S.tsS&&C.find(c=>c[0]===S.tsS)||C[0],R=T.slice().sort((a,b)=>sk[3]?b[sk[0]]-a[sk[0]]:a[sk[0]]-b[sk[0]]);
- return `<section class="band tstat"><div class="tools"><h3 style="margin:0;margin-right:auto">팀 기록 <small class="note">리그 ${N}팀 중 우리 팀 순위</small></h3></div>
+ return `<section class="band tstat"><div class="tools"><h3 style="margin:0;margin-right:auto">팀 기록 <small class="note">리그 ${N}팀 · 칸 옆 숫자는 부문 순위</small></h3></div>
  <div class="tsrow"><b>공격</b>${chips(OF)}</div><div class="tsrow"><b>수비</b>${chips(DF)}</div>
  <div class="tabs" style="margin:10px 0 6px">${[['o','공격'],['d','수비']].map(([k,n])=>`<button class="${K===k?'on':''}" data-a="tsk" data-k="${k}">${n}</button>`).join('')}</div>
- <div class="scroll"><table class="tbl"><thead><tr><th></th><th class="l">구단</th><th>경기</th>${C.map(([k,n])=>`<th><button class="thb${sk[0]===k?' on':''}" data-a="tss" data-k="${k}">${n}${sk[0]===k?' ▾':''}</button></th>`).join('')}</tr></thead><tbody>${R.map((t,j)=>`<tr class="${t.i===0?'me':''}"><td>${j+1}</td><td class="l"><i class="dot" style="background:${t.i===0?'#e07a45':L.teams[t.i].color}"></i>${tvLink(t.i,L)}</td><td>${t.g}</td>${C.map(([k,,f])=>`<td>${f(t[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`}
+ <div class="scroll"><table class="tbl"><thead><tr><th></th><th class="l">구단</th><th>경기</th>${C.map(([k,n])=>`<th><button class="thb${sk[0]===k?' on':''}" data-a="tss" data-k="${k}">${n}${sk[0]===k?' ▾':''}</button></th>`).join('')}</tr></thead><tbody>${R.map((t,j)=>`<tr class="${t.i===0?'me':''}"><td>${j+1}</td><td class="l"><i class="dot" style="background:${t.i===0?'#e07a45':L.teams[t.i].color}"></i>${tvLink(t.i,L)}</td><td>${t.g}</td>${C.map(([k,,f,hi])=>`<td>${f(t[k])}<small class="lrk">${rk2(t,k,hi)}위</small></td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`}
 // 다른 팀 보기(SJ 2026-11-26): 순위표·팀 기록의 구단 이름을 누르면 그 팀 라인업·투수진·시즌 기록
 const tvLink=(i,L)=>`<button class="tvl" data-a="tview" data-g="${MODEK(L)}" data-i="${i}">${esc(tname(i,L))}</button>`;
 // 다른 팀 라인업 보드(읽기 전용): 내 라인업 화면처럼 카드 줄로
@@ -3513,14 +3537,14 @@ function vSeason(){
     :`<p class="note" style="margin:8px 0 0">다음 경기 ${wdayOf(s)} · 정규시즌 남은 경기 ${s.sched.length-s.round} · ${md(s.wk+864e5)} 24시에 마감 · 상위 4팀 포스트시즌</p>`;
   const pr=s.over?null:curPair(s),six=head+poTxt+state;
   // SJ 2026-11-26: 리그 화면 첫머리 = 감독실 3×2 판, 나머지 상세는 접어 둠
-  return lgPage('lg',[['ofc','감독실',tb=>ofcHTML(s,{right:tb,key:'lg',title:'주간 리그',pill:esc(tierName(s.tier)),prog:po&&mx?`${po.st} ${mx.a===0?mx.w[0]:mx.w[1]}승 ${mx.a===0?mx.w[1]:mx.w[0]}패`:undefined,sixT:'리그 진행',six,idle:s.over||s.regDone?poTxt+state:''})],['lu','라인업',()=>vLineup()],['sc','일정',()=>(pr?`<section class="hero">${muHTML(s,pr,`${s.round+1}/${s.sched.length}경기`,'start','auto')}</section>`:'')+lastRes(s)+gamesHTML(s)],['st','기록실',()=>teamStatsHTML(s)+myTeamHTML(s,'lg')+(statsHTML(s)||'<section class="band"><p class="note">아직 기록 없음</p></section>')+titleHTML(s)],['lg','리그 정보',()=>`<section class="band"><h3>리그 진행</h3>${six}</section>`+standFull(s)]],{L:s,title:'주간 리그',pill:esc(tierName(s.tier))})} // 구단 설정·백업·초기화는 홈 화면 아래(ui2 vHome)
+  return lgPage('lg',[['ofc','감독실',tb=>ofcHTML(s,{right:tb,key:'lg',title:'주간 리그',pill:esc(tierName(s.tier)),prog:po&&mx?`${po.st} ${mx.a===0?mx.w[0]:mx.w[1]}승 ${mx.a===0?mx.w[1]:mx.w[0]}패`:undefined,sixT:'리그 진행',six,idle:s.over||s.regDone?poTxt+state:''})],['lu','라인업',()=>vLineup()],['sc','일정',()=>(pr?`<section class="hero">${muHTML(s,pr,`${s.round+1}/${s.sched.length}경기`,'start','auto')}</section>`:'')+lastRes(s)+gamesHTML(s)],['st','기록실',()=>teamStatsHTML(s)+leadersHTML(s)+myTeamHTML(s,'lg')+(statsHTML(s)||'<section class="band"><p class="note">아직 기록 없음</p></section>')+titleHTML(s)],['lg','리그 정보',()=>`<section class="band"><h3>리그 진행</h3>${six}</section>`+standFull(s)]],{L:s,title:'주간 리그',pill:esc(tierName(s.tier))})} // 구단 설정·백업·초기화는 홈 화면 아래(ui2 vHome)
 function vYears(){useMode('yl');const L=S.yl,won=S.ylWon||{};ranked();
   if(L&&!L.done){const pr=curPair(L),c=L.post&&L.post.cur,nx=ylNextAt(Date.now()),hm=t=>{const d=new Date(t+H9);return `${md(t)} ${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`};
     const stage=L.post?`${c.nm} · ${tname(c.lo,L)} ${c.w[0]} : ${c.w[1]} ${tname(c.hi,L)} (${c.need}선승)`:`정규시즌 ${Math.min(L.round+1,L.sched.length)}/${L.sched.length}라운드 · ${wdayOf(L)}`;
     const six=`<p class="mini" title="${L.teams.length>=8?'상위 4팀 포스트시즌(준PO 2선승·PO 3선승·KS 4선승)':'상위 2팀 한국시리즈(4선승)'}">${stage} · ${L.teams.length}팀</p><p title="08~23시 15분마다 자동 진행 · 직접 눌러 앞당길 수 있음">다음 자동 <b>${hm(nx)}</b>${pr?` · 내 다음 상대 <b>${esc(tname(pr[0]===0?pr[1]:pr[0],L))}</b>`:L.post?'':' · 다음 라운드는 휴식'}</p><div class="btns" style="margin-top:10px">${!L.post?`<button data-a="m-torest" ${pr?'':'disabled'} title="휴식 라운드나 포스트시즌 직전, 최대 ${YL_RUN_MAX}경기까지 결과만 보기로 이어서 진행">다음 휴식일까지 자동</button>`:''}</div>
     <div class="ylquit">${S.ylQuit&&Date.now()-S.ylQuit<8000?`<span class="note" style="margin:0">정말 ${L.year} 리그 포기? 기록과 보상 삭제.</span><button data-a="m-quit" data-c="1" class="danger">포기하기</button><button data-a="m-quitx" class="ghost">취소</button>`:`<button data-a="m-quit" class="ghost quitb">이 리그 포기…</button>`}</div>`; // SJ 2026-11-28: 자동 버튼이 사라지면 포기 버튼이 그 자리로 밀려와 잘못 눌림 → 자리 고정 + 확인 단계
     return lgPage('yl',[['ofc','감독실',tb=>ofcHTML(L,{right:tb,key:'yl',title:L.year+' 리그',pill:L.post?'포스트시즌':'정규시즌',start:'m-start',auto:'m-auto',startN:'하이라이트 보기',prog:L.post?esc(c.nm):`${Math.min(L.round+1,L.sched.length)}/${L.sched.length}라운드`,sixT:'시즌 진행',six,idle:`<p class="note">${L.post?'내 경기 없음':'이번 라운드는 휴식'}</p><div class="tools"><button class="big" data-a="m-bye">다음 ${L.post?'경기':'라운드'} 진행</button><button data-a="m-bye" title="휴식일이라 내 경기 없음. 결과만 보기 자리에서 그대로 진행">휴식 넘기기</button></div>`})],['lu','라인업',()=>vLineup()],['sc','일정',()=>`<section class="hero">${pr?`<p class="mini" style="margin-top:0">내 선발 예정 <b>${esc((byId[fatSP(teamOf(0,L),fatPrev(L,0,teamOf(0,L)))]||{}).name||'-')}</b></p>`:''}${fatHTML(L)}${pr?predHTML(L):''}
-          ${L.hl?`<details><summary>내 지난 경기 하이라이트 · ${esc(tname(L.hl.a,L))} ${L.hl.sc[0]} : ${L.hl.sc[1]} ${esc(tname(L.hl.h,L))}</summary><ol class="log">${L.hl.log.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}</section>`+lastRes(L)+gamesHTML(L)],['st','기록실',()=>teamStatsHTML(L)+myTeamHTML(L,'yl')+(statsHTML(L)||'<section class="band"><p class="note">아직 기록 없음</p></section>')+titleHTML(L)+asHTML(L)],['lg','리그 정보',()=>`<section class="band"><h3>시즌 진행</h3>${six}</section>${L.log.length?`<section class="band"><h3>포스트시즌</h3>${L.log.map(x=>`<p class="mini">${esc(x)}</p>`).join('')}</section>`:''}${standFull(L,L.post?'정규시즌 최종 순위':'순위표')}`]],{L,title:L.year+' 리그',pill:L.post?'포스트시즌':'정규시즌'})}
+          ${L.hl?`<details><summary>내 지난 경기 하이라이트 · ${esc(tname(L.hl.a,L))} ${L.hl.sc[0]} : ${L.hl.sc[1]} ${esc(tname(L.hl.h,L))}</summary><ol class="log">${L.hl.log.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}</section>`+lastRes(L)+gamesHTML(L)],['st','기록실',()=>teamStatsHTML(L)+leadersHTML(L)+myTeamHTML(L,'yl')+(statsHTML(L)||'<section class="band"><p class="note">아직 기록 없음</p></section>')+titleHTML(L)+asHTML(L)],['lg','리그 정보',()=>`<section class="band"><h3>시즌 진행</h3>${six}</section>${L.log.length?`<section class="band"><h3>포스트시즌</h3>${L.log.map(x=>`<p class="mini">${esc(x)}</p>`).join('')}</section>`:''}${standFull(L,L.post?'정규시즌 최종 순위':'순위표')}`]],{L,title:L.year+' 리그',pill:L.post?'포스트시즌':'정규시즌'})}
   const Y=YL_YEARS(),res=L&&L.done?`<section class="band"><h3>${L.year} 리그 결과</h3><p>정규시즌 ${L.rank}위 · 우승 <b>${esc(tname(L.champ,L))}</b>${L.champ===0?' (우승)':''}</p>${L.log.map(x=>`<p class="mini">${esc(x)}</p>`).join('')}</section>${tableHTML(L,'정규시즌 최종 순위')}${titleHTML(L)}${asHTML(L)}`:'';
   return `<section class="ofc"><div class="ofhead"><h2>연도별 리그</h2><span class="pill">${L&&L.done?L.year+' 리그 종료':'참가 중인 리그 없음'}</span></div><p class="mini" title="그해 실제 구단들과 팀당 144경기 + 포스트시즌. 08~23시 15분마다 자동 진행(약 2~3일). 숫자는 구단 수·평균 전력">144경기 · 15분마다 자동 · 우승 ${Object.keys(won).length}/${Y.length}</p>
    <div class="tools ylpick"><select id="ylsel" aria-label="참가할 연도">${Y.filter(y=>S.ylF==='won'?won[y]:S.ylF==='not'?!won[y]:true).map(y=>{const ks=yearKeys(y),o=Math.round(ks.reduce((s,k)=>s+YOVR[k],0)/ks.length);return `<option value="${y}"${+S.ylPick===y?' selected':''}>${y} · ${ks.length}팀 · 평균 ${o}${won[y]?` · 우승${won[y]>1?' ×'+won[y]:''}`:''}</option>`}).join('')}</select><select id="ylfsel" aria-label="우승 여부">${[['all','전체 '+Y.length],['not','미우승 '+Y.filter(y=>!won[y]).length],['won','우승 '+Y.filter(y=>won[y]).length]].map(([k,n])=>`<option value="${k}"${(S.ylF||'all')===k?' selected':''}>${n}</option>`).join('')}</select><button class="big" data-a="m-joinsel">이 연도로 참가</button></div></section>${res}`}
@@ -3957,7 +3981,7 @@ const NAVS={home:[['home','홈']],play:[['season','주간 리그'],['years','연
 const NAVG=Object.fromEntries(Object.entries(NAVS).flatMap(([g,L])=>L.map(([h])=>[h,g])));NAVG.card='cards';NAVG.game='play';NAVG.guide='home';NAVG.lineup='play';
 const NAVN={home:'홈',play:'모드',team:'덱 빌더',gear:'장비창고',cards:'선수단',store:'상점'};
 const view=()=>{const h=location.hash.slice(1);return ROUTES[h]?h:'home'};
-const BUILD='5bfb5f4100';
+const BUILD='e9178703e1';
 const TABI={gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v2h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4V5a1 1 0 0 1 1-1zm1 3h4V6h-4zM3 12h18v1.6H3z" fill="currentColor"/></svg>',home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>',play:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 5.5q3 6.5 0 13M17 5.5q-3 6.5 0 13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".7"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5zM15 14c4 0 7 2 7 6h-5" fill="currentColor"/></svg>',cards:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="12" height="16" rx="2" fill="currentColor" opacity=".55"/><rect x="4" y="6" width="12" height="16" rx="2" fill="currentColor"/></svg>',store:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.3 11H5.3z" fill="currentColor"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',guide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="currentColor"/></svg>'};
 function head(k){if(NAVG[k]&&NAVS[NAVG[k]].some(([x])=>x===k))S['lastTab_'+NAVG[k]]=k;const s=S.season,tx=Object.values(S.tix||{}).reduce((a,b)=>a+(b|0),0),g=NAVG[k],L=NAVS[g]||[];
   return `${S.work?xlBar(k):''}<div class="logo">${S.work?'업무 현황<small>2026 하반기 실적 집계 · 담당 부서 공유용</small>':`프로호구 매니저<small>KBO 1982–2026 선수카드 매니저 · ${CARDS.length.toLocaleString()}장</small>`}</div>
@@ -3985,7 +4009,7 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#na
 document.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('[data-hq]');if(q){e.preventDefault();e.stopPropagation();document.body.classList.toggle('showhelp')}},true);
 hdr.addEventListener('click',e=>{const hb=e.target.closest('#helpBtn,#helpBtn2');if(hb){document.body.classList.toggle('showhelp');render()}});
 // 기존 게임 동작 (경기 진행·리그·친구 리그·저장 코드·사진 올리기)
-const REALA=new Set(['dkdel','dkdelx','slotout','dkvload','tview','tvx','tsk','tss','lgtab','mstab','oft','guest','start','auto','newseason','pa','inn','end','fin','tk','copy','load','reset','more','rmphoto','dexmore','dexclr','dexhv','phexp','ntcok','ntcall','cpok','lumore','vercheck','abonly','abmore','luview','decknew','decksave','deckren','deckload','deckdel','lustat','dism','synview','bldmore','bldclr','bldfrom','bldapply','bldsave','bldrec','bldview','luana','bldcode','bldimg','bldimp','coupon','eqon','eqoff','eqsl','eqmore','mssub','msgo','msclose','msopt','theme','work']);
+const REALA=new Set(['dkdel','dkdelx','slotout','dkvload','tview','tvx','tsk','tss','ldk','lgtab','mstab','oft','guest','start','auto','newseason','pa','inn','end','fin','tk','copy','load','reset','more','rmphoto','dexmore','dexclr','dexhv','phexp','ntcok','ntcall','cpok','lumore','vercheck','abonly','abmore','luview','decknew','decksave','deckren','deckload','deckdel','lustat','dism','synview','bldmore','bldclr','bldfrom','bldapply','bldsave','bldrec','bldview','luana','bldcode','bldimg','bldimp','coupon','eqon','eqoff','eqsl','eqmore','mssub','msgo','msclose','msopt','theme','work']);
 function realClick(b){const a=b.dataset.a;if(a.startsWith('o-')){oAct(a,b);return}if(a.startsWith('m-')){mAct(a,b);return}
   if(a==='start')startGame(false);else if(a==='auto')startGame(true);else if(a==='newseason'){newSeason();render()}
   else if(a==='pa'){pa(G,true);render()}else if(a==='inn'){const h=G.half,n=G.inn;let k=0;while(!G.done&&G.half===h&&G.inn===n&&k++<300)pa(G);render()}
@@ -4021,7 +4045,7 @@ function realClick(b){const a=b.dataset.a;if(a.startsWith('o-')){oAct(a,b);retur
   else if(a==='theme'){S.theme=b.dataset.v||'';S.setbOpen=1;save();render()}
   else if(a==='work'){S.work=!S.work;save();render()}
   else if(a==='mssub'){S.msSub={line:b.dataset.line,sel:{}};S.msMsg='';render()}
-  else if(a==='tsk'){S.tsK=b.dataset.k;S.tsS='';render()}else if(a==='tss'){S.tsS=b.dataset.k;render()}
+  else if(a==='tsk'){S.tsK=b.dataset.k;S.tsS='';render()}else if(a==='tss'){S.tsS=b.dataset.k;render()}else if(a==='ldk'){S.ldK=b.dataset.k;render()}
   else if(a==='tview'){S['tv_'+b.dataset.g]=+b.dataset.i;render();scrollTo(0,0)}else if(a==='tvx'){S['tv_'+b.dataset.g]=null;render()}
   else if(a==='lgtab'){S['tv_'+b.dataset.g]=null;S['lgTab_'+b.dataset.g]=b.dataset.k;render();scrollTo(0,0)}
   else if(a==='mstab'){S.msTab=b.dataset.k;S.dexLim=0;render()}

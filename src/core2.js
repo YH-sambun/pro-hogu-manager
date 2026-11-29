@@ -491,7 +491,9 @@ function manage(g,f){
   const lo=[1,1,1,0,-1][cv],hi=[3,3,4,4,4][cv],cfree=closer&&!g.used[f].has(closer.id)&&p.c.id!==closer.id;
   if(cfree&&!(p.starter&&ERA_SP(p.c.year)>1.05&&p.bf<lim(p)*.85)&&((g.inn>=9&&lead>=lo&&lead<=hi&&(clean||cv>=1)&&(lead>0||f===1||g.inn>9))||((cv>=4||fx.close8)&&g.inn===8&&(g.outs===2||fx.close8)&&lead>0&&lead<=(fx.close8?3:2)))){bring(g,f,closer,'마무리');return}
   const setup=T.pen[1];if(g.inn===8&&lead>0&&lead<=3&&g.outs===0&&setup&&!g.used[f].has(setup.id)&&!(p.starter&&p.bf<lim(p)*.8)){bring(g,f,setup,'셋업');return}
-  const need=p.bf>=lim(p)||(p.starter&&p.r>=[8,7,6,5,4][tac.hook]+Math.round(Math.max(0,ERA_SP(p.c.year)-0.82)*5))||(!p.starter&&p.r>=[4,3,3,2,2][tac.relief]&&p.bf>=3);
+  // 2026-11-29 SJ: 컨디션 유지 등판. 점수 차 4점 이상인 7~9회 시작에, 다 쉰(피로 0) 마무리·셋업·필승조·접전 중 한 명이 확률로 1이닝 던짐
+  if(g.inn>=7&&g.outs===0&&clean&&Math.abs(lead)>=4&&(p.starter?ERA_SP(p.c.year)<=1.05&&p.bf>=lim(p)*.7:p.outs>=3)){g.cck=g.cck||{};const ck=f+'-'+g.inn;if(!g.cck[ck]){g.cck[ck]=1;const cs=T.pen.slice(0,4).filter(c=>c&&!(c.fat>0)&&!g.used[f].has(c.id)&&c.id!==p.c.id);if(cs.length&&rnd()<.4){const c=cs[Math.floor(rnd()*cs.length)];bring(g,f,c,'컨디션 조절');g.pit[f].cond=1;return}}}
+  const need=(p.cond&&p.outs>=3&&Math.abs(lead)>=4)||p.bf>=lim(p)||(p.starter&&p.r>=[8,7,6,5,4][tac.hook]+Math.round(Math.max(0,ERA_SP(p.c.year)-0.82)*5))||(!p.starter&&p.r>=[4,3,3,2,2][tac.relief]&&p.bf>=3);
   if(!need)return;
   // 2026-11-28 SJ: 중계 보직. pen[2] 필승조(7회 이후 동점~3점 리드), pen[3] 접전(점수 차 3점 이내), pen[4] 롱릴리프(5회 이전 선발 강판, 길게 던짐), pen[5] 패전처리(5점 이상 차). 그 상황 보직이 없거나 지쳤으면 다음 순서
   // 중계5 추격조(1~3점 뒤질 때), 중계6 전천후(어느 상황이든 앞 순서 다음)
