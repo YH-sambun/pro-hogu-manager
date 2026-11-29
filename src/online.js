@@ -153,10 +153,10 @@ async function oAct(a,b){const F=fb(),u=ON.user;ON.msg='';
     const T=JSON.parse(t.json);T.color='#3d7fd1';
     const prev=ON.games.filter(x=>(x.a===ON.user.uid&&x.h===h)||(x.h===ON.user.uid&&x.a===h)).length;let st=0;for(const x of ON.games.filter(x=>x.a===ON.user.uid||x.h===ON.user.uid)){const me=x.a===ON.user.uid?0:1;if(x.res===1-me){if(st<=0)st--;else break}else break}
     // 5판 3선승(SJ 2026-11-26): 단판이면 1선발만 좋으면 돼서 선발진 깊이가 의미 없음 → 양쪽 다 1선발부터 로테이션 순서대로. 무승부 경기는 승수에 안 들어가고 최대 7경기, 그래도 안 끝나면 시리즈 무승부
-    const U=userT('on');U.ctx={rematch:prev>0,streak:st};const TC={};for(const id of [...T.lineup.map(x=>x.id),...(T.bench||[]),...(T.rot||[]),...(T.pen||[])].filter(Boolean)){const u=Math.random();TC[id]=Math.max(condMin(id),u<.08?1:u<.25?2:u<.6?3:u<.88?4:5)} // 2026-11-27(SJ): 도전 상대도 컨디션 무작위(내 쪽과 같은 분포, 시리즈 동안 유지)const sw=[0,0],gl=[],rs=[0,0],F0={},F1={};let last=null; // 시리즈 피로: 경기마다 누적, 경기 사이 하루 휴식(선발 운용 '유연'일 때 에이스 재등판 판단에 씀)
+    const U=userT('on');U.ctx={rematch:prev>0,streak:st};const TC={};for(const id of [...T.lineup.map(x=>x.id),...(T.bench||[]),...(T.rot||[]),...(T.pen||[])].filter(Boolean)){const u=Math.random();TC[id]=Math.max(condMin(id),u<.08?1:u<.25?2:u<.6?3:u<.88?4:5)} // 2026-11-27(SJ): 도전 상대도 컨디션 무작위(내 쪽과 같은 분포, 시리즈 동안 유지)const sw=[0,0],gl=[],rs=[0,0],F0={},F1={},FL={ps:{}};let last=null; // 시리즈 피로: 경기마다 누적, 경기 사이 하루 휴식(선발 운용 '유연'일 때 에이스 재등판 판단에 씀)
     for(let i=0;i<OBO_MAX&&sw[0]<3&&sw[1]<3;i++){U.rotIdx=i;T.rotIdx=i;const g=mkGame(simTeam(U,S.cond,F0),simTeam(T,TC,F1));g.me=0;g.ctrl=null;g.pair=[0,1];simAll(g);fatAdd(F0,g,0);fatAdd(F1,g,1);fatRest(F0);fatRest(F1);if(i===5){fatRest(F0);fatRest(F1)} /* 2026-11-27: 화~일 6경기 뒤 월요일 휴식 */
-      if(g.res>=0)sw[g.res]++;rs[0]+=g.sc[0];rs[1]+=g.sc[1];gl.push({sc:g.sc,sp:[g.px[0][0]&&g.px[0][0].c.name,g.px[1][0]&&g.px[1][0].c.name]});last=g}
-    G=last;G.friendly={lid:ON.cur,h,hn:t.name+' ('+t.owner+')',sw,gl,rs};if(a==='o-quick'){await oFinish();return}G.hl=1;location.hash='game'}
+      if(g.res>=0)sw[g.res]++;rs[0]+=g.sc[0];rs[1]+=g.sc[1];try{accStats(FL,[0,1],g)}catch(e){};gl.push({sc:g.sc,sp:[g.px[0][0]&&g.px[0][0].c.name,g.px[1][0]&&g.px[1][0].c.name]});last=g}
+    G=last;G.friendly={lid:ON.cur,h,hn:t.name+' ('+t.owner+')',sw,gl,rs,pj:JSON.stringify(Object.values(FL.ps))};if(a==='o-quick'){await oFinish();return}G.hl=1;location.hash='game'}
   }catch(e){ON.msg='오류: '+(e.code||e.message)}finally{render()}}
 const OBO_MAX=7;
 async function oFinish(){const F=fb(),g=G,f=g.friendly,sr=f.sw?(f.sw[0]>f.sw[1]?0:f.sw[1]>f.sw[0]?1:-1):g.res;
@@ -165,7 +165,7 @@ async function oFinish(){const F=fb(),g=G,f=g.friendly,sr=f.sw?(f.sw[0]>f.sw[1]?
   const ts=S.team.tsel;if(ts&&S.tq[ts]>0){S.tq[ts]--;if(!S.tq[ts])S.team.tsel=null}
   S.team.sup=(S.team.sup||[]).map(x=>({...x,left:x.left-1})).filter(x=>x.left>0);
   for(const c of regCards(S.team))S.gp[c.id]=(S.gp[c.id]||0)+1;
-  try{await F.addDoc(F.collection(F.db,'leagues',f.lid,'games'),{by:ON.user.uid,a:ON.user.uid,h:f.h,an:S.team.name+' ('+myName()+')',hn:f.hn,sc:f.rs||g.sc,res:sr,sw:f.sw||null,at:F.serverTimestamp()});
+  try{await F.addDoc(F.collection(F.db,'leagues',f.lid,'games'),{by:ON.user.uid,a:ON.user.uid,h:f.h,an:S.team.name+' ('+myName()+')',hn:f.hn,sc:f.rs||g.sc,res:sr,sw:f.sw||null,gl:(f.gl||[]).map(x=>({sc:x.sc})),pj:f.pj||null,at:F.serverTimestamp()});
     S.toast=`친선전 시리즈 ${res==='w'?'승리':res==='l'?'패배':'무승부'} ${f.sw?f.sw[0]+':'+f.sw[1]:g.sc[0]+':'+g.sc[1]}${f.gl?' ('+f.gl.map(x=>x.sc.join('-')).join(', ')+')':''} · ${pay} 코인 · 리그 기록 반영`;await loadLeague()}
   catch(e){S.toast='결과 저장 실패: '+(e.code||e.message)}
   G=null;save();location.hash='online';render()}
@@ -173,6 +173,21 @@ function oTable(){const st={};const L=ON.leagues.find(l=>l.id===ON.cur);for(cons
   for(const g of ON.games){for(const [s,u] of [[0,g.a],[1,g.h]]){const x=st[u];if(!x)continue;x.rs+=g.sc[s];x.ra+=g.sc[1-s];if(g.res<0)x.d++;else if(g.res===s)x.w++;else x.l++}}
   return Object.values(st).map(x=>({...x,pct:x.w+x.l?x.w/(x.w+x.l):0})).sort((a,b)=>b.pct-a.pct||b.w-a.w)}
 // SJ 2026-11-28: 친구 리그도 주간·연도별 리그와 같은 구조(감독실·라인업·일정·기록실·리그 정보 탭)
+// 친구 리그 기록실(SJ 2026-11-29): 경기 문서(pj: 시리즈 선수 기록)를 모아 주간·연도별 리그와 같은 기록실 L 모양으로
+let ONRL=null;
+function onRecL(L0){const me=ON.user&&ON.user.uid;if(!me||!L0)return null;if(ONRL&&ONRL.src===ON.games&&ONRL.lid===L0.id&&ONRL.tn===Object.keys(ON.teams||{}).length)return ONRL.L;
+ const us=[me,...(L0.members||[]).filter(u=>u!==me)],ix={};us.forEach((u,i)=>ix[u]=i);const COL=['#e07a45','#4f8fd8','#c8233a','#4fbf7d','#9b6bd6','#d9a441','#3bb3b3','#d06aa0','#8a8f98','#6b8e23'];
+ const L={fr:1,teams:us.map((u,i)=>{const t=(ON.teams||{})[u];return {name:t?t.name+' ('+t.owner+')':(L0.memberNames||{})[u]||'?',color:COL[i%COL.length]}}),st:us.map(()=>({w:0,l:0,d:0,rs:0,ra:0})),ps:{}};
+ const side=(x,ta,tb,sa,sb)=>{if(ta==null||tb==null)return;const A=L.st[ta],B=L.st[tb];A.rs+=sa;A.ra+=sb;B.rs+=sb;B.ra+=sa;if(sa>sb){A.w++;B.l++}else if(sb>sa){B.w++;A.l++}else{A.d++;B.d++}};
+ for(const d of ON.games.slice().reverse()){const ta=ix[d.a],tb=ix[d.h];if(ta==null||tb==null)continue;
+  if(d.gl&&d.gl.length)for(const x of d.gl)side(0,ta,tb,x.sc[0],x.sc[1]);else if(d.sc)side(0,ta,tb,d.sc[0],d.sc[1]);
+  if(!d.pj)continue;let R;try{R=JSON.parse(d.pj)}catch(e){continue}
+  for(const r of R){const t=r.t===0?ta:tb,k=t+'|'+r.id,o=L.ps[k];if(!o){L.ps[k]={...r,t,pos:{...(r.pos||{})}};continue}
+   for(const f of ['ab','h','hr','rbi','bb','sb','outs','er','so','w','sv','e','a','run','bk','g','pg','gs','ph','pbb','phr','l'])if(r[f]!=null)o[f]=(o[f]||0)+r[f];
+   for(const p in r.pos||{})o.pos[p]=(o.pos[p]||0)+r.pos[p];
+   if(r.rb)o.rb=[...(o.rb||[]),...r.rb].slice(-5);if(r.rp)o.rp=[...(o.rp||[]),...r.rp].slice(-5);
+   if(r.g!=null){const run=(r.hs||0)===r.g?(o.hs||0)+r.hs:(r.hs||0);o.hs=run;o.hsx=Math.max(o.hsx||0,r.hsx||0,run)}}}
+ ONRL={src:ON.games,lid:L0.id,tn:Object.keys(ON.teams||{}).length,L};return L}
 function vOnline(){useMode('on');
   const F=fb(),me=ON.user&&ON.user.uid,L=F&&ON.user?ON.leagues.find(l=>l.id===ON.cur):null,T=[['ofc','감독실'],['lu','라인업'],['sc','일정'],['st','기록실'],['lg','리그 정보']];
   const o=T.find(t=>t[0]===S.lgTab_on)||T[0],tb=`<div class="lgtabs2" role="tablist">${T.map(([k,n])=>`<button role="tab" aria-selected="${k===o[0]}" class="${k===o[0]?'on':''}" data-a="lgtab" data-g="on" data-k="${k}">${n}</button>`).join('')}</div>`;
@@ -197,7 +212,7 @@ function vOnline(){useMode('on');
   const full=`<section class="band"><div class="tools"><h3 style="margin:0">순위 · 도전</h3><button class="ghost" data-a="o-ref">새로고침</button></div><div class="scroll"><table class="tbl"><thead><tr><th>순위</th><th class="l">구단</th><th>승</th><th>패</th><th>무</th><th>승률</th><th>득점</th><th>실점</th><th class="l">등록 라인업</th><th></th></tr></thead><tbody>
    ${tbl.map((x,k)=>{const t=ON.teams[x.u];return `<tr class="${x.u===me?'me':''}"><td>${k+1}</td><td class="l">${tname2(x.u)}</td><td>${x.w}</td><td>${x.l}</td><td>${x.d}</td><td>${f3(x.pct)}</td><td>${x.rs}</td><td>${x.ra}</td><td class="l">${t?`평균 ${t.ovr} · 코스트 ${t.cost}${t.fx?' · '+esc(t.fx):''}`:'<span class="mini">미등록</span>'}</td><td>${t&&x.u!==me?`<div class="btns">${chal(x.u)}</div>`:''}</td></tr>`}).join('')}</tbody></table></div></section>`;
   if(o[0]==='sc')return head+full;
-  if(o[0]==='st')return head+`<section class="band"><h3>최근 경기</h3><div class="res">${games(20)}</div></section>`+myTeamHTML(null,'on');
+  if(o[0]==='st'){const RL=onRecL(L);return head+recordsHTML(RL&&Object.keys(RL.ps).length?RL:null,()=>`<section class="band"><h3>최근 경기</h3><div class="res">${games(20)}</div></section>`+myTeamHTML(null,'on'))+(RL&&Object.keys(RL.ps).length?'':'<p class="note" style="margin:8px 4px">선수 기록은 이번 업데이트 이후 치른 친선전부터 쌓임</p>')}
   const mt=ON.teams[me],opp=tbl.filter(x=>x.u!==me&&ON.teams[x.u]);
   return head+`<section class="ofc"><div class="ofg">
    <div class="ofp"><h3>내 팀</h3><table class="oft"><tr><td>순위</td><td><b>${rk||'-'}위</b> <small>${my.w||0}승 ${my.l||0}패${my.d?' '+my.d+'무':''}</small></td></tr><tr><td>등록 라인업</td><td>${mt?`평균 ${mt.ovr} · 코스트 ${mt.cost}`:'미등록'}</td></tr><tr><td>득실</td><td>${my.rs||0} / ${my.ra||0}</td></tr></table><div class="tools" style="margin-top:8px"><button class="playb" data-a="o-reg">내 라인업 등록/갱신</button></div></div>
