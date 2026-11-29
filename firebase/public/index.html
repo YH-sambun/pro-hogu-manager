@@ -942,6 +942,7 @@ html{scrollbar-gutter:stable}
 .tixg{display:inline-flex;gap:6px;flex-wrap:nowrap}.tixg button{flex:1 1 auto}@media(max-width:700px){.tixg{display:flex;width:100%}}
 .revall{margin-top:10px;background:rgba(0,0,0,.45)!important;color:#fff!important;border:1px solid rgba(255,255,255,.4)!important}
 /* 폰 렉(SJ 2026-11-28): 개봉 결과·목록의 카드 반짝이 무한 애니메이션 끔 */.pool .card [class*=fx-],.pool .card [class*=fx-]::before,.pool .card [class*=fx-]::after{animation:none!important}@media(max-width:700px){.card [class*=fx-],.card [class*=fx-]::before,.card [class*=fx-]::after{animation:none!important}.modal.reveal{background:rgba(0,0,0,.88)}.revcard{box-shadow:0 0 18px 4px rgba(255,200,60,.6)}}
+.hcp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(4,18,11,.82)}.hcp>.tools{flex:1 1 100%;margin:0!important}.hcp input#cpn{min-height:40px;font-size:16px}.hcp>.note{flex-basis:100%}
 </style></head><body>
 <div class="bgl" aria-hidden="true"></div>
 <div id="app"><header class="top" id="hdr"></header>
@@ -1919,8 +1920,10 @@ const $=s=>document.querySelector(s),vw=document.getElementById('view'),hdr=docu
 const KEY='diamond-chronicle-v2';
 let S=null,G=null,packOut=null,flt={type:'',tier:'',line:'',year:'',q:'',sort:'ovr',all:false,lim:120};
 // 저장: 화면 전용 임시 값은 빼고 저장. 라인업은 S.team이 원본(S.lu 등은 화면용 사본)
-const TRANS=new Set(['ofMore','dsRes','dsPred','reveal','luAna','phMsg','ntcView','cpPop','verMsg','ntcHide','dexFOpen','bldCode','bldImpMsg','msSub','msMsg','setbOpen','sel','modal','bmodal','bmslot','dexView','bldSel','bldClr','deckDel','deckName','mslot','mflip','msg','blkSel','synRes','recm','undo','cmpA','pkMsg','eqMore','eqSlot','cpMsg','toast','tdraw','ojoin','pkOut','lu','bench','rot','pen','abPick','ssel']);
-const save=()=>{if(!S)return;syncTeam();S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S,function(k,v){return this===S&&TRANS.has(k)?undefined:v}))}catch(e){}if(typeof cloudPush==='function')cloudPush()};
+const TRANS=new Set(['ofMore','dsRes','dsPred','reveal','luAna','phMsg','ntcView','cpPop','luLim','verMsg','ntcHide','dexFOpen','bldCode','bldImpMsg','msSub','msMsg','setbOpen','sel','modal','bmodal','bmslot','dexView','bldSel','bldClr','deckDel','deckName','mslot','mflip','msg','blkSel','synRes','recm','undo','cmpA','pkMsg','eqMore','eqSlot','cpMsg','toast','tdraw','ojoin','pkOut','lu','bench','rot','pen','abPick','ssel']);
+// 덱별 수정 시각(SJ 2026-11-29: PC에서 고친 덱이 폰에서 옛 내용으로 덮임) → 기기 간 합칠 때 더 최근에 고친 쪽이 이김(online.js mergeDecks)
+let DKH={};const dkStamp=()=>{for(const d of S.decks||[]){if(!d||!d.id)continue;const h=JSON.stringify([d.name,d.t]);if(DKH[d.id]!==undefined&&DKH[d.id]!==h)d.ts=Date.now();else if(DKH[d.id]===undefined&&!d.ts)d.ts=1;DKH[d.id]=h}};
+const save=()=>{if(!S)return;syncTeam();try{dkStamp()}catch(e){}S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S,function(k,v){return this===S&&TRANS.has(k)?undefined:v}))}catch(e){}if(typeof cloudPush==='function')cloudPush()};
 let saveT=null;const saveSoon=()=>{clearTimeout(saveT);saveT=setTimeout(save,400)};
 const own=t=>Object.keys(S.owned).map(id=>byId[id]).filter(c=>c&&(!t||c.type===t));
 const yy=y=>"'"+String(y).slice(2);
@@ -2046,6 +2049,7 @@ function abSend(){const d=abd(S.abSel),c=byId[S.abPick];if(!c||used().includes(c
 // 도감 (econ.js 세트)
 // 스킬 블록 색은 주 능력치 기준(SJ 2026-11-28): 교타 파랑 · 장타 군청 · 주력 주황 · 번트 연두 · 수비 초록 · 정신 보라. 등급은 S 금테·A 흰테
 const bkey=b=>{const e=Object.entries(b.st||{}).sort((x,y)=>y[1]-x[1])[0];return e?e[0]:'x'};
+const PHONE=()=>typeof matchMedia==='function'&&matchMedia('(max-width:700px)').matches; // 폰 화면(SJ 2026-11-29: 쿠폰 칸 위로, 업무 모드 숨김)
 const TIXN=ECON.TIX,rwText=ECON.rwText,dexHas=id=>ECON.dexHas(S,id),dexCard=id=>byId[id];
 // SJ 2026-11-26: 도감 = 전체 카드 보기(전체 선수·국가대표), 모으면 보상 주는 세트는 미션 > 수집 세트(vDex('set'))로
 function vDex(mode){if(!S.dexAll1){S.dexAll1=1;S.dexK='all'}const SET=mode==='set',KN=SET?{team:'팀 세트',gg:'골든글러브',ch:'커리어하이',ex:'EX',meta:'누적 목표'}:{all:'전체 선수',nat:'국가대표'},k=S.dexK in KN?S.dexK:SET?'team':'all',q=(S.dexQ||'').trim(),lim=S.dexLim||(S.dexK==='gg'?50:24),F=S.dexF||(S.dexF={y:'',t:'',st:'',h:''});
@@ -2194,17 +2198,20 @@ function vHome(){const d=deckFx(),m=MG.find(x=>x.id===S.mgr),s=S.season,D=S.dail
   const lgs=`<a class="ofli" href="#season"><b>주간 리그</b><span>${s&&s.teams?`${esc(tierName(s.tier))} · ${sMe}위 · ${sMy.w||0}승 ${sMy.l||0}패 · ${s.over?'이번 시즌 종료':`${Math.min(s.round+1,s.sched.length)}/${s.sched.length}경기`}`:'시작 전'}</span></a>
   <a class="ofli" href="#years"><b>연도별 리그</b><span>${Y&&Y.teams&&!Y.done?`${Y.year} · ${yMe}위 · ${yMy.w||0}승 ${yMy.l||0}패${Y.post?' · 포스트시즌':''}`:Y&&Y.done?`${Y.year} 리그 끝 · 새 리그 고르기`:'참가 중인 리그 없음'}</span></a>
   <a class="ofli" href="#online"><b>친구 리그</b><span>${FBMODE()?(ON.user?'친구와 라인업 대전':'로그인하면 참가'):'배포본에서 열림'}</span></a>`;
+  const cpBox=`<div class="tools" style="margin-top:8px;flex-wrap:nowrap"><input id="cpn" aria-label="쿠폰 코드" placeholder="쿠폰 코드" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase"><button class="ghost" data-a="coupon">받기</button><button class="ghost" data-a="vercheck">새 버전 확인</button></div>${S.cpMsg?`<p class="note" aria-live="polite" style="margin:4px 0 0">${esc(S.cpMsg)}</p>`:''}${S.verMsg?`<p class="note" style="margin:4px 0 0">${esc(S.verMsg)}</p>`:''}`;
   const ntc=`<div class="ntcl">${ntcDays().slice(0,4).map(([d,L])=>`<button class="ghost ntci" data-ntc="${L.length>1?'d:'+d:L[0].id}"><small>${d.slice(5).replace('-','.')}</small> ${esc(L[0].t)}${L.length>1?` 외 ${L.length-1}건`:''}${L.some(n=>n.rw&&!(S.ntc||{})[n.id])?' <b class="ntcn">보상</b>':''}</button>`).join('')}</div>
-  <div class="tools" style="margin-top:8px;flex-wrap:nowrap"><input id="cpn" aria-label="쿠폰 코드" placeholder="쿠폰 코드" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase"><button class="ghost" data-a="coupon">받기</button><button class="ghost" data-a="vercheck">새 버전 확인</button></div>${S.cpMsg?`<p class="note" aria-live="polite" style="margin:4px 0 0">${esc(S.cpMsg)}</p>`:''}${S.verMsg?`<p class="note" style="margin:4px 0 0">${esc(S.verMsg)}</p>`:''}`;
+  ${PHONE()?'':cpBox}`;
   const tx=Object.values(S.tix||{}).reduce((a,b)=>a+(b|0),0),own=Object.keys(S.owned||{}).length;
   const col=`<table class="oft"><tr><td>포인트</td><td><b>${(S.pt||0).toLocaleString()} P</b></td></tr><tr><td>보유 카드</td><td>${own.toLocaleString()}종</td></tr><tr><td>확정권</td><td>${tx}장</td></tr><tr><td>스킬 블록</td><td>${(S.blocks||[]).length}개</td></tr><tr><td>도감</td><td>완성 ${dexDone()}세트</td></tr></table>
   <div class="quick" style="margin-top:8px"><a href="#shop"><button class="ghost" style="width:100%">상점</button></a><a href="#dex"><button class="ghost" style="width:100%">도감</button></a></div>`;
   return `<section class="ofc"><div class="ofhead"><h2>홈</h2><span class="pill">${esc(S.team.name)}${m?' · '+esc(m.n)+' 감독':''}</span></div>
+  ${PHONE()&&FBMODE()?`<div class="hcp hsync">${ON.user?`<span class="note" style="margin:0">☁ ${esc(ON.user.displayName||'계정')} · ${esc(ON.sync||'동기화 중…')}</span><button class="ghost" data-a="o-save">지금 동기화</button>`:`<span class="note" style="margin:0;color:var(--bad)">⚠ 로그인 안 됨 · 이 기기에만 저장 중</span><button data-a="o-login">Google로 로그인</button>`}</div>`:''}
+  ${PHONE()?`<div class="hcp">${(()=>{const D=ntcDays()[0];return D?`<button class="ghost" data-ntc="${D[1].length>1?'d:'+D[0]:D[1][0].id}">📢 공지</button>`:''})()}${cpBox}</div>`:''}
   ${ofGrid('home',[['d','덱'],['m','미션'],['l','리그']],[['d','편집 중인 라인업 <small>'+esc(MODEN[S.teamK||'lg']||'')+'</small>',deck],['d','구단',club],['m','오늘의 미션',miss],['l','리그 현황',lgs],['m','공지 · 쿠폰',ntc],['l','보유 현황',col]])}</section>
   <section class="band setb"><details${S.setbOpen?' open':''}><summary><b>구단 설정 · 테마 · 저장 데이터</b></summary>
   <div class="tools" style="margin-top:10px"><label>구단 이름 <input id="tn" value="${esc(S.team.name)}" maxlength="12"></label></div>
   <div class="thm" role="group" aria-label="테마 색"><b>테마</b><button class="${!S.theme?'on':''}" data-a="theme" data-v="" aria-pressed="${!S.theme}"><i style="--a:#e07a45;--b:#ffd27a"></i>기본</button>${Object.entries(THEMES).map(([k,[a,b2]])=>`<button class="${S.theme===k?'on':''}" data-a="theme" data-v="${k}" aria-pressed="${S.theme===k}"><i style="--a:${a};--b:${b2}"></i>${k}</button>`).join('')}</div>
-  <div class="tools"><button class="ghost" data-a="work">업무 모드 ${S.work?'끄기':'켜기'}</button><span class="note" style="margin:0">PC에서는 \` 키</span></div>
+  ${PHONE()&&!S.work?'':`<div class="tools"><button class="ghost" data-a="work">업무 모드 ${S.work?'끄기':'켜기'}</button><span class="note" style="margin:0">PC에서는 \` 키</span></div>`}
   <p class="note">브라우저 자동 저장${FBMODE()&&ON.user?' · 계정 동기화':''}. 다른 기기: 코드 복사 후 붙여넣기.</p>
   <textarea id="sv" rows="3" style="width:100%"></textarea><div class="tools"><button class="ghost" data-a="copy">코드 복사</button><button class="ghost" data-a="load">붙여 넣은 코드 불러오기</button><button class="ghost danger" data-a="reset" style="margin-left:auto">처음부터 다시</button></div>
   <div class="lbl">사진 묶음</div><p class="note" style="margin:0 0 6px">내가 올린 사진 ${Object.keys(S.photos||{}).length}장을 파일 하나로 내보내거나, 받은 파일 불러오기. 다른 사람에게 넘길 때는 <b>직접 찍은 사진이나 CC 라이선스 사진만</b> 넣을 것(기자·구단 사진은 저작권 문제).</p>
@@ -2761,7 +2768,7 @@ function vLineup(){const sub=`<div class="subnav" role="tablist">${[['order','�
  <select data-lf="hand" aria-label="${B?'타석':'투구 손'}">${o('all',B?'모든 타석':'모든 투구',LF.hand)}${(B?[['R','우타'],['L','좌타'],['S','양타']]:[['R','우투'],['L','좌투']]).map(([k,n])=>o(k,n,LF.hand)).join('')}</select>
  <select data-lf="reg" aria-label="1군 등록">${o('all','1군 포함 전체',LF.reg)}${o('out','미등록만',LF.reg)}${o('in','1군만',LF.reg)}</select><select data-lf="ab" aria-label="유학">${o('all','유학 전체',LF.ab)}${o('y','유학 가능',LF.ab)}${o('n','유학 불가',LF.ab)}</select>`)((v,n,cur)=>`<option value="${esc(v)}"${String(cur||'all')===String(v)?' selected':''}>${esc(n)}</option>`)}
  <input data-lf="q" value="${esc(LF.q||'')}" placeholder="이름" aria-label="이름 검색" style="max-width:110px"><span class="pill">${pool.length}종</span>${recLF()?`<button class="ghost on" data-a="reclfoff" title="추천 조건 필터 해제" style="padding:2px 8px;font-size:12px">추천 조건으로 보는 중 ✕</button>`:''}<div class="tabs" role="tablist" aria-label="기록 기준">${[['','능력치'],['lg','주간 리그 기록'],['yl','연도별 리그 기록']].map(([k,n])=>`<button class="${(S.luStat||'')===k?'on':''}" data-a="lustat" data-v="${k}">${n}</button>`).join('')}</div><div class="tabs" role="tablist" aria-label="보기 방식" style="margin-left:auto">${[['card','카드'],['list','일람']].map(([k,n])=>`<button role="tab" aria-selected="${(S.luStat?'list':S.luView||'card')===k}" class="${(S.luStat?'list':S.luView||'card')===k?'on':''}" data-a="luview" data-v="${k}">${n}</button>`).join('')}</div></div>
- ${S.luView==='list'||S.work||S.luStat?luList(pool,ids,dupC,B,rec):`<div class="pool">${pool.map(c=>`<div class="pw">${card(c,{pick:1,dim:ids.has(c.id),inUse:ids.has(c.id)})}${dupC[c.id]?`<span class="dupn" title="같은 카드 ${dupC[c.id]+1}장">×${dupC[c.id]+1}</span>`:''}</div>`).join('')}</div>`}</div></section>${S.luAna?`<div class="modal luana"><div class="mbox" role="dialog" aria-modal="true" aria-label="분석"><div class="mhead"><div class="tabs" role="tablist" style="margin-right:auto">${SIDE.map(([k,n])=>`<button role="tab" aria-selected="${side===k}" class="${side===k?'on':''}" data-side="${k}">${n}</button>`).join('')}</div><button class="ghost" data-a="luana">닫기</button></div>
+ ${(()=>{const LIM=S.luLim||60,pv=pool.slice(0,LIM),more=pool.length>LIM?`<div class="tools" style="justify-content:center;margin-top:8px"><button class="ghost" data-a="lumore">${Math.min(60,pool.length-LIM)}장 더 보기 (${LIM}/${pool.length})</button></div>`:'';return (S.luView==='list'||S.work||S.luStat?luList(pv,ids,dupC,B,rec):`<div class="pool">${pv.map(c=>`<div class="pw">${card(c,{pick:1,dim:ids.has(c.id),inUse:ids.has(c.id)})}${dupC[c.id]?`<span class="dupn" title="같은 카드 ${dupC[c.id]+1}장">×${dupC[c.id]+1}</span>`:''}</div>`).join('')}</div>`)+more})()}</div></section>${S.luAna?`<div class="modal luana"><div class="mbox" role="dialog" aria-modal="true" aria-label="분석"><div class="mhead"><div class="tabs" role="tablist" style="margin-right:auto">${SIDE.map(([k,n])=>`<button role="tab" aria-selected="${side===k}" class="${side===k?'on':''}" data-side="${k}">${n}</button>`).join('')}</div><button class="ghost" data-a="luana">닫기</button></div>
  <div style="margin-top:12px">${side==='bat'?batteryPanel():side==='line'?lineupChart():field()}</div></div></div>`:''}`}
 const KIND=k=>k==='lu'||k==='bench'?'B':'P';
 function getS(s){return s.k==='lu'?S.lu[s.i][1]:S[s.k][s.i]}
@@ -2916,6 +2923,7 @@ function bldModal(){const c0=byId[S.bmodal];if(!c0)return '';const c=simCard(c0)
 //  · tix.prem / block / star / gg / ch / ex / legend / abr / pick (econ.js TIX 참고)
 // 형식: {id:'nYYYYMMDD-x', d:'YYYY-MM-DD', t:'제목', b:['바뀐 점 한 줄', ...], rw:{tix:{pk_n:10}}}
 var NOTICES=[
+ {id:'n1129a',d:'2026-11-29',t:'폰 속도 · 동기화 개선',b:['라인업 아래 보유 카드는 60장씩 표시(더 보기 버튼). 카드가 많을 때 라인업 화면이 크게 빨라짐.','폰 홈 맨 위에 공지 · 쿠폰 입력 칸과 계정 동기화 상태 표시. 지금 동기화 버튼은 받기 후 올리기.','PC에서 고친 덱 · 라인업이 홈 화면 앱(폰)에서 옛 내용으로 되돌아가던 문제 수정. 앱으로 돌아올 때 자동으로 다시 받음.','폰에서는 업무 모드 버튼 숨김.'],rw:{tix:{pk_n:10}}},
  {id:'n1128z3',d:'2026-11-28',t:'쿠폰 보상 누락 수정',b:['쿠폰에 들어 있던 블록 팩 · 커리어하이 · 레전드 선택권 · 구단 묶음 팩 등이 지급되지 않던 문제 수정.','이미 그 쿠폰을 썼다면 같은 코드를 한 번 더 넣으면 빠졌던 보상만 지급.','구단 묶음 · 연도 묶음 · 구단 · 팀 팩 확정권도 열기 전에 구단·연도 고르기.'],rw:{tix:{pk_n:10}}},
  {id:'n1128z2',d:'2026-11-28',t:'쿠폰 보상 팝업',b:['쿠폰을 쓰면 받은 보상을 팝업으로 표시. 확정권 보기 버튼으로 바로 이동.'],rw:{tix:{pk_n:10}}},
  {id:'n1128z',d:'2026-11-28',t:'카드 개봉 렉 줄임',b:['한 번에 30장 넘게 열면 코스트 높은 30장만 그리고 나머지는 요약(장수 · 신규 · 코스트별).','대박 카드 연출의 반복 반짝임 효과 제거.','폰에서는 카드 반짝이 애니메이션 끔.'],rw:{tix:{pk_n:10}}},
@@ -3705,16 +3713,18 @@ async function photoPull(){const F=fb();S.photos=S.photos||{};S.photoTs=S.photoT
   // 클라우드에 없는 로컬 사진: 마지막 동기화 뒤에 올린 것만 남기고(올라갈 예정), 그 전 것은 다른 기기에서 지운 것으로 봄
   for(const id in S.photos)if(!got[id]&&last&&S.photoTs[id]&&S.photoTs[id]<=last){delete S.photos[id];delete S.photoTs[id]}
   ON.ph={};for(const id in got)if(S.photos[id]===got[id].d)ON.ph[id]=got[id].d;S.phPull=Date.now()}
-function adoptCloud(o,uid){const ph=S.photos,pt=S.photoTs,pp=S.phPull;S=o;S.photos=ph;S.photoTs=pt;S.phPull=pp;S.uid=uid;
+function adoptCloud(o,uid){if(typeof DKH!=='undefined')DKH={};const ph=S.photos,pt=S.photoTs,pp=S.phPull;S=o;S.photos=ph;S.photoTs=pt;S.phPull=pp;S.uid=uid;
   if(typeof migSpecial==='function')migSpecial(S);for(const id in S.owned)if(!byId[id])delete S.owned[id];
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};ON.sync='클라우드 저장 불러옴';G=null;packOut=null}
 // 덱 합치기(SJ 2026-11-26: 집에서 짠 덱이 다른 컴퓨터에서 안 보임). 저장은 '더 최근 기기 전체'가 이기는 방식이라
 // 다른 기기에서 먼저 저장하면 이쪽 덱이 사라질 수 있었음 → 덱은 id 기준으로 양쪽을 합침. 지운 덱은 deckGone(id 목록)으로 되살아나지 않게
 function mergeDecks(a,b){const gone=new Set([...(a.deckGone||[]),...(b.deckGone||[])]),m=new Map();
-  for(const d of [...(b.decks||[]),...(a.decks||[])])if(d&&d.id&&!gone.has(d.id))m.set(d.id,d);a.decks=[...m.values()];a.deckGone=[...gone].slice(-200)}
+  for(const d of [...(b.decks||[]),...(a.decks||[])])if(d&&d.id&&!gone.has(d.id)){const o=m.get(d.id);if(!o||(d.ts||0)>=(o.ts||0))m.set(d.id,d)}a.decks=[...m.values()];a.deckGone=[...gone].slice(-200)}
 // 기준점: 이 기기가 클라우드와 마지막으로 맞춘 때(올렸거나 받았을 때)의 클라우드 ts와 보유량. 계정별로 이 기기 localStorage에만 둠
 const CNTK=['owned','tq','sq','tix'],NUMK=['pt','exShard'],LSTK=['blocks','eq'],CBK=()=>KEY+'-cb';
-const cbSnap=s=>JSON.parse(JSON.stringify({...Object.fromEntries(CNTK.map(k=>[k,s[k]||{}])),...Object.fromEntries(NUMK.map(k=>[k,+s[k]||0])),...Object.fromEntries(LSTK.map(k=>[k,(s[k]||[]).map(x=>x&&x.u).filter(Boolean)]))}));
+// 라인업류(SJ 2026-11-29: 폰이 켜질 때 먼저 저장해 '더 최근'이 되어 PC에서 고친 라인업·덱을 옛 것으로 덮음) → 기준점 이후 실제로 바뀐 쪽을 택함
+const HK=['team','mt','teamK','modeDeck','decks','rotMode','mgr','tsel'],hsh=v=>{const t=canon(v===undefined?null:v);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h+':'+t.length};
+const cbSnap=s=>JSON.parse(JSON.stringify({...Object.fromEntries(CNTK.map(k=>[k,s[k]||{}])),...Object.fromEntries(NUMK.map(k=>[k,+s[k]||0])),...Object.fromEntries(LSTK.map(k=>[k,(s[k]||[]).map(x=>x&&x.u).filter(Boolean)])),h:Object.fromEntries(HK.map(k=>[k,hsh(s[k])]))}));
 function getBase(uid){try{const b=JSON.parse(localStorage.getItem(CBK())||'null');return b&&b.uid===uid?b:null}catch(e){return null}}
 function setBase(uid,ts,snap){try{localStorage.setItem(CBK(),JSON.stringify({...snap,uid,ts}))}catch(e){}}
 // L=이 기기, C=클라우드, B=기준점(없으면 null: 예전 버전에서 넘어온 첫 동기화 → 양쪽 중 큰 값/합집합으로 아무것도 잃지 않게)
@@ -3736,7 +3746,11 @@ function mergeSave(L,C,B){const lw=(L.ts||0)>(C.ts||0),N=lw?L:C,O=lw?C:L,m=JSON.
       r.push(JSON.parse(JSON.stringify(a||b)))}
     m[k]=r}
   for(const x of [...(m.blocks||[]),...(m.eq||[])])if(x.on&&!m.owned[x.on]){x.on=null;if('at' in x)x.at=null} // 사라진 카드에 붙어 있던 블록·장비는 떼어 둠
-  mergeDecks(m,O);return m}
+  {const bh=B&&B.h;for(const k of HK){const lh=hsh(L[k]),ch=hsh(C[k]);let pick=null;
+    if(bh&&bh[k]!==undefined){if(lh===bh[k]&&ch!==bh[k])pick=C;else if(ch===bh[k]&&lh!==bh[k])pick=L}else pick=C; // 기준점 정보가 없으면(예전 기준점) 클라우드 쪽
+    if(pick)m[k]=pick[k]===undefined?undefined:JSON.parse(JSON.stringify(pick[k]))}
+   if(m.decks===(C.decks)||canon(m.decks)===canon(C.decks)){mergeDecks(m,L)}else mergeDecks(m,O)}
+  return m}
 const backupLocal=()=>{try{const o={...S};delete o.photos;delete o.photoTs;localStorage.setItem(KEY+'-bak',JSON.stringify(o,function(k,v){return this===o&&TRANS.has(k)?undefined:v}))}catch(e){}}; // 덮어쓰기 전 이 기기 저장 사본(만일을 위해)
 async function cloudPull(){const F=fb(),u=ON.user,ref=(...p)=>F.doc(F.db,'users',u.uid,...p);let push=0;try{
   const d=await F.getDoc(ref());
@@ -3764,6 +3778,8 @@ async function loadLeagues(){const F=fb();try{const q=F.query(F.collection(F.db,
 async function loadLeague(){const F=fb(),lid=ON.cur;
   const ts=await F.getDocs(F.collection(F.db,'leagues',lid,'teams'));ON.teams={};ts.forEach(d=>{ON.teams[d.id]=d.data()});
   const gs=await F.getDocs(F.query(F.collection(F.db,'leagues',lid,'games'),F.orderBy('at','desc'),F.limit(200)));ON.games=gs.docs.map(d=>d.data())}
+// 앱으로 돌아올 때 다시 받기(SJ 2026-11-29: 폰을 켜 둔 채 PC에서 덱을 고치면 폰이 옛 내용으로 덮어씀). 경기 중이면 건너뜀
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(document.hidden||!ON.user||ON.synced!==ON.user.uid||typeof G!=='undefined'&&G)return;if(Date.now()-(ON.lastPull||0)<20000)return;ON.lastPull=Date.now();clearTimeout(pushT);cloudPull().then(()=>{if(S)render()})});
 async function afterLogin(){if(!S||!ON.user||ON.pulled===ON.user.uid)return;ON.pulled=ON.user.uid;await cloudPull();await loadLeagues();render()}
 function fbBoot(){const F=fb();if(!F)return;if(fbBoot.done){afterLogin();return}fbBoot.done=1;
   F.onAuthStateChanged(F.auth,async u=>{ON.user=u;ON.pulled=null;ON.synced=null;ON.ready=1;if(S)render();if(u)await afterLogin();else{ON.leagues=[];ON.cur=null;if(S)render()}})}
@@ -3785,7 +3801,7 @@ async function oAct(a,b){const F=fb(),u=ON.user;ON.msg='';
   try{
   if(a==='o-login'){await F.signInWithPopup(F.auth,new F.GoogleAuthProvider());return}
   if(a==='o-logout'){await F.signOut(F.auth);return}
-  if(a==='o-save'){if(ON.synced!==u.uid){ON.pulled=null;await afterLogin();return}cloudPush(true);return}
+  if(a==='o-save'){if(ON.synced!==u.uid){ON.pulled=null;await afterLogin();return}ON.lastPull=Date.now();clearTimeout(pushT);ON.sync='받는 중…';render();await cloudPull();render();return} // SJ 2026-11-29: 지금 동기화 = 클라우드 받아 합친 뒤 올림
   if(a==='o-pre'){preload();return}
   if(a==='o-sel'||a==='o-ref'){if(b.dataset.l)ON.cur=b.dataset.l;await loadLeagues()}
   else if(a==='o-create'){const nm=($('#oln').value||'').trim().slice(0,20);if(!nm){ON.msg='리그 이름 필요';return}
@@ -3941,7 +3957,7 @@ const NAVS={home:[['home','홈']],play:[['season','주간 리그'],['years','연
 const NAVG=Object.fromEntries(Object.entries(NAVS).flatMap(([g,L])=>L.map(([h])=>[h,g])));NAVG.card='cards';NAVG.game='play';NAVG.guide='home';NAVG.lineup='play';
 const NAVN={home:'홈',play:'모드',team:'덱 빌더',gear:'장비창고',cards:'선수단',store:'상점'};
 const view=()=>{const h=location.hash.slice(1);return ROUTES[h]?h:'home'};
-const BUILD='510c6f4f46';
+const BUILD='5bfb5f4100';
 const TABI={gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v2h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4V5a1 1 0 0 1 1-1zm1 3h4V6h-4zM3 12h18v1.6H3z" fill="currentColor"/></svg>',home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>',play:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 5.5q3 6.5 0 13M17 5.5q-3 6.5 0 13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".7"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5zM15 14c4 0 7 2 7 6h-5" fill="currentColor"/></svg>',cards:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="12" height="16" rx="2" fill="currentColor" opacity=".55"/><rect x="4" y="6" width="12" height="16" rx="2" fill="currentColor"/></svg>',store:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.3 11H5.3z" fill="currentColor"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',guide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="currentColor"/></svg>'};
 function head(k){if(NAVG[k]&&NAVS[NAVG[k]].some(([x])=>x===k))S['lastTab_'+NAVG[k]]=k;const s=S.season,tx=Object.values(S.tix||{}).reduce((a,b)=>a+(b|0),0),g=NAVG[k],L=NAVS[g]||[];
   return `${S.work?xlBar(k):''}<div class="logo">${S.work?'업무 현황<small>2026 하반기 실적 집계 · 담당 부서 공유용</small>':`프로호구 매니저<small>KBO 1982–2026 선수카드 매니저 · ${CARDS.length.toLocaleString()}장</small>`}</div>
@@ -3969,7 +3985,7 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#na
 document.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('[data-hq]');if(q){e.preventDefault();e.stopPropagation();document.body.classList.toggle('showhelp')}},true);
 hdr.addEventListener('click',e=>{const hb=e.target.closest('#helpBtn,#helpBtn2');if(hb){document.body.classList.toggle('showhelp');render()}});
 // 기존 게임 동작 (경기 진행·리그·친구 리그·저장 코드·사진 올리기)
-const REALA=new Set(['dkdel','dkdelx','slotout','dkvload','tview','tvx','tsk','tss','lgtab','mstab','oft','guest','start','auto','newseason','pa','inn','end','fin','tk','copy','load','reset','more','rmphoto','dexmore','dexclr','dexhv','phexp','ntcok','ntcall','cpok','vercheck','abonly','abmore','luview','decknew','decksave','deckren','deckload','deckdel','lustat','dism','synview','bldmore','bldclr','bldfrom','bldapply','bldsave','bldrec','bldview','luana','bldcode','bldimg','bldimp','coupon','eqon','eqoff','eqsl','eqmore','mssub','msgo','msclose','msopt','theme','work']);
+const REALA=new Set(['dkdel','dkdelx','slotout','dkvload','tview','tvx','tsk','tss','lgtab','mstab','oft','guest','start','auto','newseason','pa','inn','end','fin','tk','copy','load','reset','more','rmphoto','dexmore','dexclr','dexhv','phexp','ntcok','ntcall','cpok','lumore','vercheck','abonly','abmore','luview','decknew','decksave','deckren','deckload','deckdel','lustat','dism','synview','bldmore','bldclr','bldfrom','bldapply','bldsave','bldrec','bldview','luana','bldcode','bldimg','bldimp','coupon','eqon','eqoff','eqsl','eqmore','mssub','msgo','msclose','msopt','theme','work']);
 function realClick(b){const a=b.dataset.a;if(a.startsWith('o-')){oAct(a,b);return}if(a.startsWith('m-')){mAct(a,b);return}
   if(a==='start')startGame(false);else if(a==='auto')startGame(true);else if(a==='newseason'){newSeason();render()}
   else if(a==='pa'){pa(G,true);render()}else if(a==='inn'){const h=G.half,n=G.inn;let k=0;while(!G.done&&G.half===h&&G.inn===n&&k++<300)pa(G);render()}
@@ -3999,6 +4015,7 @@ function realClick(b){const a=b.dataset.a;if(a.startsWith('o-')){oAct(a,b);retur
   else if(a==='dexmore'){{const st=(S.dexK||'all')==='all'?60:24;S.dexLim=(S.dexLim||st)+st};render()}
   else if(a==='coupon')redeemCoupon();
   else if(a==='cpok'){S.cpPop=null;render()}
+  else if(a==='lumore'){S.luLim=(S.luLim||60)+60;render()} // SJ 2026-11-29 폰 렉: 라인업 아래 보유 카드는 60장씩
   else if(a==='guest'){S.guest=1;save();render()}
   else if(a==='rmphoto'){const id=S.modal||S.dexView;if(id){delete S.photos[baseId(id)];delete S.photos[id]}save();render()}
   else if(a==='theme'){S.theme=b.dataset.v||'';S.setbOpen=1;save();render()}

@@ -46,16 +46,18 @@ async function photoPull(){const F=fb();S.photos=S.photos||{};S.photoTs=S.photoT
   // 클라우드에 없는 로컬 사진: 마지막 동기화 뒤에 올린 것만 남기고(올라갈 예정), 그 전 것은 다른 기기에서 지운 것으로 봄
   for(const id in S.photos)if(!got[id]&&last&&S.photoTs[id]&&S.photoTs[id]<=last){delete S.photos[id];delete S.photoTs[id]}
   ON.ph={};for(const id in got)if(S.photos[id]===got[id].d)ON.ph[id]=got[id].d;S.phPull=Date.now()}
-function adoptCloud(o,uid){const ph=S.photos,pt=S.photoTs,pp=S.phPull;S=o;S.photos=ph;S.photoTs=pt;S.phPull=pp;S.uid=uid;
+function adoptCloud(o,uid){if(typeof DKH!=='undefined')DKH={};const ph=S.photos,pt=S.photoTs,pp=S.phPull;S=o;S.photos=ph;S.photoTs=pt;S.phPull=pp;S.uid=uid;
   if(typeof migSpecial==='function')migSpecial(S);for(const id in S.owned)if(!byId[id])delete S.owned[id];
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};ON.sync='클라우드 저장 불러옴';G=null;packOut=null}
 // 덱 합치기(SJ 2026-11-26: 집에서 짠 덱이 다른 컴퓨터에서 안 보임). 저장은 '더 최근 기기 전체'가 이기는 방식이라
 // 다른 기기에서 먼저 저장하면 이쪽 덱이 사라질 수 있었음 → 덱은 id 기준으로 양쪽을 합침. 지운 덱은 deckGone(id 목록)으로 되살아나지 않게
 function mergeDecks(a,b){const gone=new Set([...(a.deckGone||[]),...(b.deckGone||[])]),m=new Map();
-  for(const d of [...(b.decks||[]),...(a.decks||[])])if(d&&d.id&&!gone.has(d.id))m.set(d.id,d);a.decks=[...m.values()];a.deckGone=[...gone].slice(-200)}
+  for(const d of [...(b.decks||[]),...(a.decks||[])])if(d&&d.id&&!gone.has(d.id)){const o=m.get(d.id);if(!o||(d.ts||0)>=(o.ts||0))m.set(d.id,d)}a.decks=[...m.values()];a.deckGone=[...gone].slice(-200)}
 // 기준점: 이 기기가 클라우드와 마지막으로 맞춘 때(올렸거나 받았을 때)의 클라우드 ts와 보유량. 계정별로 이 기기 localStorage에만 둠
 const CNTK=['owned','tq','sq','tix'],NUMK=['pt','exShard'],LSTK=['blocks','eq'],CBK=()=>KEY+'-cb';
-const cbSnap=s=>JSON.parse(JSON.stringify({...Object.fromEntries(CNTK.map(k=>[k,s[k]||{}])),...Object.fromEntries(NUMK.map(k=>[k,+s[k]||0])),...Object.fromEntries(LSTK.map(k=>[k,(s[k]||[]).map(x=>x&&x.u).filter(Boolean)]))}));
+// 라인업류(SJ 2026-11-29: 폰이 켜질 때 먼저 저장해 '더 최근'이 되어 PC에서 고친 라인업·덱을 옛 것으로 덮음) → 기준점 이후 실제로 바뀐 쪽을 택함
+const HK=['team','mt','teamK','modeDeck','decks','rotMode','mgr','tsel'],hsh=v=>{const t=canon(v===undefined?null:v);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h+':'+t.length};
+const cbSnap=s=>JSON.parse(JSON.stringify({...Object.fromEntries(CNTK.map(k=>[k,s[k]||{}])),...Object.fromEntries(NUMK.map(k=>[k,+s[k]||0])),...Object.fromEntries(LSTK.map(k=>[k,(s[k]||[]).map(x=>x&&x.u).filter(Boolean)])),h:Object.fromEntries(HK.map(k=>[k,hsh(s[k])]))}));
 function getBase(uid){try{const b=JSON.parse(localStorage.getItem(CBK())||'null');return b&&b.uid===uid?b:null}catch(e){return null}}
 function setBase(uid,ts,snap){try{localStorage.setItem(CBK(),JSON.stringify({...snap,uid,ts}))}catch(e){}}
 // L=이 기기, C=클라우드, B=기준점(없으면 null: 예전 버전에서 넘어온 첫 동기화 → 양쪽 중 큰 값/합집합으로 아무것도 잃지 않게)
@@ -77,7 +79,11 @@ function mergeSave(L,C,B){const lw=(L.ts||0)>(C.ts||0),N=lw?L:C,O=lw?C:L,m=JSON.
       r.push(JSON.parse(JSON.stringify(a||b)))}
     m[k]=r}
   for(const x of [...(m.blocks||[]),...(m.eq||[])])if(x.on&&!m.owned[x.on]){x.on=null;if('at' in x)x.at=null} // 사라진 카드에 붙어 있던 블록·장비는 떼어 둠
-  mergeDecks(m,O);return m}
+  {const bh=B&&B.h;for(const k of HK){const lh=hsh(L[k]),ch=hsh(C[k]);let pick=null;
+    if(bh&&bh[k]!==undefined){if(lh===bh[k]&&ch!==bh[k])pick=C;else if(ch===bh[k]&&lh!==bh[k])pick=L}else pick=C; // 기준점 정보가 없으면(예전 기준점) 클라우드 쪽
+    if(pick)m[k]=pick[k]===undefined?undefined:JSON.parse(JSON.stringify(pick[k]))}
+   if(m.decks===(C.decks)||canon(m.decks)===canon(C.decks)){mergeDecks(m,L)}else mergeDecks(m,O)}
+  return m}
 const backupLocal=()=>{try{const o={...S};delete o.photos;delete o.photoTs;localStorage.setItem(KEY+'-bak',JSON.stringify(o,function(k,v){return this===o&&TRANS.has(k)?undefined:v}))}catch(e){}}; // 덮어쓰기 전 이 기기 저장 사본(만일을 위해)
 async function cloudPull(){const F=fb(),u=ON.user,ref=(...p)=>F.doc(F.db,'users',u.uid,...p);let push=0;try{
   const d=await F.getDoc(ref());
@@ -105,6 +111,8 @@ async function loadLeagues(){const F=fb();try{const q=F.query(F.collection(F.db,
 async function loadLeague(){const F=fb(),lid=ON.cur;
   const ts=await F.getDocs(F.collection(F.db,'leagues',lid,'teams'));ON.teams={};ts.forEach(d=>{ON.teams[d.id]=d.data()});
   const gs=await F.getDocs(F.query(F.collection(F.db,'leagues',lid,'games'),F.orderBy('at','desc'),F.limit(200)));ON.games=gs.docs.map(d=>d.data())}
+// 앱으로 돌아올 때 다시 받기(SJ 2026-11-29: 폰을 켜 둔 채 PC에서 덱을 고치면 폰이 옛 내용으로 덮어씀). 경기 중이면 건너뜀
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(document.hidden||!ON.user||ON.synced!==ON.user.uid||typeof G!=='undefined'&&G)return;if(Date.now()-(ON.lastPull||0)<20000)return;ON.lastPull=Date.now();clearTimeout(pushT);cloudPull().then(()=>{if(S)render()})});
 async function afterLogin(){if(!S||!ON.user||ON.pulled===ON.user.uid)return;ON.pulled=ON.user.uid;await cloudPull();await loadLeagues();render()}
 function fbBoot(){const F=fb();if(!F)return;if(fbBoot.done){afterLogin();return}fbBoot.done=1;
   F.onAuthStateChanged(F.auth,async u=>{ON.user=u;ON.pulled=null;ON.synced=null;ON.ready=1;if(S)render();if(u)await afterLogin();else{ON.leagues=[];ON.cur=null;if(S)render()}})}
@@ -126,7 +134,7 @@ async function oAct(a,b){const F=fb(),u=ON.user;ON.msg='';
   try{
   if(a==='o-login'){await F.signInWithPopup(F.auth,new F.GoogleAuthProvider());return}
   if(a==='o-logout'){await F.signOut(F.auth);return}
-  if(a==='o-save'){if(ON.synced!==u.uid){ON.pulled=null;await afterLogin();return}cloudPush(true);return}
+  if(a==='o-save'){if(ON.synced!==u.uid){ON.pulled=null;await afterLogin();return}ON.lastPull=Date.now();clearTimeout(pushT);ON.sync='받는 중…';render();await cloudPull();render();return} // SJ 2026-11-29: 지금 동기화 = 클라우드 받아 합친 뒤 올림
   if(a==='o-pre'){preload();return}
   if(a==='o-sel'||a==='o-ref'){if(b.dataset.l)ON.cur=b.dataset.l;await loadLeagues()}
   else if(a==='o-create'){const nm=($('#oln').value||'').trim().slice(0,20);if(!nm){ON.msg='리그 이름 필요';return}
