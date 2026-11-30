@@ -9,7 +9,7 @@ const fb=()=>window.FB;
 // users/{uid}/save/rest  : {j:나머지(스킬 블록·덱·유학·시즌 등) JSON}
 // 저장: 바뀐 하위 문서만 한 번에(batch) 씀. 불러오기: 평소엔 요약 문서 1개만 읽고, 다른 기기에서 더 최근에 저장했을 때만 하위 문서 3개를 읽음
 // 콘솔에서 pt 등 요약 필드를 고치면 다음 접속 때 자동 반영. 보유 카드·나머지를 콘솔에서 고쳤다면 요약 문서 ts를 더 큰 수로 바꿔 주면 반영됨
-const TOPK=['pt','tix','exShard','tq','sq'],LOCALK=new Set(['photos','photoTs','phPull','cl','uid']);
+const TOPK=['pt','tix','exShard','tq','sq'],LOCALK=new Set(['photos','photoTs','phPull','cl','uid','work']) /* 업무 모드는 기기별(SJ 2026-11-30: 동기화 때 다른 기기 값으로 되돌아감) */;
 const canon=v=>v&&typeof v==='object'?(Array.isArray(v)?'['+v.map(canon).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}'):JSON.stringify(v===undefined?null:v);
 const topOf=o=>{const t={};for(const k of TOPK)if(o[k]!=null)t[k]=o[k];return t};
 function packSave(){syncTeam();const o=JSON.parse(JSON.stringify(S,function(k,v){return this===S&&(TRANS.has(k)||LOCALK.has(k))?undefined:v}));
@@ -23,7 +23,7 @@ let pushT=null;ON.last=ON.last||null; // 이 기기가 마지막으로 올린 �
 function cloudPush(now){const F=fb();if(!F||!ON.user||ON.synced!==ON.user.uid)return;clearTimeout(pushT);
   pushT=setTimeout(async()=>{try{if(ON.synced!==ON.user.uid)return;const uid=ON.user.uid,ref=(...p)=>F.doc(F.db,'users',uid,...p);
     // 덮어쓰기 방지(SJ 2026-11-30: 오래 열어 둔 창이 옛 상태로 클라우드를 덮어 EX 여러 장이 사라짐): 올리기 전에 요약 문서 ts를 보고, 이 기기가 마지막으로 맞춘 뒤 다른 기기가 저장했으면 올리지 않고 먼저 받아 합침
-    {const B0=getBase(uid),top=await F.getDoc(ref());if(top.exists()&&(!B0||(top.data().ts||0)>B0.ts)){ON.synced=null;ON.sync='다른 기기 저장 확인 · 합치는 중';await cloudPull();if(S)render();return}}S.uid=uid;const ts=S.ts||Date.now(),snap=cbSnap(S),P=packSave(),L=ON.last||{};let n=0;
+    {const B0=getBase(uid),top=await F.getDoc(ref());if(top.exists()&&(!B0||(top.data().ts||0)>B0.ts)){ON.synced=null;ON.sync='다른 기기 저장 확인 · 합치는 중';await cloudPull();if(S)softRender();return}}S.uid=uid;const ts=S.ts||Date.now(),snap=cbSnap(S),P=packSave(),L=ON.last||{};let n=0;
     if(F.writeBatch){try{const b=F.writeBatch(F.db);
       if(L.os!==P.os){b.set(ref('save','owned'),{c:P.owned});n++}
       if(L.team!==P.team){b.set(ref('save','team'),{j:P.team});n++}
@@ -48,8 +48,8 @@ async function photoPull(){const F=fb();S.photos=S.photos||{};S.photoTs=S.photoT
   // 클라우드에 없는 로컬 사진: 마지막 동기화 뒤에 올린 것만 남기고(올라갈 예정), 그 전 것은 다른 기기에서 지운 것으로 봄
   for(const id in S.photos)if(!got[id]&&last&&S.photoTs[id]&&S.photoTs[id]<=last){delete S.photos[id];delete S.photoTs[id]}
   ON.ph={};for(const id in got)if(S.photos[id]===got[id].d)ON.ph[id]=got[id].d;S.phPull=Date.now()}
-function adoptCloud(o,uid){if(typeof DKH!=='undefined')DKH={};const ph=S.photos,pt=S.photoTs,pp=S.phPull;S=o;S.photos=ph;S.photoTs=pt;S.phPull=pp;S.uid=uid;
-  if(typeof migSpecial==='function')migSpecial(S);if(typeof dkPull==='function')dkPull(S);if(typeof guardOwned==='function')guardOwned(S);else for(const id in S.owned)if(!byId[id])delete S.owned[id];
+function adoptCloud(o,uid){if(typeof DKH!=='undefined')DKH={};const ph=S.photos,pt=S.photoTs,pp=S.phPull,wk=S.work;S=o;S.photos=ph;S.photoTs=pt;S.phPull=pp;S.uid=uid;if(wk)S.work=wk;else delete S.work;
+  if(typeof migSpecial==='function')migSpecial(S);if(typeof dkPull==='function')dkPull(S);if(typeof clearQ==='function')clearQ(S);if(typeof guardOwned==='function')guardOwned(S);else for(const id in S.owned)if(!byId[id])delete S.owned[id];
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};ON.sync='클라우드 저장 불러옴';G=null;packOut=null}
 // 덱 합치기(SJ 2026-11-26: 집에서 짠 덱이 다른 컴퓨터에서 안 보임). 저장은 '더 최근 기기 전체'가 이기는 방식이라
 // 다른 기기에서 먼저 저장하면 이쪽 덱이 사라질 수 있었음 → 덱은 id 기준으로 양쪽을 합침. 지운 덱은 deckGone(id 목록)으로 되살아나지 않게
@@ -117,10 +117,10 @@ async function loadLeague(){const F=fb(),lid=ON.cur;
   const ts=await F.getDocs(F.collection(F.db,'leagues',lid,'teams'));ON.teams={};ts.forEach(d=>{ON.teams[d.id]=d.data()});
   const gs=await F.getDocs(F.query(F.collection(F.db,'leagues',lid,'games'),F.orderBy('at','desc'),F.limit(200)));ON.games=gs.docs.map(d=>d.data())}
 // 앱으로 돌아올 때 다시 받기(SJ 2026-11-29: 폰을 켜 둔 채 PC에서 덱을 고치면 폰이 옛 내용으로 덮어씀). 경기 중이면 건너뜀
-if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(document.hidden||!ON.user||ON.synced!==ON.user.uid||typeof G!=='undefined'&&G)return;if(Date.now()-(ON.lastPull||0)<20000)return;ON.lastPull=Date.now();clearTimeout(pushT);cloudPull().then(()=>{if(S)render()})});
-async function afterLogin(){if(!S||!ON.user||ON.pulled===ON.user.uid)return;ON.pulled=ON.user.uid;await cloudPull();await loadLeagues();render()}
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(document.hidden||!ON.user||ON.synced!==ON.user.uid||typeof G!=='undefined'&&G)return;if(Date.now()-(ON.lastPull||0)<20000)return;ON.lastPull=Date.now();clearTimeout(pushT);cloudPull().then(()=>{if(S)softRender()})});
+async function afterLogin(){if(!S||!ON.user||ON.pulled===ON.user.uid)return;ON.pulled=ON.user.uid;await cloudPull();await loadLeagues();softRender()}
 function fbBoot(){const F=fb();if(!F)return;if(fbBoot.done){afterLogin();return}fbBoot.done=1;
-  F.onAuthStateChanged(F.auth,async u=>{ON.user=u;ON.pulled=null;ON.synced=null;ON.ready=1;if(S)render();if(u)await afterLogin();else{ON.leagues=[];ON.cur=null;if(S)render()}})}
+  F.onAuthStateChanged(F.auth,async u=>{ON.user=u;ON.pulled=null;ON.synced=null;ON.ready=1;if(S)softRender();if(u)await afterLogin();else{ON.leagues=[];ON.cur=null;if(S)softRender()}})}
 addEventListener('fb-ready',fbBoot);
 const code6=()=>Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
 const myName=()=>(ON.user&&(ON.user.displayName||ON.user.email||'').split('@')[0])||'나';
