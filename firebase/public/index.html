@@ -941,7 +941,7 @@ body.xl .cback .grid4{background:#fff!important;border:1px solid #d4d4d4;border-
 .blkn{margin-left:6px;padding:0 6px;border-radius:9px;background:#e8691b;color:#fff;font-size:11px;font-weight:800}body.xl .blkn{background:#555!important;color:#fff!important}
 .skface{cursor:pointer}.skface .cell,.skface button{cursor:auto}.skface button.cell:not([disabled]){cursor:pointer}.skft{margin-bottom:8px}.skd{margin-top:10px}.skd table{border-collapse:collapse;width:100%;font-size:13px}.skd th,.skd td{border-bottom:1px solid var(--line,#ddd);padding:4px 6px;text-align:right}.skd th:first-child,.skd td:first-child{text-align:left}.skd .up{color:#1a7f37;font-weight:700}body.xl .skd .up{color:#000!important}
 /* 폰(SJ 2026-11-26): 상단 포인트·블록·리그 칩과 부제 숨김 → 스크롤 줄이기 */
-@media (max-width:700px){#hdr .wallet{display:none}#hdr .logo small{display:none}#hdr .logo{font-size:26px;margin-bottom:4px}}
+@media (max-width:700px){#hdr .wallet{display:none}#hdr .logo small{display:none}#hdr .logo{font-size:19px;margin-bottom:2px}.subnav2 a{font-size:12.5px!important;padding:6px 2px!important}.subnav2 .hkb{display:none}}
 /* 아이폰(SJ 2026-11-26): 팝업 위쪽 버튼이 상태표시줄에 가려 안 눌림 → 위 안전 영역만큼 띄움 */
 .modal{padding-top:calc(8px + env(safe-area-inset-top,0px))!important}
 .eqt{width:100%;border-collapse:collapse}.eqt td,.eqt th{white-space:nowrap;padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}.eqt td.r{display:flex;gap:6px;align-items:center;justify-content:flex-end}.eqt td.r select{min-height:34px;font-size:13px;max-width:220px}.eqt td.r button{min-height:34px;padding:4px 10px}.eqt tr.on td{background:rgba(255,206,84,.06)}.eqg{display:inline-block;padding:0 6px;border-radius:6px;font-size:11px;font-weight:800;background:#7a7f7a;color:#fff}.eqg.g2{background:#2f6fd0}.eqg.g3{background:#c98a14}.eqt .up{color:#3fbf6a}body.xl .eqg{background:#888!important}body.xl .eqt tr.on td{background:#f2f2f2!important}
@@ -961,11 +961,30 @@ html{scrollbar-gutter:stable}
 .cell[class*=k-]{position:relative}.cell[class*=k-]::after{content:'★';position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.9);font-size:15px;line-height:1;text-shadow:0 1px 1px rgba(0,0,0,.35);pointer-events:none}.mini .cell[class*=k-]::after{font-size:8px}.cb2 .cell[class*=k-]::after{font-size:12px}body.xl .cell[class*=k-]::after{color:#555;text-shadow:none}
 .dkld button.on{border-color:var(--gold);color:var(--gold)}
 .dkld button:disabled{opacity:.4;cursor:not-allowed}.ylpick select{max-width:100%}
-@media(max-width:700px){html{scrollbar-gutter:auto}.subnav2{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible!important;gap:6px;width:100%}.subnav2 a{justify-content:center;padding:6px 4px;font-size:13px;min-width:0;white-space:nowrap}.subnav2 a kbd{display:none}}
+@media(max-width:700px){html{scrollbar-gutter:auto}.subnav2{display:grid!important;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));overflow:visible!important;gap:6px;width:100%}.subnav2 a{justify-content:center;padding:6px 4px;font-size:13px;min-width:0;white-space:nowrap}.subnav2 a kbd{display:none}}
 .tixg{display:inline-flex;gap:6px;flex-wrap:nowrap}.tixg button{flex:1 1 auto}@media(max-width:700px){.tixg{display:flex;width:100%}}
 .revall{margin-top:10px;background:rgba(0,0,0,.45)!important;color:#fff!important;border:1px solid rgba(255,255,255,.4)!important}
 /* 폰 렉(SJ 2026-11-28): 개봉 결과·목록의 카드 반짝이 무한 애니메이션 끔 */.pool .card [class*=fx-],.pool .card [class*=fx-]::before,.pool .card [class*=fx-]::after{animation:none!important}@media(max-width:700px){.card [class*=fx-],.card [class*=fx-]::before,.card [class*=fx-]::after{animation:none!important}.modal.reveal{background:rgba(0,0,0,.88)}.revcard{box-shadow:0 0 18px 4px rgba(255,200,60,.6)}}
 .hcp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(4,18,11,.82)}.hcp>.tools{flex:1 1 100%;margin:0!important}.hcp input#cpn{min-height:40px;font-size:16px}.hcp>.note{flex-basis:100%}
+/* 캐주얼 홈(SJ 2026-11-30) */
+.hcas{padding:18px}.hhead{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}.hhead h2{margin:0;font-size:24px}
+.hhero{display:flex;align-items:center;gap:16px;padding:20px 22px;border-radius:18px;background:linear-gradient(135deg,#1f6b45,#0f3d27 60%,#0a2a1b);border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.hhero.warn{background:linear-gradient(135deg,#7a2a1a,#3d140c)}.hhl{flex:1;min-width:0}.hhl small{color:#cfe8d8;font-size:13px}.hhl h3{margin:6px 0;font-size:26px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.hhl h3 em{font-style:normal;font-size:15px;color:var(--gold);font-weight:900}.hhl p{margin:0;color:#cfe8d8;font-size:14px}
+.hgos{display:flex;flex-direction:column;gap:8px;flex:none}.hgo{display:inline-block;padding:16px 26px;border-radius:14px;background:linear-gradient(180deg,#ffb15a,#e07a45);color:#2a1205!important;font-weight:900;font-size:18px;border:0;text-decoration:none;box-shadow:0 4px 0 #9c4a1e;cursor:pointer;text-align:center}
+.hgo:active{transform:translateY(2px);box-shadow:0 2px 0 #9c4a1e}.hgo2{font-size:13px;padding:8px}
+.htiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.htile{position:relative;display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:16px;background:rgba(4,18,11,.82);border:1px solid var(--line);text-decoration:none;color:inherit;transition:transform .12s}
+.htile:hover{transform:translateY(-2px);border-color:var(--gold)}.htile i{font-style:normal;font-size:30px;line-height:1}.htile b{font-size:17px;margin-top:4px}.htile small{color:var(--mute);font-size:12.5px}
+.htile em{position:absolute;top:10px;right:10px;font-style:normal;background:#c8233a;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 7px}
+.ofc>.hhero{margin:0 0 12px}@media(max-width:700px){.lsw{display:none}}
+.msdt>summary{cursor:pointer;color:var(--mute);font-size:12.5px;margin-top:4px}
+@media(max-width:700px){.pcx{display:none!important}.meter .msub{display:none}.deck{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px}.deck .meter{padding:8px 10px}}
+.hmini{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}.hmini .note{margin:0}
+@media(max-width:700px){.hcas{padding:12px}.hhead h2{font-size:20px}.hhero{flex-direction:column;align-items:stretch;padding:16px;gap:12px}.hhl h3{font-size:21px}.hgo{width:100%;font-size:19px}
+ .htiles{grid-template-columns:1fr 1fr}.htile{padding:14px}.htile i{font-size:26px}
+ .wallet>span:not(#ptw):not(:has(+*)),.wallet>span:nth-of-type(3){display:none}}
+body.xl .hhero{background:#fff!important;border-radius:0;color:#222}body.xl .hhl small,body.xl .hhl p{color:#555}body.xl .hgo{background:#217346;color:#fff!important;box-shadow:none;border-radius:0}body.xl .htile{background:#fff!important;border-radius:0}body.xl .htile i{display:none}
 </style></head><body>
 <div class="bgl" aria-hidden="true"></div>
 <div id="app"><header class="top" id="hdr"></header>
@@ -1945,7 +1964,7 @@ const $=s=>document.querySelector(s),vw=document.getElementById('view'),hdr=docu
 const KEY='diamond-chronicle-v2';
 let S=null,G=null,packOut=null,flt={type:'',tier:'',line:'',year:'',q:'',sort:'ovr',all:false,lim:120};
 // 저장: 화면 전용 임시 값은 빼고 저장. 라인업은 S.team이 원본(S.lu 등은 화면용 사본)
-const TRANS=new Set(['ofMore','dsRes','dsPred','reveal','luAna','phMsg','ntcView','cpPop','luLim','verMsg','ntcHide','dexFOpen','bldCode','bldImpMsg','msSub','msMsg','setbOpen','sel','modal','bmodal','bmslot','dexView','bldSel','bldClr','deckDel','deckName','mslot','mflip','msg','blkSel','synRes','recm','undo','cmpA','pkMsg','eqMore','eqSlot','cpMsg','toast','tdraw','ojoin','pkOut','lu','bench','rot','pen','abPick','ssel']);
+const TRANS=new Set(['cpOpen','ofMore','dsRes','dsPred','reveal','luAna','phMsg','ntcView','cpPop','luLim','verMsg','ntcHide','dexFOpen','bldCode','bldImpMsg','msSub','msMsg','setbOpen','sel','modal','bmodal','bmslot','dexView','bldSel','bldClr','deckDel','deckName','mslot','mflip','msg','blkSel','synRes','recm','undo','cmpA','pkMsg','eqMore','eqSlot','cpMsg','toast','tdraw','ojoin','pkOut','lu','bench','rot','pen','abPick','ssel']);
 // 덱별 수정 시각(SJ 2026-11-29: PC에서 고친 덱이 폰에서 옛 내용으로 덮임) → 기기 간 합칠 때 더 최근에 고친 쪽이 이김(online.js mergeDecks)
 let DKH={};const dkStamp=()=>{for(const d of S.decks||[]){if(!d||!d.id)continue;const h=JSON.stringify([d.name,d.t]);if(DKH[d.id]!==undefined&&DKH[d.id]!==h)d.ts=Date.now();else if(DKH[d.id]===undefined&&!d.ts)d.ts=1;DKH[d.id]=h}};
 const save=()=>{if(!S)return;syncTeam();try{dkStamp()}catch(e){}S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S,function(k,v){return this===S&&TRANS.has(k)?undefined:v}))}catch(e){}if(typeof cloudPush==='function')cloudPush()};
@@ -2085,7 +2104,7 @@ function vDex(mode){if(!S.dexAll1){S.dexAll1=1;S.dexK='all'}const SET=mode==='se
   const tix=Object.entries(S.tix||{}).filter(([k,n])=>n>0&&k!=='abr'),sel=(id,v,lab,opts)=>`<select id="${id}" aria-label="${lab}"><option value="">${lab}</option>${opts.map(([x,n])=>`<option value="${esc(x)}"${String(v)===String(x)?' selected':''}>${esc(n)}</option>`).join('')}</select>`,on=F.y||F.t||F.st||F.h||q;
   if(k==='all')return dexAll(KN,tix,sel,q);
   if(k==='nat')return dexNat(KN,tix,q);
-  return `<section class="band"><div class="tools"><h2 style="margin:0;margin-right:auto">${SET?'수집 세트':'도감'}</h2><span class="pill">완성 ${dexDone()}세트</span>${tix.map(([t,n])=>`<a href="#shop"><button class="ghost" title="카드팩 화면에서 사용">${esc(TIXN[t]||t)} ×${n}</button></a>`).join('')}</div>
+  return `<section class="band"><div class="tools"><h2 style="margin:0;margin-right:auto">${SET?'수집 세트':'도감'}</h2><span class="pill">완성 ${dexDone()}세트</span>${[].map(([t,n])=>`<a href="#shop"><button class="ghost" title="카드팩 화면에서 사용">${esc(TIXN[t]||t)} ×${n}</button></a>`).join('')}</div>
   <p class="note help">한 번 얻은 카드는 계속 기록(합성·분해로 없어져도 유지). 세트 완성 시 보상 즉시 지급.</p>
   <div class="subnav" role="tablist" style="margin-top:12px">${Object.entries(KN).map(([x,n])=>`<button role="tab" aria-selected="${k===x}" class="${k===x?'on':''}" data-dexk="${x}">${n}</button>`).join('')}</div>
   ${k!=='meta'?`<div class="dexf">${dexHV(F)}<input id="dexq" value="${esc(q)}" placeholder="이름 검색" aria-label="세트 검색">${on?'<button class="ghost" data-a="dexclr">필터 초기화</button>':''}<span class="note" style="margin:0">${L.length}세트</span></div>${dexFD([F.y,F.t,F.st].filter(Boolean).length,`${YS.length?sel('dexy',F.y,'전체 연도',YS.map(y=>[y,y+'년'])):''}${TS.length?sel('dext',F.t,'전체 구단',TS.map(t=>[t,t])):''}${sel('dexst',F.st,'전체 세트',[['todo','미완성 세트'],['done','완성 세트']])}`)}`:''}
@@ -2111,7 +2130,7 @@ function dexAll(KN,tix,sel,q){const F=S.dexF,lim=S.dexLim||60;DEXYS=DEXYS||[...n
   const TS=[...new Set(CARDS.filter(c=>!F.y||c.year===+F.y).map(c=>c.team))].sort(),VK=[['n','일반 카드'],...Object.entries(VN),['nat','국가대표']],NATID=F.v==='nat'?new Set((ECON.NATS||[]).flatMap(n=>n.mem.flatMap(m=>m.ids))):null;
   const L=CARDS.filter(c=>(!F.y||c.year===+F.y)&&(!F.t||c.team===F.t)&&(!F.p||(F.p==='P'?['SP','RP'].includes(c.pos):F.p==='B'?!['SP','RP'].includes(c.pos):c.pos===F.p))&&(!F.v||(F.v==='nat'?NATID.has(c.id):F.v==='n'?!c.v:c.v===F.v))&&(!F.h||(F.h==='have')===!!dexHas(c.id))&&(!q||c.name.includes(q)));
   const have=L.filter(c=>dexHas(c.id)).length,on=F.y||F.t||F.p||F.v||F.h||q;
-  return `<section class="band"><div class="tools"><h2 style="margin:0;margin-right:auto">도감</h2><span class="pill">완성 ${dexDone()}세트</span>${tix.map(([t,n])=>`<a href="#shop"><button class="ghost" title="카드팩 화면에서 사용">${esc(TIXN[t]||t)} ×${n}</button></a>`).join('')}</div>
+  return `<section class="band"><div class="tools"><h2 style="margin:0;margin-right:auto">도감</h2><span class="pill">완성 ${dexDone()}세트</span>${[].map(([t,n])=>`<a href="#shop"><button class="ghost" title="카드팩 화면에서 사용">${esc(TIXN[t]||t)} ×${n}</button></a>`).join('')}</div>
   <div class="subnav" role="tablist" style="margin-top:12px">${Object.entries(KN).map(([x,n])=>`<button role="tab" aria-selected="${x==='all'}" class="${x==='all'?'on':''}" data-dexk="${x}">${n}</button>`).join('')}</div>
   <div class="dexf">${dexHV(F)}<input id="dexq" value="${esc(q)}" placeholder="선수 이름" aria-label="선수 검색">${on?'<button class="ghost" data-a="dexclr">필터 초기화</button>':''}<span class="note" style="margin:0">${L.length.toLocaleString()}장 · 모음 ${have.toLocaleString()}</span></div>${dexFD([F.y,F.t,F.p,F.v].filter(Boolean).length,`${sel('dexy',F.y,'전체 연도',DEXYS.map(y=>[y,y+'년']))}${sel('dext',F.t,'전체 구단',TS.map(t=>[t,t]))}${sel('dexp',F.p,'전체 포지션',[['P','투수 전체'],['B','타자 전체'],...Object.entries(PFULL)])}${sel('dexv',F.v,'전체 종류',VK)}`)}
   <div class="dexg dexall">${L.slice(0,lim).map(dexCell).join('')||'<p class="note">해당 선수 없음</p>'}</div>
@@ -2144,7 +2163,7 @@ function vShop(){const SC=SHOPC[view()]||SHOPC.shop,PK=PACKS.filter(x=>SC.ks?SC.
   ${pkPickHTML(pk)}
   <div class="tools" style="margin-top:12px"><button data-a="pkbuy" data-hk="1" ${ok&&afford?'':'disabled'}>${P[2].toLocaleString()}P로 열기 <kbd class="kb">R</kbd></button>${multi&&sel.length<3?`<span class="note">${3-sel.length}개 더 선택</span>`:''}${!afford?'<span class="note" style="color:var(--bad)">포인트 부족</span>':''}${S.pkMsg?`<span class="note">${esc(S.pkMsg)}</span>`:''}</div>
   ${pkOutHTML()}<!-- 개봉 결과는 열기 버튼 바로 아래(오른쪽 상자)에: 목록 아래에 두면 화면 밖이라 안 보임 -->
-  ${tix.length?`<p class="note" style="margin-top:16px">확정권 ${tix.reduce((a,[,n])=>a+n,0)}장은 <a href="#tix">장비창고 › 확정권</a>에서 열기.</p>`:''}
+  ${tix.length?`<p class="note" style="margin-top:16px">확정권 ${tix.reduce((a,[,n])=>a+n,0)}장은 <a href="#tix">카드 › 팩 열기</a>에서 열기.</p>`:''}
   </div></div></section>`}
 function vTix(){const tix=Object.entries(S.tix||{}).filter(([k,n])=>n>0&&k!=='abr'),selL=tix.map(([k])=>k).filter(k=>k.startsWith('pk_')&&PKSELK.includes(k.slice(3))),selK=selL.includes(S.tixPk)?S.tixPk:selL[0]||null,_pk=selK&&(S.pk=selK.slice(3)),legends=tix.some(([k])=>k==='pick')?CARDS.filter(c=>c.cost>=9).sort((a,b)=>a.name.localeCompare(b.name,'ko')||a.year-b.year):[];
  return `<section class="band"><div class="tools"><h2 style="margin:0;margin-right:auto">확정권</h2><span class="pill">${tix.reduce((a,[,n])=>a+n,0)}장</span></div><p class="note help">길게 누르면 연속 개봉.</p>
@@ -2192,11 +2211,13 @@ function ofcHTML(L,cfg){if(!L||!L.teams)return '';cfg=cfg||{};const f3=v=>v.toFi
  const G=(L.gl||[]),g=G[G.length-1],R=lgStand(L),me=R.findIndex(x=>x.i===0)+1,top=R[0],gb=x=>(((top.w-x.w)+(x.l-top.l))/2),my=R.find(x=>x.i===0)||{};
  let last='<p class="note">아직 경기 없음</p>';if(g){const mi=g.a===0?0:1,w=g.sc[mi]>g.sc[1-mi]?'W':g.sc[mi]<g.sc[1-mi]?'L':'D',n=Math.max(9,g.ln[0].length),mvp=(g.hl||[]).find(x=>/^경기 MVP/.test(x));
   last=`<div class="ofres ${w}"><b>${w==='W'?'승리':w==='L'?'패배':'무승부'}</b><span>${typeof g.n==='number'?g.n+'경기':esc(g.n)} · ${esc(tname(g.a,L))} ${g.sc[0]} : ${g.sc[1]} ${esc(tname(g.h,L))}</span></div>
-  <div class="scroll"><table class="tbl ls ofls"><thead><tr><th class="l"></th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join('')}<th>R</th><th>H</th></tr></thead><tbody>${[0,1].map(k=>`<tr class="${(k?g.h:g.a)===0?'me':''}"><td class="l">${esc(tname(k?g.h:g.a,L))}</td>${Array.from({length:n},(_,i)=>`<td>${g.ln[k][i]??''}</td>`).join('')}<td><b>${g.sc[k]}</b></td><td>${g.ht[k]}</td></tr>`).join('')}</tbody></table></div>${mvp?`<p class="note" style="margin:6px 0 0">${esc(mvp)}</p>`:''}`}
+  <div class="scroll lsw"><table class="tbl ls ofls"><thead><tr><th class="l"></th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join('')}<th>R</th><th>H</th></tr></thead><tbody>${[0,1].map(k=>`<tr class="${(k?g.h:g.a)===0?'me':''}"><td class="l">${esc(tname(k?g.h:g.a,L))}</td>${Array.from({length:n},(_,i)=>`<td>${g.ln[k][i]??''}</td>`).join('')}<td><b>${g.sc[k]}</b></td><td>${g.ht[k]}</td></tr>`).join('')}</tbody></table></div>${mvp?`<p class="note" style="margin:6px 0 0">${esc(mvp)}</p>`:''}`}
  const pr=L.over||L.done?null:curPair(L);let next=cfg.idle||`<p class="note">${L.over||L.done?`리그 종료 · ${me}위`:'다음 경기 없음'}</p>`;
  if(pr){const oi=pr[0]===0?pr[1]:pr[0],A=teamOf(pr[0],L),H=teamOf(pr[1],L),spA=byId[fatSP(A,fatPrev(L,pr[0],A))],spH=byId[fatSP(H,fatPrev(L,pr[1],H))],mySp=pr[0]===0?spA:spH,opSp=pr[0]===0?spH:spA,o=R.find(x=>x.i===oi),ok=!validate().length;
   next=`<table class="oft"><tr><td>상대</td><td><b>${pr[0]===0?'@ ':'vs '}${esc(tname(oi,L))}</b> <small>${o?`${o.w}승 ${o.l}패 · ${R.indexOf(o)+1}위`:''}</small></td></tr><tr><td>선발</td><td>${mySp?esc(mySp.name):'-'} <small>vs</small> ${opSp?esc(opSp.name):'-'}</td></tr><tr><td>상대 덱 효과</td><td><small>${(()=>{try{const f=simTeam(teamOf(oi,L)).tc.fx;return f.length?esc(f.map(x=>x.n).join(' · ')):'없음 (혼성팀)'}catch(e){return '-'}})()}</small></td></tr><tr><td>진행</td><td>${cfg.prog||`${L.round+1}/${L.sched.length}경기`}</td></tr></table>
   <div class="tools" style="margin-top:8px"><button class="playb" data-hk="1" data-a="${cfg.start||'start'}" ${ok?'':'disabled'}>▶ ${cfg.startN||'경기 시작'}</button><button class="ghost" data-hk="2" data-a="${cfg.auto||'auto'}" ${ok?'':'disabled'}>결과만 보기</button>${ok?'':'<a href="#lineup" class="note">라인업 먼저</a>'}</div>`}
+ let hero='';if(pr){const oi=pr[0]===0?pr[1]:pr[0],A=teamOf(pr[0],L),H=teamOf(pr[1],L),spA=byId[fatSP(A,fatPrev(L,pr[0],A))],spH=byId[fatSP(H,fatPrev(L,pr[1],H))],mySp=pr[0]===0?spA:spH,opSp=pr[0]===0?spH:spA,ok=!validate().length;
+  hero=`<div class="hhero"><div class="hhl"><small>${cfg.prog||`${L.round+1}/${L.sched.length}경기`}</small><h3><span>${esc(S.team.name)}</span><em>VS</em><span>${esc(tname(oi,L))}</span></h3><p>선발 ${mySp?esc(mySp.name):'-'} vs ${opSp?esc(opSp.name):'-'}</p></div><div class="hgos">${ok?`<button class="hgo" data-hk="1" data-a="${cfg.start||'start'}">▶ ${cfg.startN||'경기하기'}</button><button class="ghost hgo2" data-hk="2" data-a="${cfg.auto||'auto'}">결과만 보기</button>`:'<a href="#lineup" class="hgo">라인업 먼저</a>'}</div></div>`}
  const P=Object.values(L.ps||{}).filter(r=>r.t===0),nm=r=>esc((byId[baseId(r.id)]||{}).name||'?'),gp=Math.max(1,my.g||1);
  const ld=(t,arr,fmt)=>arr.length?`<tr><td>${t}</td><td><b>${nm(arr[0])}</b></td><td class="v">${fmt(arr[0])}</td><td class="n2">${arr[1]?nm(arr[1])+' '+fmt(arr[1]):''}</td></tr>`:'';
  const B=P.filter(r=>r.ab>0),Pi=P.filter(r=>r.outs>0),qa=B.filter(r=>r.ab+r.bb>=gp*2),qe=Pi.filter(r=>r.outs>=gp*2);
@@ -2208,8 +2229,8 @@ function ofcHTML(L,cfg){if(!L||!L.teams)return '';cfg=cfg||{};const f3=v=>v.toFi
  const hc=(t,cls,arr,ca)=>`<div class="ofhc ${cls}"><b>${t}</b>${arr.map(o=>`<span>${esc(o.n)}${o.hr?` <small>${o.hr}홈런</small>`:''} <em>${f3(o.h/o.ab)}</em></span>`).join('')||'<span class="note">-</span>'}${ca.length?`<small class="note">컨디션 ${cls==='hot'?'최상':'최악'}: ${ca.map(c=>esc(c.name)).join(', ')}</small>`:''}</div>`;
  const hotcold=R5.length||cHot.length||cCold.length?`<div class="ofhc2">${hc('🔥 Hot','hot',hot,cHot)+hc('🧊 Cold','cold',cold,cCold)}</div>`:'<p class="note">최근 경기 기록이 쌓이면 표시</p>';
  const key=cfg.key||'lg';
- return `<section class="ofc"><div class="ofhead"><h2>${esc(cfg.title||'감독실')}</h2><span class="pill">${cfg.pill?cfg.pill+' · ':''}${me}위 · ${my.w||0}승 ${my.l||0}패</span>${cfg.right||''}</div>
- ${ofGrid(key,[['g','경기'],['r','기록'],['s','순위']],[['g','최근 경기',last],['g','다음 경기',next],['r','기록 순위 <small>우리 팀 1·2위</small>',lead],['s','순위',stand],['r','Hot &amp; Cold <small>최근 5경기</small>',hotcold],['s',cfg.sixT||'리그 진행',cfg.six||'']])}</section>`}
+ return `<section class="ofc"><div class="ofhead"><h2>${esc(cfg.title||'감독실')}</h2><span class="pill">${cfg.pill?cfg.pill+' · ':''}${me}위 · ${my.w||0}승 ${my.l||0}패</span>${cfg.right||''}</div>${hero}
+ ${ofGrid(key,[['g','경기'],['r','기록'],['s','순위']],[['g','최근 경기',last],...(hero?[]:[['g','다음 경기',next]]),['r','기록 순위 <small>우리 팀 1·2위</small>',lead],['s','순위',stand],['r','Hot &amp; Cold <small>최근 5경기</small>',hotcold],['s',cfg.sixT||'리그 진행',cfg.six||'']])}</section>`}
 // 메인 홈(SJ 2026-11-26): 어느 모드를 할지 모르니 덱·미션·리그 현황만. 리그별 감독실은 각 리그 화면에
 function vHome(){const d=deckFx(),m=MG.find(x=>x.id===S.mgr),s=S.season,D=S.daily||{},e=validate(),Y=S.yl,f3=v=>v.toFixed(3).replace(/^0/,'');
   const mis=(ECON.DAILY.missions||[]).map(([id,n,need,pt])=>{const have=Math.min(need,(D.m||{})[id]|0),got=(D.got||{})[id];return `<div class="mis${got?' done':''}"><b>${esc(n)}</b><span class="pill">${have}/${need}</span><small>${pt}P${got?' · 받음':''}</small></div>`}).join('');
@@ -2225,14 +2246,24 @@ function vHome(){const d=deckFx(),m=MG.find(x=>x.id===S.mgr),s=S.season,D=S.dail
   <a class="ofli" href="#online"><b>친구 리그</b><span>${FBMODE()?(ON.user?'친구와 라인업 대전':'로그인하면 참가'):'배포본에서 열림'}</span></a>`;
   const cpBox=`<div class="tools" style="margin-top:8px;flex-wrap:nowrap"><input id="cpn" aria-label="쿠폰 코드" placeholder="쿠폰 코드" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase"><button class="ghost" data-a="coupon">받기</button><button class="ghost" data-a="vercheck">새 버전 확인</button></div>${S.cpMsg?`<p class="note" aria-live="polite" style="margin:4px 0 0">${esc(S.cpMsg)}</p>`:''}${S.verMsg?`<p class="note" style="margin:4px 0 0">${esc(S.verMsg)}</p>`:''}`;
   const ntc=`<div class="ntcl">${ntcDays().slice(0,4).map(([d,L])=>`<button class="ghost ntci" data-ntc="${L.length>1?'d:'+d:L[0].id}"><small>${d.slice(5).replace('-','.')}</small> ${esc(L[0].t)}${L.length>1?` 외 ${L.length-1}건`:''}${L.some(n=>n.rw&&!(S.ntc||{})[n.id])?' <b class="ntcn">보상</b>':''}</button>`).join('')}</div>
-  ${PHONE()?'':cpBox}`;
+`;
   const tx=Object.values(S.tix||{}).reduce((a,b)=>a+(b|0),0),own=Object.keys(S.owned||{}).length;
   const col=`<table class="oft"><tr><td>포인트</td><td><b>${(S.pt||0).toLocaleString()} P</b></td></tr><tr><td>보유 카드</td><td>${own.toLocaleString()}종</td></tr><tr><td>확정권</td><td>${tx}장</td></tr><tr><td>스킬 블록</td><td>${(S.blocks||[]).length}개</td></tr><tr><td>도감</td><td>완성 ${dexDone()}세트</td></tr></table>
   <div class="quick" style="margin-top:8px"><a href="#shop"><button class="ghost" style="width:100%">상점</button></a><a href="#dex"><button class="ghost" style="width:100%">도감</button></a></div>`;
-  return `<section class="ofc"><div class="ofhead"><h2>홈</h2><span class="pill">${esc(S.team.name)}${m?' · '+esc(m.n)+' 감독':''}</span></div>
-  ${PHONE()&&FBMODE()?`<div class="hcp hsync">${ON.user?`<span class="note" style="margin:0">☁ ${esc(ON.user.displayName||'계정')} · ${esc(ON.sync||'동기화 중…')}</span><button class="ghost" data-a="o-save">지금 동기화</button>`:`<span class="note" style="margin:0;color:var(--bad)">⚠ 로그인 안 됨 · 이 기기에만 저장 중</span><button data-a="o-login">Google로 로그인</button>`}</div>`:''}
-  ${PHONE()?`<div class="hcp">${(()=>{const D=ntcDays()[0];return D?`<button class="ghost" data-ntc="${D[1].length>1?'d:'+D[0]:D[1][0].id}">📢 공지</button>`:''})()}${cpBox}</div>`:''}
-  ${ofGrid('home',[['d','덱'],['m','미션'],['l','리그']],[['d','편집 중인 라인업 <small>'+esc(MODEN[S.teamK||'lg']||'')+'</small>',deck],['d','구단',club],['m','오늘의 미션',miss],['l','리그 현황',lgs],['m','공지 · 쿠폰',ntc],['l','보유 현황',col]])}</section>
+  // 캐주얼 홈(SJ 2026-11-30): 첫 화면은 '지금 할 것' 하나 + 큰 타일 4개. 자세한 표는 접어 둠
+  const pr=s&&!s.over&&typeof curPair==='function'?curPair(s):null,opp=pr?(pr[0]===0?pr[1]:pr[0]):null,luC=(S.lu||[]).map(x=>byId[x[1]]).filter(Boolean),ovr=luC.length?Math.round(luC.reduce((a,c)=>a+c.ovr,0)/luC.length):0;
+  const misN=(ECON.DAILY.missions||[]).length,misD=(ECON.DAILY.missions||[]).filter(([id,,need])=>((D.m||{})[id]|0)>=need).length,ntcNew=ntcDays().some(([,L])=>L.some(n=>n.rw&&!(S.ntc||{})[n.id]));
+  const hero=e.length?`<div class="hhero warn"><div class="hhl"><small>경기 전에</small><h3>라인업부터 채우기</h3><p>${esc(e[0])}</p></div><a href="#lineup" class="hgo">라인업 고치기</a></div>`
+   :s&&s.over?`<div class="hhero"><div class="hhl"><small>주간 리그 · ${esc(tierName(s.tier))}</small><h3>이번 시즌 끝 · ${s.rank}위</h3><p>새 시즌에서 다시 도전</p></div><a href="#season" class="hgo">시즌 보기</a></div>`
+   :pr?`<div class="hhero"><div class="hhl"><small>주간 리그 · ${esc(tierName(s.tier))} · ${sMe}위 · ${Math.min(s.round+1,s.sched.length)}/${s.sched.length}경기</small><h3><span>${esc(S.team.name)}</span><em>VS</em><span>${esc(tname(opp))}</span></h3><p>평균 능력 ${ovr} · ${sMy.w||0}승 ${sMy.l||0}패</p></div><div class="hgos"><button class="hgo" data-a="start">▶ 경기하기</button><button class="ghost hgo2" data-a="auto">결과만 보기</button></div></div>`
+   :`<div class="hhero"><div class="hhl"><small>주간 리그</small><h3>이번 라운드 휴식</h3><p>다른 팀 경기 진행 중</p></div><a href="#season" class="hgo">리그 보기</a></div>`;
+  const tile=(href,ic,t,sub,badge)=>`<a class="htile" href="${href}"><i>${ic}</i><b>${t}</b><small>${sub}</small>${badge?`<em>${badge}</em>`:''}</a>`;
+  const tiles=`<div class="htiles">${tile('#tix','🎁','카드팩 열기',tx?`확정권 ${tx.toLocaleString()}장`:'상점에서 사기',tx?'NEW':'')}${tile('#mission','✅','오늘의 미션',`${misD}/${misN} 완료 · 출석 ${D.streak||1}일`,misD<misN?misN-misD:'')}${tile('#decks','🧢','내 팀',`평균 능력 ${ovr||'-'} · 카드 ${own.toLocaleString()}종`,'')}${tile('#years','🏆','다른 리그',Y&&Y.teams&&!Y.done?`${Y.year} 리그 ${yMe}위`:'연도별 · 친구 리그','')}</div>`;
+  const mini=`<div class="hmini">${(()=>{const D0=ntcDays()[0];return D0?`<button class="ghost" data-ntc="${D0[1].length>1?'d:'+D0[0]:D0[1][0].id}">📢 공지${ntcNew?' <b class="ntcn">보상</b>':''}</button>`:''})()}<button class="ghost" data-a="cptg" aria-expanded="${!!S.cpOpen}">🎟 쿠폰</button><a href="#guide"><button class="ghost">❓ 가이드</button></a>${FBMODE()?(ON.user?`<button class="ghost" data-a="o-save" title="지금 동기화">☁ ${esc(ON.sync||'동기화')}</button>`:`<button class="ghost" data-a="o-login">로그인</button>`):''}</div>${S.cpOpen||S.cpMsg?cpBox:''}`;
+  return `<section class="ofc hcas"><div class="hhead"><h2>${esc(S.team.name)}</h2><span class="note">${m?esc(m.n)+' 감독':'감독 없음'}</span></div>${hero}${tiles}${mini}</section>
+  <section class="band setb"><details${S.homeMore?' open':''} id="hmore"><summary><b>구단 자세히</b> <small class="note">라인업 · 구단 · 미션 · 리그 · 공지 · 보유 현황</small></summary>
+  <section class="ofc" style="margin-top:10px">
+${ofGrid('home',[['d','덱'],['m','미션'],['l','리그']],[['d','편집 중인 라인업 <small>'+esc(MODEN[S.teamK||'lg']||'')+'</small>',deck],['d','구단',club],['m','오늘의 미션',miss],['l','리그 현황',lgs],['m','공지 · 쿠폰',ntc],['l','보유 현황',col]])}</section></details></section>
   <section class="band setb"><details${S.setbOpen?' open':''}><summary><b>구단 설정 · 테마 · 저장 데이터</b></summary>
   <div class="tools" style="margin-top:10px"><label>구단 이름 <input id="tn" value="${esc(S.team.name)}" maxlength="12"></label></div>
   <div class="thm" role="group" aria-label="테마 색"><b>테마</b><button class="${!S.theme?'on':''}" data-a="theme" data-v="" aria-pressed="${!S.theme}"><i style="--a:#e07a45;--b:#ffd27a"></i>기본</button>${Object.entries(THEMES).map(([k,[a,b2]])=>`<button class="${S.theme===k?'on':''}" data-a="theme" data-v="${k}" aria-pressed="${S.theme===k}"><i style="--a:${a};--b:${b2}"></i>${k}</button>`).join('')}</div>
@@ -2340,12 +2371,12 @@ function oc(k,i,lab,o={}){const id=S[k][i]!==undefined&&k!=='lu'?S[k][i]:S.lu[i]
 function posSel(i){const [p,id]=S.lu[i],c=by[id];return `<select class="psel fit-${c?fitCls(fit(c,p)):'A'}" data-pos="${i}" aria-label="${i+1}번 타자 수비 위치">${POS.map(q=>`<option value="${q}" ${q===p?'selected':''}>${PFULL[q]}${c&&q!=='DH'?' '+fit(c,q):''}</option>`).join('')}</select>`}
 function used(){return [...S.lu.map(x=>x[1]),...S.bench,...S.rot,...S.pen].filter(Boolean)}
 const tcChip=x=>`<span class="tcc g-${x.g}${x.on?' on':''}"><i>${x.g}</i><b>${esc(x.n)}</b><small>${esc(x.sub)}</small><em>${x.on?`야수 +${x.b} · 투수 +${x.p}`:`${x.cur}/${x.need}`}</em></span>`;
-function meter(t,v,max,sub,over,cls){return `<div class="meter${over?' over':''}${cls?' '+cls:''}"><b>${t}</b><span class="v">${v}</span><div class="track"><i style="width:${Math.min(100,parseFloat(v)/max*100)}%"></i></div><small>${sub}</small></div>`}
+function meter(t,v,max,sub,over,cls){return `<div class="meter${over?' over':''}${cls?' '+cls:''}"><b>${t}</b><span class="v">${v}</span><div class="track"><i style="width:${Math.min(100,parseFloat(v)/max*100)}%"></i></div><small class="${over?'':'msub'}">${sub}</small></div>`}
 function rotmRow(){const m=S.rotMode||'strict',b=(v,t,d)=>`<button class="${m===v?'on':''}" aria-pressed="${m===v}" data-rotm="${v}" title="${d}">${t}</button>`;return `<div class="tools rotm"><b>선발 운용</b>${b('strict','1~5번 순서대로','로테이션 순서 그대로')}${b('flex','체력 되면 에이스 우선','체력이 회복된 선발 중 로테이션 앞 번호부터 등판. 남은 피로만큼 구위 소폭 하락')}<small>${m==='flex'?'회복된 선발 중 앞 번호 우선. 에이스 자주, 뒷번호는 덜 등판':'1번부터 5번까지 차례로 등판'}</small></div>`}
 function tcRow(){const d=deckFx(),m=MG.find(x=>x.id===S.mgr)||MG[0];return `<div class="strip tcr"><div class="sh">팀컬러</div><div class="tcrow"><div class="tcl"><span class="tcsum">야수 +${d.bat} · 투수 +${d.pit}</span>${d.fx.map(tcChip).join('')||'<span class="note">아직 없음</span>'}<button class="ghost tcall" data-a="tcall" aria-pressed="${!!S.tcAll}">${S.tcAll?'접기':'고르기'}</button></div><button class="mgt" data-sub="mgr" title="감독 바꾸기"><span class="mface">${mface(m)}</span><b>${esc(m.n)}</b><small>감독</small></button></div></div>`}
 function deckBar(){const d=deckFx();return `<div class="deck">
  ${meter('1군 등록',`${d.cnt} / 25`,25,(()=>{const n=exCount(used());return `야수 9 · 벤치 ${ROSTER.bench} · 선발 5 · 불펜 ${ROSTER.rp} · EX 타자 ${n.B}/${EX_MAX.B} · 투수 ${n.P}/${EX_MAX.P} · ${wildTxt(starters(S.team))}`})(),false,'reg')}
- ${meter('코스트 (1군 25명 전체)',`${d.cost} / ${COST_CAP}`,COST_CAP,d.cost>COST_CAP?'코스트 상한 초과':`남은 코스트 ${COST_CAP-d.cost}`,d.cost>COST_CAP)}
+ ${meter('코스트',`${d.cost} / ${COST_CAP}`,COST_CAP,d.cost>COST_CAP?'코스트 상한 초과':`남은 코스트 ${COST_CAP-d.cost}`,d.cost>COST_CAP)}
  </div>
  ${S.tcAll?fxPickHTML(starters(S.team),S.team.fxsel,'team'):''}`}
 // 덱 효과 고르기: 조건을 채운 효과 중 등급(S·A·B)마다 1개, 최대 3개. sel은 효과 key 배열
@@ -2778,7 +2809,7 @@ function vLineup(){const sub=`<div class="subnav" role="tablist">${[['order','�
  const lq=(LF.q||'').trim(),pool=base.filter(c=>!c.dup).filter(c=>(S.fteam==='all'||c.team===S.fteam)&&(S.fyear==='all'||c.year===+S.fyear)&&(!LF.cost||LF.cost==='all'||(LF.cost[0]==='='?c.cost===+LF.cost.slice(1):c.cost<=+LF.cost))&&(!LF.v||LF.v==='all'||(LF.v==='n'?!c.v:c.v===LF.v))&&(!LF.hand||LF.hand==='all'||(B?c.bh===LF.hand:c.ph===LF.hand))&&(!LF.reg||LF.reg==='all'||(LF.reg==='in')===ids.has(c.id))&&(!LF.ab||LF.ab==='all'||(LF.ab==='y')===!!abAge(c))&&(!lq||c.name.includes(lq))&&(!recLF()||recMatch(c))).sort(ord[S.sort]);
  const FN=B?[['all','전체 야수'],['C','포수'],['IF','내야수'],['OF','외야·지명']]:[['all','전체 투수'],['SP','선발'],['RP','불펜']];
  const SIDE=B?[['line','타선 분석'],['field','수비 위치']]:[['bat','배터리 분석']],side=SIDE.some(x=>x[0]===S.side)?S.side:SIDE[0][0];
- return `<section class="band">${sub}<div class="tools" style="margin-top:12px">${luDeckHTML()}${nextOpp()}<button class="ghost" data-a="luana" data-k="B" data-hk="3" style="margin-left:auto">타선 분석</button><button class="ghost" data-a="luana" data-k="P" data-hk="4">배터리 분석</button><button class="ghost" data-hk="1" data-rec="${S.recm||'power'}">추천 라인업</button>${S.undo?'<button class="ghost" data-a="recundo">되돌리기</button>':''}</div>${recPanel()}
+ return `<section class="band">${sub}<div class="tools" style="margin-top:12px">${luDeckHTML()}${nextOpp()}<button class="ghost pcx" data-a="luana" data-k="B" data-hk="3" style="margin-left:auto">타선 분석</button><button class="ghost pcx" data-a="luana" data-k="P" data-hk="4">배터리 분석</button><button class="ghost" data-hk="1" data-rec="${S.recm||'power'}">추천 라인업</button>${S.undo?'<button class="ghost" data-a="recundo">되돌리기</button>':''}</div>${recPanel()}
  ${`<div class="strip${B?' cur':''}"><div class="sh" data-tb="B" title="아래 보유 카드를 야수로">야수</div><div class="row scroll">${S.lu.map((x,i)=>oc('lu',i,'',{num:(i+1)+'번',under:posSel(i)})).join('')}<span class="gap"></span>${S.bench.map((x,i)=>oc('bench',i,'벤치',{num:(i+1)+'번'})).join('')}</div></div>`
  +`<div class="strip pit${B?'':' cur'}"><div class="sh" data-tb="P" title="아래 보유 카드를 투수로">투수</div><div class="row scroll">${S.rot.map((x,i)=>(i?'<span class="arr" aria-hidden="true">›</span>':'')+oc('rot',i,'선발',{num:(i+1)+'번',cls:'sp'})).join('')}<span class="gap"></span>${PEN_RL.map((_,n)=>n+2).map((j,n)=>oc('pen',j,PEN_RL[n],{num:'중계'+(n+1),cls:'rp'})).join('')}<span class="gap"></span>${oc('pen',1,'셋업',{cls:'su'})}${oc('pen',0,'마무리',{cls:'cl'})}</div></div>`+rotmRow()+tcRow()}
  ${(()=>{const e=validate();return e.length?`<div class="luwarn" role="status"><b>경기 전에 고칠 점 ${e.length}개</b>${e.slice(0,6).map(x=>`<span>${esc(x)}</span>`).join('')}${e.length>6?`<span>외 ${e.length-6}개</span>`:''}</div>`:''})()}${deckBar()}<details class="pdet"${S.pdetOpen?' open':''}><summary>저장한 덱 · 모드별 덱${(S.decks||[]).length?` <small>(${S.decks.length}개)</small>`:''}</summary>${presetBar()}</details>
@@ -2948,6 +2979,7 @@ function bldModal(){const c0=byId[S.bmodal];if(!c0)return '';const c=simCard(c0)
 //  · tix.prem / block / star / gg / ch / ex / legend / abr / pick (econ.js TIX 참고)
 // 형식: {id:'nYYYYMMDD-x', d:'YYYY-MM-DD', t:'제목', b:['바뀐 점 한 줄', ...], rw:{tix:{pk_n:10}}}
 var NOTICES=[
+ {id:'n1130a',d:'2026-11-30',t:'화면 간결하게',b:['홈: 다음 경기 하나와 큰 버튼 4개. 홈에서 바로 경기하기.','리그 화면 맨 위에 다음 경기와 큰 경기하기 버튼.','메뉴 이름 정리: 경기 · 내 팀 · 강화 · 카드 · 상점. 확정권은 카드 › 팩 열기로.','긴 설명은 숨김. 제목 옆 ? 버튼으로 보기.','폰: 아래 메뉴 6칸, 하위 메뉴 한 줄, 분석 버튼 · 이닝별 점수표 숨김.','미션 세트 멤버 목록은 눌러서 보기.'],rw:{tix:{pk_n:10}}},
  {id:'n1129d',d:'2026-11-29',t:'기록실 개편',b:['주간 · 연도별 · 친구 리그 기록실 구성 통일. 타격 리더 · 투수 리더 · 팀 기록 · 우리 팀 · 핫 & 콜드 탭.','리더 탭: 부문별 박스(1위 선수 카드와 TOP 5, 우리 선수가 5위 밖이면 순위 따로 표시). 타율 · 홈런 · 타점 · 출루율 · 득점 · 볼넷 · 연속 안타 · 평균자책 · WHIP · 9이닝당 탈삼진 등.','팀 기록: 팀 타격 · 투수 · 수비 전체 표. 머리글로 정렬, 우리 팀 칸 아래 리그 순위.','우리 팀: 팀 내 타격 · 투수 리더, 최근 5경기 좋음 · 부진, 팀 부문별 순위, 선수 전체 기록 표(정렬).','핫 & 콜드: 최근 5경기 뜨거운 · 차가운 타자 · 투수, 연속 안타 기록.','새 기록(득점 · 삼진 · 피안타 · 패전 · 최근 경기 · 연속 안타)은 이번 업데이트 이후 경기부터 쌓임. 친구 리그 선수 기록도 이후 친선전부터.'],rw:{tix:{pk_n:10}}},
  {id:'n1129c',d:'2026-11-29',t:'불펜 컨디션 조절 등판',b:['점수 차가 큰 경기에도 쉬고 있던 필승조·마무리가 컨디션 조절 등판'],rw:{tix:{pk_n:10}}},
  {id:'n1129b',d:'2026-11-29',t:'기록실 순위 · 다른 팀 카드',b:['기록실에 개인 순위 추가. 타율 · 홈런 · 타점 · 안타 · 도루 · 출루율 · 평균자책 · 다승 · 세이브 · 탈삼진 부문별 리그 전체 TOP 10과 구단 표시.','부문마다 우리 선수 최고 순위 한눈에. 10위 밖이면 표 아래에 따로 표시.','내 선수 시즌 기록 · 팀 기록 표의 숫자 옆에 리그 순위 표시.','타율 · 출루율은 규정타석(팀 경기×3.1), 평균자책은 규정이닝(팀 경기×1) 적용.','다른 팀 보기에서 선수 카드를 누르면 카드 상세 표시.','다른 팀 보기 카드는 한 줄에 다 들어가게 크기 자동 조절(가로 스크롤 없음).'],rw:{tix:{pk_n:10}}},
@@ -3664,9 +3696,10 @@ function mAct(a,b){
 
 // ── 능력치 가이드: 각 능력치가 경기 엔진(core2 pa)에서 어디에 쓰이는지. 엔진 식을 바꾸면 여기도 고칠 것 ──
 function vGuide(){const T=(h,rows)=>`<table class="tbl"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((x,i)=>i?`<td>${x}</td>`:`<th scope="row" style="text-align:left;white-space:nowrap;padding-right:8px">${x}</th>`).join('')}</tr>`).join('')}</tbody></table>`,
-  sec=(t,b)=>`<section class="band"><h3>${t}</h3>${b}</section>`,up='<b style="color:var(--good,#2e8b57)">▲</b>',dn='<b style="color:var(--bad,#c0392b)">▼</b>';
- return `<section class="band"><h2>능력치 가이드</h2><p class="note">모든 능력치 평균 <b>70</b>(그 시즌 리그 평균). 100 = 한 단계 위, 40 = 한 단계 아래.</p></section>
- ${sec('타석 결과는 결정 방식',`<p class="note">타자·투수 비율(삼진율 등)을 <b>log5</b>로 합산. 판정 순서: 볼넷 → 삼진 → 홈런 → 땅볼/뜬공 → 안타.</p>`+T(['결과','타자 쪽 (능력치 +10)','투수 쪽 (능력치 +10)'],[
+  sec=(t,b)=>`<section class="band"><h3>${t}</h3>${b}</section>`,secH=(t,b)=>`<section class="band help"><h3>${t}</h3>${b}</section>`, // 계산식 섹션은 설명 보기(?)를 켰을 때만(SJ 2026-11-30)
+ up='<b style="color:var(--good,#2e8b57)">▲</b>',dn='<b style="color:var(--bad,#c0392b)">▼</b>';
+ return `<section class="band"><h2>능력치 가이드</h2><p class="note keepn">평균 70 · 높을수록 좋음</p></section>
+ ${secH('타석 결과는 결정 방식',`<p class="note">타자·투수 비율(삼진율 등)을 <b>log5</b>로 합산. 판정 순서: 볼넷 → 삼진 → 홈런 → 땅볼/뜬공 → 안타.</p>`+T(['결과','타자 쪽 (능력치 +10)','투수 쪽 (능력치 +10)'],[
   ['볼넷',`선구 ${up}3.2%p`,`제구 ${dn}4.5%p`],
   ['삼진',`교타 ${dn}4.2%p · 선구 ${dn}1.5%p · 장타 ${up}1.8%p`,`구속·변화구 ${up}11%p (구속×0.55 + 변화구×0.45)`],
   ['홈런',`장타 ${up}1.6%p`,`구위 ${dn}0.5%p · 땅볼 성향이면 더 적게`],
@@ -3674,7 +3707,7 @@ function vGuide(){const T=(h,rows)=>`<table class="tbl"><thead><tr>${h.map(x=>`<
   ['인플레이 안타',`교타 ${up}2.8%p`,`구위 ${dn}1.2%p · 팀 수비`],
   ['땅볼 타구','안타 3.5%p 덜 됨, 주력 +10마다 내야안타 1.5%p. 장타는 거의 없고 병살 위험','—'],
   ['뜬공·라인드라이브','안타 3%p 더 됨. 2루타 30% + 장타 +10마다 6%p, 3루타는 주력',`구위 ${dn}2루타`]]))}
- ${sec('좌우 상성',`<p class="note">타자와 투수가 <b>같은 손</b>이면 타자 불리(삼진 +4%, 안타 −0.8%p, 홈런 −7%). 반대 손이면 그만큼 유리, 스위치히터는 항상 절반만큼 유리. <b>언더핸드·사이드암</b> 투수는 이 차이가 1.8배라 같은 손 타자에겐 아주 강하고 반대 손 타자에겐 약함. 땅볼 유도 증가(언더 +5%p, 사이드 +3%p).</p>`)}
+ ${secH('좌우 상성',`<p class="note">타자와 투수가 <b>같은 손</b>이면 타자 불리(삼진 +4%, 안타 −0.8%p, 홈런 −7%). 반대 손이면 그만큼 유리, 스위치히터는 항상 절반만큼 유리. <b>언더핸드·사이드암</b> 투수는 이 차이가 1.8배라 같은 손 타자에겐 아주 강하고 반대 손 타자에겐 약함. 땅볼 유도 증가(언더 +5%p, 사이드 +3%p).</p>`)}
  ${sec('타자 능력치',T(['능력치','쓰이는 곳'],[
   ['교타','인플레이 안타, 삼진 줄이기'],['장타','홈런, 2루타, 뜬공 비율(삼진 소폭 증가)'],['선구','볼넷, 삼진 조금 줄이기'],
   ['주력','내야안타, 3루타, 도루 시도·성공, 한 베이스 더 가기, 병살 피하기, 외야 보살 피하기'],
@@ -3684,15 +3717,15 @@ function vGuide(){const T=(h,rows)=>`<table class="tbl"><thead><tr>${h.map(x=>`<
   ['구속','삼진(가장 큼), 뜬공 성향'],['변화구','삼진'],['구위','홈런·안타·2루타 억제'],['구종','땅볼/뜬공 성향(등급이 높을수록 강함). 변화구 등급은 변화, 직구 등급은 구속이 오른 만큼 상승(덱 효과·스킬·유학 포함). 기준값 D58·C68·B78·A87·S95에서 97 이상 SS, 103 이상 SSS, 109 이상 SSS+. 변화구가 S(95)를 넘으면 넘은 만큼 탈삼진 증가'],['제구','볼넷 억제'],
   ['체력','투구 한계. 선발 16 + 체력×0.16타자, 불펜 3 + 체력÷20타자. 한계의 70%를 넘기면 구위 최대 −14, 제구 최대 −10'],
   ['멘탈','접전·득점권에서 제구 +(멘탈−70)×0.2']]))}
- ${sec('수비',`<p class="note">포지션별 수비값(보통 90, 대개 80~100). 포수·유격수·중견수 1.3배 가중. 팀 수비 +10 → 경기당 실점 약 -0.3.</p>`+T(['항목','계산'],[
+ ${secH('수비',`<p class="note">포지션별 수비값(보통 90, 대개 80~100). 포수·유격수·중견수 1.3배 가중. 팀 수비 +10 → 경기당 실점 약 -0.3.</p>`+T(['항목','계산'],[
   ['실책','타구를 잡은 야수 기준 2.5%, 수비 +10마다 −1.2%p'],['외야 보살','추가 진루하던 주자를 잡을 확률. 외야 수비가 높고 주자가 느릴수록 높음'],
   ['도루 저지','포수 수비 +10마다 도루 성공률 −4%p'],['못 맡는 포지션','수비값 크게 하락. 대타·대주자는 다음 수비 때 자동 교체']]))}
- ${sec('그 밖의 보정',T(['항목','효과'],[
+ ${secH('그 밖의 보정',T(['항목','효과'],[
   ['컨디션','최악 −20% · 나쁨 −10% · 보통 0 · 좋음 +4% · 최상 +8%. 타자는 교타(선구는 절반), 투수는 제구(구위는 절반)에 곱함'],
   ['덱 효과(팀컬러)','모든 능력치에 +보너스(체력 제외)'],['포수 궁합','투수와 포수의 궁합에 따라 제구(구위는 60%) 보정'],
   ['감독 성향','강공·도루·번트·대타·선발 교체·불펜·고의4구·수비 시프트 경향(0~4)'],
   ['작전·서포트 카드, 스킬 블록','카드에 적힌 상황에서 해당 능력치 가감']]))}
- ${sec('교체 규칙',T(['교체','언제'],[
+ ${secH('교체 규칙',T(['교체','언제'],[
   ['선발 강판','투구 한계 도달, 또는 감독 성향에 따라 4~8실점'],['셋업','8회, 1~3점 리드, 선발이 한계의 80%를 넘겼을 때'],
   ['마무리','9회 이후 1~3점 리드(성향 따라 동점~4점, 8회 2아웃 조기 투입)'],['필승조 (중계1)','7회 이후 동점~3점 리드에 먼저 나옴'],['접전 (중계2)','점수 차 3점 이내 상황'],['롱릴리프 (중계3)','5회 이전 선발이 내려가면 나와서 길게(보통 불펜의 약 1.8배) 던짐'],['패전처리 (중계4)','5점 이상 앞서거나 4점 이상 뒤질 때. 그 상황 투수가 없거나 지쳤으면 다음 순서'],
   ['대타','7회 이후 2점 차 이내, 득점권 주자, 벤치 타자가 더 좋을 때'],['대주자','7회 이후 접전, 느린 주자를 벤치의 빠른 선수로'],
@@ -4078,7 +4111,7 @@ function natHTML(){const N=ECON.NATS||[];if(!N.length)return '';const fin=N.filt
   return `<details class="natw"${S.natOpen===false?'':' open'}><summary><h3 style="display:inline;margin:0">국가대표</h3> <span class="pill">${fin}/${N.length}</span></summary><div class="msgrid nat">${N.map(n=>{const p=ECON.natProg(S,n);
     return `<div class="msch${p.done?' fin':''}"><div class="msh"><b>${esc(n.name.replace(/ 멤버 모으기$/,''))}</b><span class="msn">${p.done?'완료':`${p.have}/${p.need}`}</span></div>
     <p class="note msr" style="margin:0 0 6px">멤버 전원 보유 → ${esc(rwText(n.rw))}${n.nt&&n.nt.length?` + 국가대표 카드 ${n.nt.length}장`:''}</p>
-    <div class="msrn">${n.mem.map(m=>{const own=m.ids.find(id=>(S.owned[id]|0)>0),nm=m.e.split('@')[0];return `<span class="${own?'got':''}" ${own?`data-pick="${esc(own)}"`:`data-dexv="${esc(m.ids[0])}"`} role="button" tabindex="0">${esc(nm)}</span>`}).join('')}</div></div>`}).join('')}</div></details>`}
+    <details class="msdt"><summary>멤버 보기</summary><div class="msrn">${n.mem.map(m=>{const own=m.ids.find(id=>(S.owned[id]|0)>0),nm=m.e.split('@')[0];return `<span class="${own?'got':''}" ${own?`data-pick="${esc(own)}"`:`data-dexv="${esc(m.ids[0])}"`} role="button" tabindex="0">${esc(nm)}</span>`}).join('')}</div></details></div>`}).join('')}</div></details>`}
 const msTabs=()=>`<div class="subnav mstabs" role="tablist">${[['ch','미션 챕터'],['set','수집 세트']].map(([k,n])=>`<button role="tab" aria-selected="${(S.msTab||'ch')===k}" class="${(S.msTab||'ch')===k?'on':''}" data-a="mstab" data-k="${k}">${n}</button>`).join('')}</div>`;
 function vMission(){if(S.msTab==='set')return msTabs()+vDex('set');return msTabs()+vMission0()}
 function vMission0(){const CH=ECON.CHAPTERS||[];if(!CH.length)return `<section class="band"><h2>미션</h2><p class="note">미션 데이터 없음</p></section>`;
@@ -4096,18 +4129,18 @@ function vMission0(){const CH=ECON.CHAPTERS||[];if(!CH.length)return `<section c
 const gearMode=()=>`<p class="note" style="margin:0 0 8px">적용: ${esc(MODEN[S.teamK||'lg']||'')} 라인업</p>`;
 const ROUTES={tix:vTix,gsyn:vSynth,tcard:()=>`<section class="band"><h2>작전 카드</h2>${gearMode()}${vTcard()}</section>`,sup:()=>`<section class="band"><h2>서포트 카드</h2>${gearMode()}${vSup()}</section>`,decks:vDecks,equip:vEquip,lineup:()=>luHead()+vLineup(),mission:vMission,home:vHome,season:vSeason,years:vYears,online:vOnline,game:vGame,skill:vSkill,cards:vCards,card:vCard,shop:vShop,shop_sp:vShop,shop_tc:vShop,shop_b:vShop,synth:vSynth,abroad:vAbroad,dex:vDex,guide:vGuide,builder:vBuilder,dsim:vDsim};
 const LEG=new Set(['season','years','online','game','cards']);
-const NAVS={home:[['home','홈']],play:[['season','주간 리그'],['years','연도별 리그'],['online','친구 리그'],['dsim','덱 대결']],team:[['decks','덱'],['builder','가상덱']],gear:[['skill','스킬'],['tcard','작전 카드'],['sup','서포트 카드'],['equip','장비'],['gsyn','합성'],['tix','확정권']],cards:[['dex','도감'],['cards','보유 카드'],['synth','합성'],['abroad','유학'],['mission','미션']],store:[['shop','선수 카드팩'],['shop_sp','서포트'],['shop_tc','작전'],['shop_b','스킬 블록']]};
-const NAVG=Object.fromEntries(Object.entries(NAVS).flatMap(([g,L])=>L.map(([h])=>[h,g])));NAVG.card='cards';NAVG.game='play';NAVG.guide='home';NAVG.lineup='play';
-const NAVN={home:'홈',play:'모드',team:'덱 빌더',gear:'장비창고',cards:'선수단',store:'상점'};
+const NAVS={home:[['home','홈']],play:[['season','주간 리그'],['years','연도별'],['online','친구 리그'],['dsim','덱 대결']],team:[['decks','덱'],['builder','가상덱']],gear:[['skill','스킬'],['tcard','작전'],['sup','서포트'],['equip','장비'],['gsyn','합성']],cards:[['cards','보유 카드'],['tix','팩 열기'],['dex','도감'],['synth','합성'],['abroad','유학']],store:[['shop','선수팩'],['shop_sp','서포트'],['shop_tc','작전'],['shop_b','블록']]}; // 캐주얼 정리(SJ 2026-11-30): 확정권→카드 '팩 열기', 미션은 홈 타일로
+const NAVG=Object.fromEntries(Object.entries(NAVS).flatMap(([g,L])=>L.map(([h])=>[h,g])));NAVG.card='cards';NAVG.game='play';NAVG.guide='home';NAVG.lineup='play';NAVG.mission='home';
+const NAVN={home:'홈',play:'경기',team:'내 팀',gear:'강화',cards:'카드',store:'상점'};
 const view=()=>{const h=location.hash.slice(1);return ROUTES[h]?h:'home'};
-const BUILD='762d2d55e3';
+const BUILD='98a596f8e1';
 const TABI={gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v2h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4V5a1 1 0 0 1 1-1zm1 3h4V6h-4zM3 12h18v1.6H3z" fill="currentColor"/></svg>',home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>',play:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 5.5q3 6.5 0 13M17 5.5q-3 6.5 0 13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".7"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5zM15 14c4 0 7 2 7 6h-5" fill="currentColor"/></svg>',cards:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="12" height="16" rx="2" fill="currentColor" opacity=".55"/><rect x="4" y="6" width="12" height="16" rx="2" fill="currentColor"/></svg>',store:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.3 11H5.3z" fill="currentColor"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',guide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="currentColor"/></svg>'};
 function head(k){if(NAVG[k]&&NAVS[NAVG[k]].some(([x])=>x===k))S['lastTab_'+NAVG[k]]=k;const s=S.season,tx=Object.values(S.tix||{}).reduce((a,b)=>a+(b|0),0),g=NAVG[k],L=NAVS[g]||[];
   return `${S.work?xlBar(k):''}<div class="logo">${S.work?'업무 현황<small>2026 하반기 실적 집계 · 담당 부서 공유용</small>':`프로호구 매니저<small>KBO 1982–2026 선수카드 매니저 · ${CARDS.length.toLocaleString()}장</small>`}</div>
   <div class="wallet"><span id="ptw">${(S.pt||0).toLocaleString()} P</span>${tx?`<a href="#tix" style="text-decoration:none;color:inherit"><span>확정권 ${tx}장</span></a>`:''}<span>블록 ${S.blocks.filter(b=>!b.on).length}</span><button id="helpBtn2" class="ghost mhelp" aria-label="설명 보기" aria-pressed="${document.body.classList.contains('showhelp')}">?</button>${s?`<span>${s.tier?esc(tierName(s.tier)):'시즌 '+s.n} · ${Math.min(s.round+1,s.sched.length)}/${s.sched.length}</span>`:''}</div>
   <nav id="nav">${Object.entries(NAVS).map(([gk,LL],i)=>`<a href="#${LL[0][0]}" data-g="${gk}" class="${gk===g?'on':''}" title="Shift+${i+1}">${NAVN[gk]}</a>`).join('')}<a href="#guide" class="${k==='guide'?'on':''}" style="margin-left:auto">능력치 가이드</a><button id="helpBtn" class="ghost" aria-pressed="${document.body.classList.contains('showhelp')}">${document.body.classList.contains('showhelp')?'설명 숨기기':'설명 보기'}</button></nav>
-  <nav id="tabbar" aria-label="메뉴">${[...Object.keys(NAVS),'guide'].map(gk=>{const on=gk==='guide'?k==='guide':gk===g&&k!=='guide',h=gk==='guide'?'guide':(NAVS[gk].find(([x])=>x===S['lastTab_'+gk])||NAVS[gk][0])[0];return `<a href="#${h}" class="${on?'on':''}"${on?' aria-current="page"':''}>${TABI[gk]}<span>${gk==='guide'?'가이드':NAVN[gk]}</span></a>`}).join('')}</nav>
-  <div id="subnav" class="subnav2" role="navigation" aria-label="하위 메뉴" ${L.length<2?'hidden':''}>${L.length>1?L.map(([h,n],i)=>`<a href="#${h}" class="${h===k?'on':''}"${h===k?' aria-current="page"':''}>${n}${i<4?`<kbd class="hkb">F${i+1}</kbd>`:''}</a>`).join(''):''}</div>
+  <nav id="tabbar" aria-label="메뉴">${Object.keys(NAVS).map(gk=>{const on=gk==='guide'?k==='guide':gk===g&&k!=='guide',h=gk==='guide'?'guide':(NAVS[gk].find(([x])=>x===S['lastTab_'+gk])||NAVS[gk][0])[0];return `<a href="#${h}" class="${on?'on':''}"${on?' aria-current="page"':''}>${TABI[gk]}<span>${gk==='guide'?'가이드':NAVN[gk]}</span></a>`}).join('')}</nav>
+  <div id="subnav" class="subnav2" style="--n:${L.length}" role="navigation" aria-label="하위 메뉴" ${L.length<2?'hidden':''}>${L.length>1?L.map(([h,n],i)=>`<a href="#${h}" class="${h===k?'on':''}"${h===k?' aria-current="page"':''}>${n}${i<4?`<kbd class="hkb">F${i+1}</kbd>`:''}</a>`).join(''):''}</div>
   ${S.toast?`<div class="toast">${esc(S.toast)}</div>`:''}`}
 const XLC='ABCDEFGHIJKLMN'.split('');
 function xlBar(k){const ref=XLC[(k.length*3)%XLC.length]+(k.charCodeAt(0)%40+2);return `<div class="xlbar" aria-hidden="true"><div class="xlt">업무 현황.xlsx<span>저장됨</span></div><div class="xlr">${['파일','홈','삽입','페이지 레이아웃','수식','데이터','검토','보기'].map((x,i)=>`<i class="${i===1?'on':''}">${x}</i>`).join('')}</div><div class="xlf"><b>${ref}</b><i>fx</i><span>=SUMIFS(실적!D:D,실적!B:B,"${esc(NAVN[NAVG[k]]||'홈')}")</span></div><div class="xlc"><i></i>${XLC.map(c=>`<i>${c}</i>`).join('')}</div></div>`}
@@ -4119,8 +4152,12 @@ function render(){if(!S)return;if(S.pkOut&&S.pkOut!==revSeen){revSeen=S.pkOut;if
   if(FBMODE()&&!ON.user&&!S.guest){document.body.dataset.bg='field';hdr.innerHTML='';vw.innerHTML=loginView();return}
   const k=view(),y=scrollY;if(k!=='decks'&&String(S.teamK||'').startsWith('dk:'))dkLeave();document.body.dataset.bg=k==='lineup'?(S.tb==='P'?'pen':'team'):k==='skill'?'cage':k==='cards'||k==='card'?'team':k==='abroad'?'fungo':k==='game'?'catch':'field';hdr.innerHTML=SAFE(()=>head(k),'');document.querySelectorAll('body>#tabbar').forEach(e=>e.remove());{const tb=hdr.querySelector('#tabbar');if(tb)document.body.appendChild(tb)}let body;try{body=ROUTES[k]()}catch(e){console.error(e);body=`<section class="band"><h2>화면 오류</h2><p class="note">${esc(e.message)}</p></section>`}
   vw.innerHTML=(LEG.has(k)?`<div class="lg">${body}</div>`:body)+SAFE(cmpBar,'')+SAFE(()=>modal(),'')+SAFE(noticeHTML,'')+SAFE(cpPopHTML,'')+verBanner();if(RERR)vw.insertAdjacentHTML('afterbegin',`<p class="warn" style="margin:8px 0">화면 일부 오류 · ${esc(RERR)} (이 문구 캡처해서 제보)</p>`);S.toast='';
+  SAFE(casNotes);
   vw.querySelectorAll('section').forEach(sec=>{if(!sec.querySelector(':scope .help'))return;const h=sec.querySelector('h1,h2,h3');if(!h||h.querySelector('.hq'))return;h.insertAdjacentHTML('beforeend','<button class="hq" data-hq="1" aria-label="설명" title="설명">?</button>')}); // 설명은 ? 버튼으로(SJ 2026-11-28)
   SAFE(()=>{const sv=$('#sv');if(sv)sv.value=btoa(unescape(encodeURIComponent(JSON.stringify(S,function(kk,v){return this===S&&TRANS.has(kk)?undefined:v}))));});if(S.modal||S.dexView)scrollTo(0,y);saveSoon()}
+// 캐주얼(SJ 2026-11-30): 긴 설명 문구는 숨기고 섹션 제목의 ? 버튼(설명 보기)으로만. 짧은 상태 문구·경고·빈 화면 안내는 그대로
+function casNotes(){if(S.work)return;vw.querySelectorAll('p.note,p.mini,small.note,div.note,span.note,.legend,p.lgd').forEach(el=>{if(el.classList.contains('help')||el.closest('.keepn,.modal,.mbg,.reveal,.toast,.ntcp,.cpp,.hhero,.htile,.hmini,[aria-live],.warn,.tbl,.rtbl,.rct,table'))return;
+ const t=(el.innerText||el.textContent||'').trim();if(t.length<=30)return;if(/오류|실패|부족|필요|불가|⚠/.test(t)&&t.length<80)return;el.classList.add('help')})}
 // 메뉴를 옮기면 열려 있던 카드 팝업을 모두 닫음(SJ 2026-11-26: 닫기 안 누르면 다른 메뉴에서도 떠 있던 문제)
 const closePops=()=>{if(!S)return;S.modal=null;S.mslot=null;S.dexView=null;S.bmodal=null;S.bmslot=null;S.mflip=false;S.eqSlot=null};
 addEventListener('hashchange',()=>{closePops();render();scrollTo(0,0)});
@@ -4128,7 +4165,7 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#na
 document.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('[data-hq]');if(q){e.preventDefault();e.stopPropagation();document.body.classList.toggle('showhelp')}},true);
 hdr.addEventListener('click',e=>{const hb=e.target.closest('#helpBtn,#helpBtn2');if(hb){document.body.classList.toggle('showhelp');render()}});
 // 기존 게임 동작 (경기 진행·리그·친구 리그·저장 코드·사진 올리기)
-const REALA=new Set(['dkdel','dkdelx','slotout','dkvload','tview','tvx','tsk','tss','ldk','rctab','rcmy','rcms','lgtab','mstab','oft','guest','start','auto','newseason','pa','inn','end','fin','tk','copy','load','reset','more','rmphoto','dexmore','dexclr','dexhv','phexp','ntcok','ntcall','cpok','lumore','vercheck','abonly','abmore','luview','decknew','decksave','deckren','deckload','deckdel','lustat','dism','synview','bldmore','bldclr','bldfrom','bldapply','bldsave','bldrec','bldview','luana','bldcode','bldimg','bldimp','coupon','eqon','eqoff','eqsl','eqmore','mssub','msgo','msclose','msopt','theme','work']);
+const REALA=new Set(['dkdel','dkdelx','slotout','dkvload','tview','tvx','tsk','tss','ldk','cptg','rctab','rcmy','rcms','lgtab','mstab','oft','guest','start','auto','newseason','pa','inn','end','fin','tk','copy','load','reset','more','rmphoto','dexmore','dexclr','dexhv','phexp','ntcok','ntcall','cpok','lumore','vercheck','abonly','abmore','luview','decknew','decksave','deckren','deckload','deckdel','lustat','dism','synview','bldmore','bldclr','bldfrom','bldapply','bldsave','bldrec','bldview','luana','bldcode','bldimg','bldimp','coupon','eqon','eqoff','eqsl','eqmore','mssub','msgo','msclose','msopt','theme','work']);
 function realClick(b){const a=b.dataset.a;if(a.startsWith('o-')){oAct(a,b);return}if(a.startsWith('m-')){mAct(a,b);return}
   if(a==='start')startGame(false);else if(a==='auto')startGame(true);else if(a==='newseason'){newSeason();render()}
   else if(a==='pa'){pa(G,true);render()}else if(a==='inn'){const h=G.half,n=G.inn;let k=0;while(!G.done&&G.half===h&&G.inn===n&&k++<300)pa(G);render()}
@@ -4164,7 +4201,7 @@ function realClick(b){const a=b.dataset.a;if(a.startsWith('o-')){oAct(a,b);retur
   else if(a==='theme'){S.theme=b.dataset.v||'';S.setbOpen=1;save();render()}
   else if(a==='work'){S.work=!S.work;save();render()}
   else if(a==='mssub'){S.msSub={line:b.dataset.line,sel:{}};S.msMsg='';render()}
-  else if(a==='tsk'){S.tsK=b.dataset.k;S.tsS='';render()}else if(a==='tss'){S.tsS=b.dataset.k;render()}else if(a==='ldk'){S.ldK=b.dataset.k;render()}else if(a==='rctab'){S.rcTab=b.dataset.k;render()}else if(a==='rcmy'){S.rcMy=b.dataset.k;S.rcMs='';render()}else if(a==='rcms'){S.rcMs=b.dataset.k;render()}
+  else if(a==='tsk'){S.tsK=b.dataset.k;S.tsS='';render()}else if(a==='tss'){S.tsS=b.dataset.k;render()}else if(a==='ldk'){S.ldK=b.dataset.k;render()}else if(a==='cptg'){S.cpOpen=!S.cpOpen;render();setTimeout(()=>{const x=document.getElementById('cpn');x&&x.focus()},30)}else if(a==='rctab'){S.rcTab=b.dataset.k;render()}else if(a==='rcmy'){S.rcMy=b.dataset.k;S.rcMs='';render()}else if(a==='rcms'){S.rcMs=b.dataset.k;render()}
   else if(a==='tview'){S['tv_'+b.dataset.g]=+b.dataset.i;render();scrollTo(0,0)}else if(a==='tvx'){S['tv_'+b.dataset.g]=null;render()}
   else if(a==='lgtab'){S['tv_'+b.dataset.g]=null;S['lgTab_'+b.dataset.g]=b.dataset.k;render();scrollTo(0,0)}
   else if(a==='mstab'){S.msTab=b.dataset.k;S.dexLim=0;render()}

@@ -941,7 +941,7 @@ body.xl .cback .grid4{background:#fff!important;border:1px solid #d4d4d4;border-
 .blkn{margin-left:6px;padding:0 6px;border-radius:9px;background:#e8691b;color:#fff;font-size:11px;font-weight:800}body.xl .blkn{background:#555!important;color:#fff!important}
 .skface{cursor:pointer}.skface .cell,.skface button{cursor:auto}.skface button.cell:not([disabled]){cursor:pointer}.skft{margin-bottom:8px}.skd{margin-top:10px}.skd table{border-collapse:collapse;width:100%;font-size:13px}.skd th,.skd td{border-bottom:1px solid var(--line,#ddd);padding:4px 6px;text-align:right}.skd th:first-child,.skd td:first-child{text-align:left}.skd .up{color:#1a7f37;font-weight:700}body.xl .skd .up{color:#000!important}
 /* 폰(SJ 2026-11-26): 상단 포인트·블록·리그 칩과 부제 숨김 → 스크롤 줄이기 */
-@media (max-width:700px){#hdr .wallet{display:none}#hdr .logo small{display:none}#hdr .logo{font-size:26px;margin-bottom:4px}}
+@media (max-width:700px){#hdr .wallet{display:none}#hdr .logo small{display:none}#hdr .logo{font-size:19px;margin-bottom:2px}.subnav2 a{font-size:12.5px!important;padding:6px 2px!important}.subnav2 .hkb{display:none}}
 /* 아이폰(SJ 2026-11-26): 팝업 위쪽 버튼이 상태표시줄에 가려 안 눌림 → 위 안전 영역만큼 띄움 */
 .modal{padding-top:calc(8px + env(safe-area-inset-top,0px))!important}
 .eqt{width:100%;border-collapse:collapse}.eqt td,.eqt th{white-space:nowrap;padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}.eqt td.r{display:flex;gap:6px;align-items:center;justify-content:flex-end}.eqt td.r select{min-height:34px;font-size:13px;max-width:220px}.eqt td.r button{min-height:34px;padding:4px 10px}.eqt tr.on td{background:rgba(255,206,84,.06)}.eqg{display:inline-block;padding:0 6px;border-radius:6px;font-size:11px;font-weight:800;background:#7a7f7a;color:#fff}.eqg.g2{background:#2f6fd0}.eqg.g3{background:#c98a14}.eqt .up{color:#3fbf6a}body.xl .eqg{background:#888!important}body.xl .eqt tr.on td{background:#f2f2f2!important}
@@ -961,11 +961,30 @@ html{scrollbar-gutter:stable}
 .cell[class*=k-]{position:relative}.cell[class*=k-]::after{content:'★';position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.9);font-size:15px;line-height:1;text-shadow:0 1px 1px rgba(0,0,0,.35);pointer-events:none}.mini .cell[class*=k-]::after{font-size:8px}.cb2 .cell[class*=k-]::after{font-size:12px}body.xl .cell[class*=k-]::after{color:#555;text-shadow:none}
 .dkld button.on{border-color:var(--gold);color:var(--gold)}
 .dkld button:disabled{opacity:.4;cursor:not-allowed}.ylpick select{max-width:100%}
-@media(max-width:700px){html{scrollbar-gutter:auto}.subnav2{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible!important;gap:6px;width:100%}.subnav2 a{justify-content:center;padding:6px 4px;font-size:13px;min-width:0;white-space:nowrap}.subnav2 a kbd{display:none}}
+@media(max-width:700px){html{scrollbar-gutter:auto}.subnav2{display:grid!important;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));overflow:visible!important;gap:6px;width:100%}.subnav2 a{justify-content:center;padding:6px 4px;font-size:13px;min-width:0;white-space:nowrap}.subnav2 a kbd{display:none}}
 .tixg{display:inline-flex;gap:6px;flex-wrap:nowrap}.tixg button{flex:1 1 auto}@media(max-width:700px){.tixg{display:flex;width:100%}}
 .revall{margin-top:10px;background:rgba(0,0,0,.45)!important;color:#fff!important;border:1px solid rgba(255,255,255,.4)!important}
 /* 폰 렉(SJ 2026-11-28): 개봉 결과·목록의 카드 반짝이 무한 애니메이션 끔 */.pool .card [class*=fx-],.pool .card [class*=fx-]::before,.pool .card [class*=fx-]::after{animation:none!important}@media(max-width:700px){.card [class*=fx-],.card [class*=fx-]::before,.card [class*=fx-]::after{animation:none!important}.modal.reveal{background:rgba(0,0,0,.88)}.revcard{box-shadow:0 0 18px 4px rgba(255,200,60,.6)}}
 .hcp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(4,18,11,.82)}.hcp>.tools{flex:1 1 100%;margin:0!important}.hcp input#cpn{min-height:40px;font-size:16px}.hcp>.note{flex-basis:100%}
+/* 캐주얼 홈(SJ 2026-11-30) */
+.hcas{padding:18px}.hhead{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}.hhead h2{margin:0;font-size:24px}
+.hhero{display:flex;align-items:center;gap:16px;padding:20px 22px;border-radius:18px;background:linear-gradient(135deg,#1f6b45,#0f3d27 60%,#0a2a1b);border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.hhero.warn{background:linear-gradient(135deg,#7a2a1a,#3d140c)}.hhl{flex:1;min-width:0}.hhl small{color:#cfe8d8;font-size:13px}.hhl h3{margin:6px 0;font-size:26px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.hhl h3 em{font-style:normal;font-size:15px;color:var(--gold);font-weight:900}.hhl p{margin:0;color:#cfe8d8;font-size:14px}
+.hgos{display:flex;flex-direction:column;gap:8px;flex:none}.hgo{display:inline-block;padding:16px 26px;border-radius:14px;background:linear-gradient(180deg,#ffb15a,#e07a45);color:#2a1205!important;font-weight:900;font-size:18px;border:0;text-decoration:none;box-shadow:0 4px 0 #9c4a1e;cursor:pointer;text-align:center}
+.hgo:active{transform:translateY(2px);box-shadow:0 2px 0 #9c4a1e}.hgo2{font-size:13px;padding:8px}
+.htiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.htile{position:relative;display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:16px;background:rgba(4,18,11,.82);border:1px solid var(--line);text-decoration:none;color:inherit;transition:transform .12s}
+.htile:hover{transform:translateY(-2px);border-color:var(--gold)}.htile i{font-style:normal;font-size:30px;line-height:1}.htile b{font-size:17px;margin-top:4px}.htile small{color:var(--mute);font-size:12.5px}
+.htile em{position:absolute;top:10px;right:10px;font-style:normal;background:#c8233a;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 7px}
+.ofc>.hhero{margin:0 0 12px}@media(max-width:700px){.lsw{display:none}}
+.msdt>summary{cursor:pointer;color:var(--mute);font-size:12.5px;margin-top:4px}
+@media(max-width:700px){.pcx{display:none!important}.meter .msub{display:none}.deck{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px}.deck .meter{padding:8px 10px}}
+.hmini{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}.hmini .note{margin:0}
+@media(max-width:700px){.hcas{padding:12px}.hhead h2{font-size:20px}.hhero{flex-direction:column;align-items:stretch;padding:16px;gap:12px}.hhl h3{font-size:21px}.hgo{width:100%;font-size:19px}
+ .htiles{grid-template-columns:1fr 1fr}.htile{padding:14px}.htile i{font-size:26px}
+ .wallet>span:not(#ptw):not(:has(+*)),.wallet>span:nth-of-type(3){display:none}}
+body.xl .hhero{background:#fff!important;border-radius:0;color:#222}body.xl .hhl small,body.xl .hhl p{color:#555}body.xl .hgo{background:#217346;color:#fff!important;box-shadow:none;border-radius:0}body.xl .htile{background:#fff!important;border-radius:0}body.xl .htile i{display:none}
 </style></head><body>
 <div class="bgl" aria-hidden="true"></div>
 <div id="app"><header class="top" id="hdr"></header>
