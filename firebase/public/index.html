@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><head><link rel="preload" href="cards.c496531390.json" as="fetch" crossorigin="anonymous"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="ko"><head><link rel="preload" href="cards.58add6777b.json" as="fetch" crossorigin="anonymous"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>프로호구 매니저</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#06160e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="프로호구">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1108,7 +1108,7 @@ function loadCards(json){
     const mvp=MK.has(c.y+'|'+c.t+'|'+c.n);if(mvp)for(const k in r)if(k!=='sta')r[k]=Math.min(99,r[k]+3);
     const cost=Math.min(10,c.c+(mvp?1:0));
     return {id:c.y+'-'+c.t+'-'+c.n+(c.v?'·'+c.v:''),v:c.v||null,gg:c.gg||null,name,year:c.y,team:c.t,line:c.l,type:c.k,pos:c.p,ps:c.ps||null,r,pt:c.pt||null,pu:c.pu||null,pe:c.pe||null,s:c.s,cost,ovr:c.o+(mvp?2:0),mvp,
-      tier:cost>=9?'L':cost>=6?'S':'N',kmh:c.k==='P'?Math.round(128+c.r[0]*.27):null,img:c.img||null,hs:c.hs||null,reg:RGRP[c.rg]||c.rg||null,rg0:c.rg||null,pat:c.pat!=null?c.pat:null,b:c.b||null,un:c.un||null,mx:c.mx?1:null,sx:c.sx||null,pz:c.pz||0,h:c.h||null,ph:c.h?('def'.includes(c.h)?'L':'R'):null,bh:c.h?({a:'R',b:'L',c:'S',d:'R',e:'L',f:'S'})[c.h]:null,tw:c.tw?1:0,fg:c.fg?1:0,aq:c.aq?1:0,gm:c.gm||null,sm:c.sm||null,dh:c.dh||null,st:RT,xb:c.k==='B'?xbhOf(c.x,c.y):null,bo:c.k==='B'?boOf(r,RT):null}});
+      tier:cost>=9?'L':cost>=6?'S':'N',kmh:c.k==='P'?Math.round(128+c.r[0]*.27):null,img:c.img||null,hs:c.hs||null,reg:RGRP[c.rg]||c.rg||null,rg0:c.rg||null,pat:c.pat!=null?c.pat:null,b:c.b||null,un:c.un||null,mx:c.mx?1:null,sx:c.sx||null,pz:c.pz||0,h:c.h||null,ph:c.h?('def'.includes(c.h)?'L':'R'):null,bh:c.h?({a:'R',b:'L',c:'S',d:'R',e:'L',f:'S'})[c.h]:null,tw:c.tw?1:0,fg:c.fg?1:0,pq:c.pq||null,bq:c.bq||null,aq:c.aq?1:0,gm:c.gm||null,sm:c.sm||null,dh:c.dh||null,st:RT,xb:c.k==='B'?xbhOf(c.x,c.y):null,bo:c.k==='B'?boOf(r,RT):null}});
   // 선수 단위 키: 이름+출신고. 1군 중복 검사는 pkt(c)=pk+유형으로 함(투타 겸업 선수는 타자 1장+투수 1장 가능). 출신고가 없으면 같은 이름·같은 유형 카드에 출신고가 하나뿐일 때 그 값을, 아니면 유형을 씀
   const HS={};for(const c of CARDS)if(c.hs){const k=c.name+'|'+c.type;(HS[k]=HS[k]||new Set()).add(c.hs)}
   for(const c of CARDS){const h=HS[c.name+'|'+c.type];c.pk=c.name+'|'+(c.hs||(h&&h.size===1?[...h][0]:c.type))}
@@ -1165,6 +1165,26 @@ const PTM={'직구':[[0.96,1],[1.19,1],[0.91,0.95],[1.11,1],[0.79,1.07],[1.04,1.
 const PTBA={'스위퍼':[.89,1.06,.89,1.06,.89,1.06]};;
 let PT_KC=.0015,PT_GB0=.47,PT_C=66,PT_HR0=.88;
 const muKey=(pc,bh)=>{const ph=pc.ph||'R',b=bh==='S'?(ph==='R'?'L':'R'):(bh||'R');return pc.arm?(b===ph?'US':'UX'):ph+b};
+// ===== 2026-11-30 SJ: 세이버 지표 보정 =====
+// 1) 참고: 원본 카드 능력치로 실제 기록을 회귀하면 투수 쪽 능력치→확률 기울기는 기존 식보다 완만함(삼진 0.41배, 볼넷 0.44배, 피홈런 0.20배, BABIP 0.11배).
+//    하지만 육성·스킬·덱 효과의 체감은 지금 크기로 두기로 해서(SJ), 능력치 변화분은 기존 식 기울기 그대로 씀(SAB = 그대로 통과)
+// 2) 기준 상태 = 그 해 실제 팀을 덱 효과까지 포함해 꾸린 상태(SJ 선택). 이 상태에서 카드별 실제 기록(c.pq·c.bq, tools/pq_real.js)과 남은 차이를 PQM·BQM으로 더함
+//    → 실제 팀끼리 붙이면 실제 삼진·볼넷·홈런·BABIP가 나오고, 육성·스킬·장비·다른 덱 효과로 달라진 능력치는 그 차이만큼 위 기울기로 반영됨
+const SABC=[[0,1,0],[0,1,0],[0,1,0],[0,1,0]],SAB=(q,i)=>SABC[i][0]+SABC[i][1]*(q-SABC[i][2]);
+const RTDC={};function RTD(key){if(RTDC[key])return RTDC[key];const o=RTDC[key]={B:{},P:{}};if(!TEAMYEARS[key])return o;let T;try{T=simTeam(teamYear(key))}catch(e){return o}
+  const acc=(m,a,b)=>{for(const k in a)if(typeof a[k]==='number'&&typeof b[k]==='number'){m[k]=m[k]||[0,0];m[k][0]+=a[k]-b[k];m[k][1]++}};const mB={},mP={};
+  for(const x of T.lu||[])if(x.c)acc(mB,x.c.r,byId[x.c.id].r);for(const c of [...(T.sp?[].concat(T.sp):[]),...(T.rot||[]),...(T.pen||[])])if(c&&c.r&&byId[c.id])acc(mP,c.r,simR(byId[c.id]));
+  for(const k in mB)o.B[k]=mB[k][0]/mB[k][1];for(const k in mP)o.P[k]=mP[k][0]/mP[k][1];return o}
+const baseR=c=>{const r={...c.r};if(c.mvp)for(const k in r)if(k!=='sta'&&typeof r[k]==='number')r[k]-=3;return r};
+function qRaw(q){const r=q.r,kv=r.kv!=null?r.kv:r.stu,hv=r.hv!=null?r.hv:r.stu,bk=r.bk!=null?r.bk:70,ctl=r.ctl,v=[0,0,0,0];
+  for(const [bh,w] of [['R',.6],['L',.4]]){const AR=arsOf(q,bh);v[0]+=w*cl(LG.k+(kv-70)*.011+.01*RTIER(kv)+AR.k,.04,.45);v[1]+=w*cl(LG.bb-(ctl-70)*.0045-.004*RTIER(ctl),.015,.22);v[2]+=w*cl(LG.hr-(hv-70)*.0005-(ctl-PW_C)*PW_CH-.0015*RTIER(hv),.008,.05)*AR.hr;
+    v[3]+=w*cl(LG.babip-(hv-70)*PW_HB-(bk-PW_C)*PW_BB-(ctl-PW_C)*PW_CB-.0025*RTIER(hv),.24,.36)*AR.ba}return v}
+function bRaw(r){return [cl(LG.k-(r.con-70)*.0042-(r.eye-70)*.0015+(r.pow-70)*.0018-.003*RTIER(r.con),.04,.4),cl(LG.bb+(r.eye-70)*.0032+.004*RTIER(r.eye),.02,.22),cl(LG.hr+(r.pow-70)*.0016+.002*RTIER(r.pow),.002,.1),cl(LG.babip+(r.con-70)*.0028+.004*RTIER(r.con),.2,.42)]}
+const PQC={},BQC={};
+function PQM(pc){if(!pc||!pc.pq)return [0,0,0,0];const id=String(pc.id).split('·')[0];if(PQC[id])return PQC[id];const nc=byId[id]||pc,D=RTD(nc.year+' '+nc.team).P,sr=simR(nc,baseR(nc));
+  for(const k in D)if(typeof sr[k]==='number')sr[k]+=D[k];const v=qRaw({...nc,r:sr,_ar:null}),T=[LG.k,LG.bb,LG.hr,LG.babip].map((x,i)=>x*nc.pq[i]);return PQC[id]=v.map((x,i)=>T[i]-SAB(x,i))}
+function BQM(b){if(!b||!b.bq)return [0,0,0,0];const id=String(b.id).split('·')[0];if(BQC[id])return BQC[id];const nc=byId[id]||b,D=RTD(nc.year+' '+nc.team).B,r=baseR(nc);
+  for(const k in D)if(typeof r[k]==='number')r[k]+=D[k];const v=bRaw(r),T=[LG.k,LG.bb,LG.hr,LG.babip].map((x,i)=>x*nc.bq[i]);return BQC[id]=v.map((x,i)=>T[i]-x)}
 function arsOf(pc,bh){const key=muKey(pc,bh);pc._ar=pc._ar||{};if(pc._ar[key])return pc._ar[key];const r=pc.r,A=r.ars||[['직구','C',68]],mi=MUK.indexOf(key);
   const m=t=>(PTM[t]||[])[mi]||[1,1],fam={F:[],B:[]},PU=r.pu,PE=r.pe,si=key==='RR'||key==='LR'||(pc.arm&&((pc.ph||'R')==='R')===(key==='US'))?0:1; // 실제 구사율: 우타자 상대[0], 좌타자 상대[1]
   for(const [t,,v] of A){const x=PTX[t]||PTX['커브'];fam[x[3]].push({t,v,x,u:PU?((PU[t]?PU[t][si]:1)+.5):m(t)[0]*Math.exp((v-78)/15),e:m(t)[1]*(PE&&PE[t]?PE[t][si]:1)})} // PE: 투수별 실측 좌우 헛스윙 배수
@@ -1502,7 +1522,7 @@ function mkGame(A,H){
   for(const s of [0,1])if(tcx[s].length)say(g,`${g.t[s].name} 작전 카드: ${tcx[s].map(([id,st])=>TC_BY[id][1]+(st==='발동'?'':` (${st})`)).join(', ')}`,'h');
   say(g,'1회초','i');return g}
 function say(g,txt,k){g.log.push({inn:g.inn,half:g.half,txt,k:k||''})}
-const ERA_SP=y=>{y=+y||2026;const k=[[1985,1.27],[1995,1.12],[2005,0.82]];if(y<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(y<=k[i][0]){const [a,u]=k[i-1],[b,v]=k[i];return u+(v-u)*(y-a)/(b-a)}return k[k.length-1][1]}; // 2026-11-28 SJ: 시대별 선발 운용(실제 KBO 완투율·선발승 비율로 보정)
+const ERA_SP=y=>{y=+y||2026;const k=[[1985,1.25],[1995,1.11],[2005,0.76]];if(y<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(y<=k[i][0]){const [a,u]=k[i-1],[b,v]=k[i];return u+(v-u)*(y-a)/(b-a)}return k[k.length-1][1]}; // 2026-11-28 SJ: 시대별 선발 운용(실제 KBO 완투율·선발승 비율로 보정)
 const lim=p=>p.L;
 // 리그 기준(능력치 70일 때 비율). 엔진 안에서만 쓰는 값
 const odd=(p,m)=>{const o=p/(1-p)*m;return o/(1+o)},SMX=b=>b.sm?cl((b.sm-1)*.08,-.06,.12):0; // 희생타 지수(리그 대비 희생번트+희생플라이 비율) → 주자 3루 땅볼·뜬공 득점, 진루타 확률
@@ -1610,10 +1630,10 @@ function pa(g,manual){
     defT=DT.lu.reduce((s,x)=>s+(x.pos==='DH'?0:DTIER(effDef(x.c,x.pos))),0); // 구간 효과
   const bBB=cl(LG.bb+(br.eye-70)*.0032+.004*tE,.02,.22),bK=cl(LG.k-(br.con-70)*.0042-(br.eye-70)*.0015+(br.pow-70)*.0018-.003*tC,.04,.4),bHR=cl(LG.hr+(br.pow-70)*.0016+.002*tP,.002,.1),
     bBA=cl(LG.babip+(br.con-70)*.0028+.004*tC,.2,.42),bGB0=cl(LG.gb-(br.pow-70)*.004+(br.spd-70)*.001,.28,.62),bGB=b.gm?cl(odd(LG.gb,b.gm),.25,.7):bGB0; // 2026-11-28(SJ): 실제 땅볼/뜬공(GO/AO) 비율. 타율·홈런 기대치는 기존 식(bGB0) 기준으로 유지하고 타구 구성만 바뀜
-  const qBB=cl(LG.bb-(ctl-70)*.0045-.004*tCT,.015,.22),qK=cl(LG.k+(kv-70)*.011+.01*tKV+AR.k,.04,.45),qHR=cl(LG.hr-(hv-70)*.0005-(ctl-PW_C)*PW_CH-.0015*tHV,.008,.05)*AR.hr,qBA=cl(LG.babip-(hv-70)*PW_HB-(bk-PW_C)*PW_BB-(ctl-PW_C)*PW_CB-.0025*tHV,.24,.36)*AR.ba; // 2026-11-26(SJ): 제구는 실투(피홈런·피안타), 변화구는 약한 타구에도
-  const pBB=cl(log5(bBB,qBB,LG.bb)-.003*sw+.002*po,.015,.25),pK=cl(log5(bK,qK,LG.k)*(1-.05*plat)+.006*sw+(g.hnr?.015:0)+(ofx.kp||0),.03,.45),
-    pG=log5(bGB,pgb,LG.gb),pG0=log5(bGB0,pgb,LG.gb),pHR=cl(log5(bHR,qHR,LG.hr)*(1-pG0)/(1-LG.gb)*(1+.07*plat)*(1+.12*sw)+(ofx.hrp||0),.001,.11),
-    pBA=log5(bBA,qBA,LG.babip)+.01*plat-.04*X(def)-.0008*defT+(g.inf?.03:0)-.003*sw-.004*sh-(risp?(dfx.risp||0):0);
+  const qBB=cl(LG.bb-(ctl-70)*.0045-.004*tCT,.015,.22),qK=cl(LG.k+(kv-70)*.011+.01*tKV+AR.k,.04,.45),qHR=cl(LG.hr-(hv-70)*.0005-(ctl-PW_C)*PW_CH-.0015*tHV,.008,.05)*AR.hr,PM=PQM(pc),BQ=BQM(b),qBA=cl(LG.babip-(hv-70)*PW_HB-(bk-PW_C)*PW_BB-(ctl-PW_C)*PW_CB-.0025*tHV,.24,.36)*AR.ba; // 2026-11-26(SJ): 제구는 실투(피홈런·피안타), 변화구는 약한 타구에도
+  const pBB=cl(log5(cl(bBB+BQ[1],.01,.3),cl(SAB(qBB,1)+PM[1],.012,.25),LG.bb)-.003*sw+.002*po,.015,.25),pK=cl(log5(cl(bK+BQ[0],.02,.5),cl(SAB(qK,0)+PM[0],.03,.5),LG.k)*(1-.05*plat)+.006*sw+(g.hnr?.015:0)+(ofx.kp||0),.03,.45),
+    pG=log5(bGB,pgb,LG.gb),pG0=log5(bGB0,pgb,LG.gb),pHR=cl(log5(cl(bHR+BQ[2],.001,.12),cl(SAB(qHR,2)+PM[2],.004,.07),LG.hr)*(1-pG0)/(1-LG.gb)*(1+.07*plat)*(1+.12*sw)+(ofx.hrp||0),.001,.11),
+    pBA=log5(cl(bBA+BQ[3],.18,.45),cl(SAB(qBA,3)+PM[3],.22,.38),LG.babip)+.01*plat-.04*X(def)-.0008*defT+(g.inf?.03:0)-.003*sw-.004*sh-(risp?(dfx.risp||0):0);
   P.bf++;let u=rnd(),txt='',n=0,big='';const sb=g.sc[bat];
   if(u<pBB+.007){const hbp=u>=pBB;n=force(g,run);bs.bb++;P.bb++;txt=hbp?'몸에 맞는 공':'볼넷'}
   else if((u-=pBB+.007)<pK){bs.ab++;bs.k++;P.k++;out(g,1);txt=rnd()<.7?'헛스윙 삼진':'루킹 삼진';
@@ -3063,6 +3083,7 @@ function bldModal(){const c0=byId[S.bmodal];if(!c0)return '';const c=simCard(c0)
 //  · tix.prem / block / star / gg / ch / ex / legend / abr / pick (econ.js TIX 참고)
 // 형식: {id:'nYYYYMMDD-x', d:'YYYY-MM-DD', t:'제목', b:['바뀐 점 한 줄', ...], rw:{tix:{pk_n:10}}}
 var NOTICES=[
+ {id:'n1130s',d:'2026-11-30',t:'세이버 지표 보정',b:['실제 팀을 그대로 꾸리면 그 해 실제 삼진·볼넷·홈런·BABIP 비율이 나옴','약한 투수가 지나치게 맞던 문제 수정, 리그 득점이 실제 수준(팀당 약 4.7점)으로','육성·스킬 효과는 그대로'],rw:{tix:{pk_n:10}}},
  {id:'n1130r',d:'2026-11-30',t:'덱 화면 와일드카드 · 업무 모드 · 검색어',b:['덱 · 라인업 화면의 보유 카드 목록도 가상덱과 같게: 구단은 계열(SK · SSG 등)로 묶고, 구단을 고르면 그 계열 EX · 커리어하이 · 영구결번이 연도와 관계없이 같이 나옴. [와일드카드] 체크로 끄고 켬.','업무 모드는 기기마다 따로 기억(다른 기기와 동기화하면서 꺼졌다 켜졌다 하던 문제 수정). 업무 모드에서는 브라우저 탭 아이콘도 표 모양으로 바뀜.','업무 모드에서는 보유 카드 · 합성 재료 · 감독 선택이 모두 일람(표)으로만 나옴.','덱 · 라인업 · 가상덱 목록에 [필터 초기화] 버튼 추가.','필터 드롭다운을 열자마자 닫히던 문제 수정(로그인 확인 · 클라우드 동기화 때 화면을 다시 그리면서 닫혔음).','선수 목록 · 가상덱 · 도감 · 유학 · 스킬 · 장비 화면의 이름 검색어가 다음 접속 때까지 남아 있던 문제 수정. 이제 접속할 때마다 비워짐.'],rw:{tix:{pk_n:10}}},
  {id:'n1130q',d:'2026-11-30',t:'기기 간 카드 · 덱 동기화 수정',b:['여러 기기(집 · 회사 PC, 폰)를 오가며 쓸 때, 합성 · 미션 제출로 실제로 쓴 카드만 0장이 됨. 한쪽 기기의 옛 보유 목록 때문에 카드가 사라지지 않음.','이미 사라진 카드는 그 카드를 아직 가진 기기에서 접속하면 다시 클라우드에 올라감.','덱이 기기마다 바뀌던 문제 수정: 덱을 편집 중일 때 기기의 옛 라인업이 덱을 덮어쓰지 않고, 가장 최근에 편집한 덱이 모든 기기에 반영.'],rw:{tix:{pk_n:10}}},
  {id:'n1130p',d:'2026-11-30',t:'선발 이닝 소화 보너스',b:['그해 팀 경기 수 대비 이닝을 많이 던진 선발(70·85·100% 이상)은 체력 +2·+4·+6. 코스트는 그대로'],rw:{tix:{pk_n:10}}},
@@ -4281,7 +4302,7 @@ const NAVS={home:[['home','홈']],play:[['season','주간 리그'],['years','연
 const NAVG=Object.fromEntries(Object.entries(NAVS).flatMap(([g,L])=>L.map(([h])=>[h,g])));NAVG.card='cards';NAVG.game='play';NAVG.guide='home';NAVG.lineup='play';NAVG.mission='home';
 const NAVN={home:'홈',play:'경기',team:'내 팀',gear:'강화',cards:'카드',store:'상점'};
 const view=()=>{const h=location.hash.slice(1);return ROUTES[h]?h:'home'};
-const BUILD='b21c474f40';
+const BUILD='f3598e25de';
 const TABI={gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v2h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4V5a1 1 0 0 1 1-1zm1 3h4V6h-4zM3 12h18v1.6H3z" fill="currentColor"/></svg>',home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>',play:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 5.5q3 6.5 0 13M17 5.5q-3 6.5 0 13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".7"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5zM15 14c4 0 7 2 7 6h-5" fill="currentColor"/></svg>',cards:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="12" height="16" rx="2" fill="currentColor" opacity=".55"/><rect x="4" y="6" width="12" height="16" rx="2" fill="currentColor"/></svg>',store:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.3 11H5.3z" fill="currentColor"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',guide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="currentColor"/></svg>'};
 function head(k){if(NAVG[k]&&NAVS[NAVG[k]].some(([x])=>x===k))S['lastTab_'+NAVG[k]]=k;const s=S.season,tx=Object.values(S.tix||{}).reduce((a,b)=>a+(b|0),0),g=NAVG[k],L=NAVS[g]||[];
   return `${S.work?xlBar(k):''}<div class="logo">${S.work?'업무 현황<small>2026 하반기 실적 집계 · 담당 부서 공유용</small>':`프로호구 매니저<small>KBO 1982–2026 선수카드 매니저 · ${CARDS.length.toLocaleString()}장</small>`}</div>
@@ -4402,7 +4423,7 @@ vw.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('toggle',e=>{const t=e.target,k=t&&t.dataset&&t.dataset.tg;if(k&&S)S[k]=t.open},true);
 // ===== 시작 =====
 vw.innerHTML='<section class="band"><h1>선수 카드 불러오는 중…</h1><p class="note">KBO 1982~2026 기록으로 만든 카드</p></section>';
-fetch('cards.c496531390.json').then(r=>r.json()).then(j=>{loadCards(j);j.cards.forEach((r,i)=>{if(r.no!=null&&CARDS[i])CARDS[i].no=r.no});
+fetch('cards.58add6777b.json').then(r=>r.json()).then(j=>{loadCards(j);j.cards.forEach((r,i)=>{if(r.no!=null&&CARDS[i])CARDS[i].no=r.no});
   for(const c of CARDS){c.col=TC[c.team]||LINE_COLOR[c.line]||'#555';if(c.reg)c.rg=c.reg}
   LINES=[...new Set(CARDS.filter(c=>c.v!=='NT').map(c=>c.line))];YEARS=[...new Set(CARDS.map(c=>c.year))].sort((a,b)=>b-a);ECON.buildSets(CARDS);if(ECON.buildMissions)ECON.buildMissions(CARDS);if(ECON.buildNat&&typeof NAT_SETS!=='undefined')ECON.buildNat(CARDS,NAT_SETS,natHit);
   try{const t=localStorage.getItem(KEY);if(t){S=JSON.parse(t);if(!S.season||!S.team)S=null}}catch(e){S=null}

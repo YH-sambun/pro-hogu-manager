@@ -90,7 +90,7 @@ function loadCards(json){
     const mvp=MK.has(c.y+'|'+c.t+'|'+c.n);if(mvp)for(const k in r)if(k!=='sta')r[k]=Math.min(99,r[k]+3);
     const cost=Math.min(10,c.c+(mvp?1:0));
     return {id:c.y+'-'+c.t+'-'+c.n+(c.v?'·'+c.v:''),v:c.v||null,gg:c.gg||null,name,year:c.y,team:c.t,line:c.l,type:c.k,pos:c.p,ps:c.ps||null,r,pt:c.pt||null,pu:c.pu||null,pe:c.pe||null,s:c.s,cost,ovr:c.o+(mvp?2:0),mvp,
-      tier:cost>=9?'L':cost>=6?'S':'N',kmh:c.k==='P'?Math.round(128+c.r[0]*.27):null,img:c.img||null,hs:c.hs||null,reg:RGRP[c.rg]||c.rg||null,rg0:c.rg||null,pat:c.pat!=null?c.pat:null,b:c.b||null,un:c.un||null,mx:c.mx?1:null,sx:c.sx||null,pz:c.pz||0,h:c.h||null,ph:c.h?('def'.includes(c.h)?'L':'R'):null,bh:c.h?({a:'R',b:'L',c:'S',d:'R',e:'L',f:'S'})[c.h]:null,tw:c.tw?1:0,fg:c.fg?1:0,aq:c.aq?1:0,gm:c.gm||null,sm:c.sm||null,dh:c.dh||null,st:RT,xb:c.k==='B'?xbhOf(c.x,c.y):null,bo:c.k==='B'?boOf(r,RT):null}});
+      tier:cost>=9?'L':cost>=6?'S':'N',kmh:c.k==='P'?Math.round(128+c.r[0]*.27):null,img:c.img||null,hs:c.hs||null,reg:RGRP[c.rg]||c.rg||null,rg0:c.rg||null,pat:c.pat!=null?c.pat:null,b:c.b||null,un:c.un||null,mx:c.mx?1:null,sx:c.sx||null,pz:c.pz||0,h:c.h||null,ph:c.h?('def'.includes(c.h)?'L':'R'):null,bh:c.h?({a:'R',b:'L',c:'S',d:'R',e:'L',f:'S'})[c.h]:null,tw:c.tw?1:0,fg:c.fg?1:0,pq:c.pq||null,bq:c.bq||null,aq:c.aq?1:0,gm:c.gm||null,sm:c.sm||null,dh:c.dh||null,st:RT,xb:c.k==='B'?xbhOf(c.x,c.y):null,bo:c.k==='B'?boOf(r,RT):null}});
   // 선수 단위 키: 이름+출신고. 1군 중복 검사는 pkt(c)=pk+유형으로 함(투타 겸업 선수는 타자 1장+투수 1장 가능). 출신고가 없으면 같은 이름·같은 유형 카드에 출신고가 하나뿐일 때 그 값을, 아니면 유형을 씀
   const HS={};for(const c of CARDS)if(c.hs){const k=c.name+'|'+c.type;(HS[k]=HS[k]||new Set()).add(c.hs)}
   for(const c of CARDS){const h=HS[c.name+'|'+c.type];c.pk=c.name+'|'+(c.hs||(h&&h.size===1?[...h][0]:c.type))}
@@ -147,6 +147,26 @@ const PTM={'직구':[[0.96,1],[1.19,1],[0.91,0.95],[1.11,1],[0.79,1.07],[1.04,1.
 const PTBA={'스위퍼':[.89,1.06,.89,1.06,.89,1.06]};;
 let PT_KC=.0015,PT_GB0=.47,PT_C=66,PT_HR0=.88;
 const muKey=(pc,bh)=>{const ph=pc.ph||'R',b=bh==='S'?(ph==='R'?'L':'R'):(bh||'R');return pc.arm?(b===ph?'US':'UX'):ph+b};
+// ===== 2026-11-30 SJ: 세이버 지표 보정 =====
+// 1) 참고: 원본 카드 능력치로 실제 기록을 회귀하면 투수 쪽 능력치→확률 기울기는 기존 식보다 완만함(삼진 0.41배, 볼넷 0.44배, 피홈런 0.20배, BABIP 0.11배).
+//    하지만 육성·스킬·덱 효과의 체감은 지금 크기로 두기로 해서(SJ), 능력치 변화분은 기존 식 기울기 그대로 씀(SAB = 그대로 통과)
+// 2) 기준 상태 = 그 해 실제 팀을 덱 효과까지 포함해 꾸린 상태(SJ 선택). 이 상태에서 카드별 실제 기록(c.pq·c.bq, tools/pq_real.js)과 남은 차이를 PQM·BQM으로 더함
+//    → 실제 팀끼리 붙이면 실제 삼진·볼넷·홈런·BABIP가 나오고, 육성·스킬·장비·다른 덱 효과로 달라진 능력치는 그 차이만큼 위 기울기로 반영됨
+const SABC=[[0,1,0],[0,1,0],[0,1,0],[0,1,0]],SAB=(q,i)=>SABC[i][0]+SABC[i][1]*(q-SABC[i][2]);
+const RTDC={};function RTD(key){if(RTDC[key])return RTDC[key];const o=RTDC[key]={B:{},P:{}};if(!TEAMYEARS[key])return o;let T;try{T=simTeam(teamYear(key))}catch(e){return o}
+  const acc=(m,a,b)=>{for(const k in a)if(typeof a[k]==='number'&&typeof b[k]==='number'){m[k]=m[k]||[0,0];m[k][0]+=a[k]-b[k];m[k][1]++}};const mB={},mP={};
+  for(const x of T.lu||[])if(x.c)acc(mB,x.c.r,byId[x.c.id].r);for(const c of [...(T.sp?[].concat(T.sp):[]),...(T.rot||[]),...(T.pen||[])])if(c&&c.r&&byId[c.id])acc(mP,c.r,simR(byId[c.id]));
+  for(const k in mB)o.B[k]=mB[k][0]/mB[k][1];for(const k in mP)o.P[k]=mP[k][0]/mP[k][1];return o}
+const baseR=c=>{const r={...c.r};if(c.mvp)for(const k in r)if(k!=='sta'&&typeof r[k]==='number')r[k]-=3;return r};
+function qRaw(q){const r=q.r,kv=r.kv!=null?r.kv:r.stu,hv=r.hv!=null?r.hv:r.stu,bk=r.bk!=null?r.bk:70,ctl=r.ctl,v=[0,0,0,0];
+  for(const [bh,w] of [['R',.6],['L',.4]]){const AR=arsOf(q,bh);v[0]+=w*cl(LG.k+(kv-70)*.011+.01*RTIER(kv)+AR.k,.04,.45);v[1]+=w*cl(LG.bb-(ctl-70)*.0045-.004*RTIER(ctl),.015,.22);v[2]+=w*cl(LG.hr-(hv-70)*.0005-(ctl-PW_C)*PW_CH-.0015*RTIER(hv),.008,.05)*AR.hr;
+    v[3]+=w*cl(LG.babip-(hv-70)*PW_HB-(bk-PW_C)*PW_BB-(ctl-PW_C)*PW_CB-.0025*RTIER(hv),.24,.36)*AR.ba}return v}
+function bRaw(r){return [cl(LG.k-(r.con-70)*.0042-(r.eye-70)*.0015+(r.pow-70)*.0018-.003*RTIER(r.con),.04,.4),cl(LG.bb+(r.eye-70)*.0032+.004*RTIER(r.eye),.02,.22),cl(LG.hr+(r.pow-70)*.0016+.002*RTIER(r.pow),.002,.1),cl(LG.babip+(r.con-70)*.0028+.004*RTIER(r.con),.2,.42)]}
+const PQC={},BQC={};
+function PQM(pc){if(!pc||!pc.pq)return [0,0,0,0];const id=String(pc.id).split('·')[0];if(PQC[id])return PQC[id];const nc=byId[id]||pc,D=RTD(nc.year+' '+nc.team).P,sr=simR(nc,baseR(nc));
+  for(const k in D)if(typeof sr[k]==='number')sr[k]+=D[k];const v=qRaw({...nc,r:sr,_ar:null}),T=[LG.k,LG.bb,LG.hr,LG.babip].map((x,i)=>x*nc.pq[i]);return PQC[id]=v.map((x,i)=>T[i]-SAB(x,i))}
+function BQM(b){if(!b||!b.bq)return [0,0,0,0];const id=String(b.id).split('·')[0];if(BQC[id])return BQC[id];const nc=byId[id]||b,D=RTD(nc.year+' '+nc.team).B,r=baseR(nc);
+  for(const k in D)if(typeof r[k]==='number')r[k]+=D[k];const v=bRaw(r),T=[LG.k,LG.bb,LG.hr,LG.babip].map((x,i)=>x*nc.bq[i]);return BQC[id]=v.map((x,i)=>T[i]-x)}
 function arsOf(pc,bh){const key=muKey(pc,bh);pc._ar=pc._ar||{};if(pc._ar[key])return pc._ar[key];const r=pc.r,A=r.ars||[['직구','C',68]],mi=MUK.indexOf(key);
   const m=t=>(PTM[t]||[])[mi]||[1,1],fam={F:[],B:[]},PU=r.pu,PE=r.pe,si=key==='RR'||key==='LR'||(pc.arm&&((pc.ph||'R')==='R')===(key==='US'))?0:1; // 실제 구사율: 우타자 상대[0], 좌타자 상대[1]
   for(const [t,,v] of A){const x=PTX[t]||PTX['커브'];fam[x[3]].push({t,v,x,u:PU?((PU[t]?PU[t][si]:1)+.5):m(t)[0]*Math.exp((v-78)/15),e:m(t)[1]*(PE&&PE[t]?PE[t][si]:1)})} // PE: 투수별 실측 좌우 헛스윙 배수
@@ -484,7 +504,7 @@ function mkGame(A,H){
   for(const s of [0,1])if(tcx[s].length)say(g,`${g.t[s].name} 작전 카드: ${tcx[s].map(([id,st])=>TC_BY[id][1]+(st==='발동'?'':` (${st})`)).join(', ')}`,'h');
   say(g,'1회초','i');return g}
 function say(g,txt,k){g.log.push({inn:g.inn,half:g.half,txt,k:k||''})}
-const ERA_SP=y=>{y=+y||2026;const k=[[1985,1.27],[1995,1.12],[2005,0.82]];if(y<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(y<=k[i][0]){const [a,u]=k[i-1],[b,v]=k[i];return u+(v-u)*(y-a)/(b-a)}return k[k.length-1][1]}; // 2026-11-28 SJ: 시대별 선발 운용(실제 KBO 완투율·선발승 비율로 보정)
+const ERA_SP=y=>{y=+y||2026;const k=[[1985,1.25],[1995,1.11],[2005,0.76]];if(y<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(y<=k[i][0]){const [a,u]=k[i-1],[b,v]=k[i];return u+(v-u)*(y-a)/(b-a)}return k[k.length-1][1]}; // 2026-11-28 SJ: 시대별 선발 운용(실제 KBO 완투율·선발승 비율로 보정)
 const lim=p=>p.L;
 // 리그 기준(능력치 70일 때 비율). 엔진 안에서만 쓰는 값
 const odd=(p,m)=>{const o=p/(1-p)*m;return o/(1+o)},SMX=b=>b.sm?cl((b.sm-1)*.08,-.06,.12):0; // 희생타 지수(리그 대비 희생번트+희생플라이 비율) → 주자 3루 땅볼·뜬공 득점, 진루타 확률
@@ -592,10 +612,10 @@ function pa(g,manual){
     defT=DT.lu.reduce((s,x)=>s+(x.pos==='DH'?0:DTIER(effDef(x.c,x.pos))),0); // 구간 효과
   const bBB=cl(LG.bb+(br.eye-70)*.0032+.004*tE,.02,.22),bK=cl(LG.k-(br.con-70)*.0042-(br.eye-70)*.0015+(br.pow-70)*.0018-.003*tC,.04,.4),bHR=cl(LG.hr+(br.pow-70)*.0016+.002*tP,.002,.1),
     bBA=cl(LG.babip+(br.con-70)*.0028+.004*tC,.2,.42),bGB0=cl(LG.gb-(br.pow-70)*.004+(br.spd-70)*.001,.28,.62),bGB=b.gm?cl(odd(LG.gb,b.gm),.25,.7):bGB0; // 2026-11-28(SJ): 실제 땅볼/뜬공(GO/AO) 비율. 타율·홈런 기대치는 기존 식(bGB0) 기준으로 유지하고 타구 구성만 바뀜
-  const qBB=cl(LG.bb-(ctl-70)*.0045-.004*tCT,.015,.22),qK=cl(LG.k+(kv-70)*.011+.01*tKV+AR.k,.04,.45),qHR=cl(LG.hr-(hv-70)*.0005-(ctl-PW_C)*PW_CH-.0015*tHV,.008,.05)*AR.hr,qBA=cl(LG.babip-(hv-70)*PW_HB-(bk-PW_C)*PW_BB-(ctl-PW_C)*PW_CB-.0025*tHV,.24,.36)*AR.ba; // 2026-11-26(SJ): 제구는 실투(피홈런·피안타), 변화구는 약한 타구에도
-  const pBB=cl(log5(bBB,qBB,LG.bb)-.003*sw+.002*po,.015,.25),pK=cl(log5(bK,qK,LG.k)*(1-.05*plat)+.006*sw+(g.hnr?.015:0)+(ofx.kp||0),.03,.45),
-    pG=log5(bGB,pgb,LG.gb),pG0=log5(bGB0,pgb,LG.gb),pHR=cl(log5(bHR,qHR,LG.hr)*(1-pG0)/(1-LG.gb)*(1+.07*plat)*(1+.12*sw)+(ofx.hrp||0),.001,.11),
-    pBA=log5(bBA,qBA,LG.babip)+.01*plat-.04*X(def)-.0008*defT+(g.inf?.03:0)-.003*sw-.004*sh-(risp?(dfx.risp||0):0);
+  const qBB=cl(LG.bb-(ctl-70)*.0045-.004*tCT,.015,.22),qK=cl(LG.k+(kv-70)*.011+.01*tKV+AR.k,.04,.45),qHR=cl(LG.hr-(hv-70)*.0005-(ctl-PW_C)*PW_CH-.0015*tHV,.008,.05)*AR.hr,PM=PQM(pc),BQ=BQM(b),qBA=cl(LG.babip-(hv-70)*PW_HB-(bk-PW_C)*PW_BB-(ctl-PW_C)*PW_CB-.0025*tHV,.24,.36)*AR.ba; // 2026-11-26(SJ): 제구는 실투(피홈런·피안타), 변화구는 약한 타구에도
+  const pBB=cl(log5(cl(bBB+BQ[1],.01,.3),cl(SAB(qBB,1)+PM[1],.012,.25),LG.bb)-.003*sw+.002*po,.015,.25),pK=cl(log5(cl(bK+BQ[0],.02,.5),cl(SAB(qK,0)+PM[0],.03,.5),LG.k)*(1-.05*plat)+.006*sw+(g.hnr?.015:0)+(ofx.kp||0),.03,.45),
+    pG=log5(bGB,pgb,LG.gb),pG0=log5(bGB0,pgb,LG.gb),pHR=cl(log5(cl(bHR+BQ[2],.001,.12),cl(SAB(qHR,2)+PM[2],.004,.07),LG.hr)*(1-pG0)/(1-LG.gb)*(1+.07*plat)*(1+.12*sw)+(ofx.hrp||0),.001,.11),
+    pBA=log5(cl(bBA+BQ[3],.18,.45),cl(SAB(qBA,3)+PM[3],.22,.38),LG.babip)+.01*plat-.04*X(def)-.0008*defT+(g.inf?.03:0)-.003*sw-.004*sh-(risp?(dfx.risp||0):0);
   P.bf++;let u=rnd(),txt='',n=0,big='';const sb=g.sc[bat];
   if(u<pBB+.007){const hbp=u>=pBB;n=force(g,run);bs.bb++;P.bb++;txt=hbp?'몸에 맞는 공':'볼넷'}
   else if((u-=pBB+.007)<pK){bs.ab++;bs.k++;P.k++;out(g,1);txt=rnd()<.7?'헛스윙 삼진':'루킹 삼진';
