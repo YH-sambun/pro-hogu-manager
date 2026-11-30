@@ -14,8 +14,15 @@ const canon=v=>v&&typeof v==='object'?(Array.isArray(v)?'['+v.map(canon).join(',
 const topOf=o=>{const t={};for(const k of TOPK)if(o[k]!=null)t[k]=o[k];return t};
 function packSave(){syncTeam();const o=JSON.parse(JSON.stringify(S,function(k,v){return this===S&&(TRANS.has(k)||LOCALK.has(k))?undefined:v}));
   const owned=o.owned||{},team=o.team||{};delete o.owned;delete o.team;const top=topOf(o);for(const k of TOPK)delete o[k];delete o.ts; // ts는 요약 문서에만
-  return {top,owned,os:canon(owned),team:JSON.stringify(team),rest:JSON.stringify(o)}}
+  let blk=null;if(JSON.stringify(o.blocks||[]).length>BLK_BIG){const bl=o.blocks||[];delete o.blocks;const bk=Array.from({length:BLK_N},()=>[]);bl.forEach((b,i)=>bk[blkB(b&&b.u)].push([i,b]));blk=bk.map(x=>JSON.stringify(x))} // 블록이 적으면 예전처럼 rest 안에(예전 버전 기기와 호환)
+  return {top,owned,os:canon(owned),team:JSON.stringify(team),rest:JSON.stringify(o),blk}}
+// 스킬 블록은 u 해시로 16묶음(save/blk_0..15)에 나눠 저장: 바뀐 묶음만 올림(SJ 2026-11-30 원칙: 과도한 패킷 금지 · 블록 3만 개 = 2.4MB)
+const BLK_N=16,BLK_BIG=400000,blkB=u=>{u=String(u||'');let h=0;for(let i=0;i<u.length;i++)h=(h*31+u.charCodeAt(i))|0;return Math.abs(h)%BLK_N};
+async function blkGet(F,ref){const D=await Promise.all(Array.from({length:BLK_N},(_,i)=>F.getDoc(ref('save','blk_'+i)))),js=D.map(d=>d.exists()?d.data().j:'[]'),A=[];for(const j of js)for(const x of JSON.parse(j||'[]'))A.push(x);A.sort((a,b)=>a[0]-b[0]);return {blocks:A.map(x=>x[1]),js}}
 const stripS=()=>{const o={...S};for(const k of LOCALK)delete o[k];return o}; // 예전 형식(json 한 덩어리) 저장용
+// 나머지 저장(rest)이 Firestore 문서 한도(1MB)를 넘으면 조각으로 나눠 save/rest(j·n) + save/rest_1..n-1에 저장(SJ 2026-11-30: 블록 3만 개 → 저장 실패 invalid-argument)
+const REST_CH=300000,restSplit=str=>{const A=[];for(let i=0;i<str.length;i+=REST_CH)A.push(str.slice(i,i+REST_CH));return A.length?A:['']};
+async function restGet(F,ref,r){if(!r||!r.exists())return null;const d=r.data(),n=d.n|0;if(n<=1)return d.j;const P=await Promise.all(Array.from({length:n-1},(_,i)=>F.getDoc(ref('save','rest_'+(i+1)))));return d.j+P.map(x=>x.exists()?x.data().j:'').join('')}
 let pushT=null;ON.last=ON.last||null; // 이 기기가 마지막으로 올린 하위 문서 내용(같으면 다시 안 씀)
 // 동기화 수정(SJ 2026-11-26: PC에 있던 김광현 EX가 폰 접속 후 사라짐). 원인: 로그인 직후 클라우드를 읽기 전에 이 기기가 먼저 저장하거나(출석 보상 등),
 // 이 기기 저장 시각이 더 늦으면 클라우드(다른 기기 진행분)를 통째로 덮어씀. → ① 클라우드를 한 번 읽어 맞추기 전에는 올리지 않음(ON.synced)
@@ -27,9 +34,10 @@ function cloudPush(now){const F=fb();if(!F||!ON.user||ON.synced!==ON.user.uid)re
     if(F.writeBatch){try{const b=F.writeBatch(F.db);
       if(L.os!==P.os){b.set(ref('save','owned'),{c:P.owned});n++}
       if(L.team!==P.team){b.set(ref('save','team'),{j:P.team});n++}
-      if(L.rest!==P.rest){b.set(ref('save','rest'),{j:P.rest});n++}
+      if(L.rest!==P.rest||(P.blk&&!L.blk)){const C=restSplit(P.rest);b.set(ref('save','rest'),P.blk?{j:C[0],n:C.length,bk:BLK_N}:{j:C[0],n:C.length});for(let i=1;i<C.length;i++)b.set(ref('save','rest_'+i),{j:C[i]});n++}
+      if(P.blk)for(let i=0;i<BLK_N;i++)if(!L.blk||L.blk[i]!==P.blk[i]){b.set(ref('save','blk_'+i),{j:P.blk[i]});n++}
       b.set(ref(),{v:2,ts,name:ON.user.displayName||'',cards:Object.keys(P.owned).length,...P.top});await b.commit();
-      ON.last={os:P.os,team:P.team,rest:P.rest};S.cl=canon(P.top);setBase(uid,ts,snap);n=-1}
+      ON.last={os:P.os,team:P.team,rest:P.rest,blk:P.blk};S.cl=canon(P.top);setBase(uid,ts,snap);n=-1}
      catch(e){if(e.code!=='permission-denied')throw e;ON.v1=1}} // 규칙을 아직 안 바꿨으면 예전 형식으로
     if(n!==-1){await F.setDoc(ref(),{json:JSON.stringify(stripS()),ts,name:ON.user.displayName||''});setBase(uid,ts,snap)}
     try{await photoSync()}catch(e){ON.sync='사진 연동 실패: '+e.code}ON.sync=ON.sync&&ON.sync.startsWith('사진')?ON.sync:'클라우드 저장됨 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+(ON.v1?' (예전 형식: 보안 규칙 게시 필요)':'');if(view()==='online')render()}catch(e){ON.sync='클라우드 저장 실패: '+e.code}},now?0:2500)}
@@ -60,8 +68,13 @@ const CNTK=['owned','tq','sq','tix'],NUMK=['pt','exShard'],LSTK=['blocks','eq'],
 // 라인업류(SJ 2026-11-29: 폰이 켜질 때 먼저 저장해 '더 최근'이 되어 PC에서 고친 라인업·덱을 옛 것으로 덮음) → 기준점 이후 실제로 바뀐 쪽을 택함
 const HK=['team','mt','teamK','modeDeck','decks','rotMode','mgr','tsel'],hsh=v=>{const t=canon(v===undefined?null:v);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h+':'+t.length};
 const cbSnap=s=>JSON.parse(JSON.stringify({...Object.fromEntries(CNTK.map(k=>[k,s[k]||{}])),...Object.fromEntries(NUMK.map(k=>[k,+s[k]||0])),...Object.fromEntries(LSTK.map(k=>[k,(s[k]||[]).map(x=>x&&x.u).filter(Boolean)])),h:Object.fromEntries(HK.map(k=>[k,hsh(s[k])]))}));
-function getBase(uid){try{const b=JSON.parse(localStorage.getItem(CBK())||'null');return b&&b.uid===uid?b:null}catch(e){return null}}
-function setBase(uid,ts,snap){try{localStorage.setItem(CBK(),JSON.stringify({...snap,uid,ts}))}catch(e){}}
+// 기준점은 메모리에도 둠(SJ 2026-11-30: 저장 공간이 차서 기준점 저장이 조용히 실패 → 동기화 때마다 같은 증가분을 다시 더해 확정권이 수십만 장으로 불어남)
+function getBase(uid){if(ON.bm&&ON.bm.uid===uid)return ON.bm;try{const b=JSON.parse(localStorage.getItem(CBK())||'null');return b&&b.uid===uid?b:null}catch(e){return null}}
+function setBase(uid,ts,snap){ON.bm={...snap,uid,ts};try{localStorage.setItem(CBK(),JSON.stringify(ON.bm))}catch(e){try{localStorage.removeItem(KEY+'-bak');localStorage.setItem(CBK(),JSON.stringify(ON.bm))}catch(e2){}}}
+// 불어난 값 되돌리기: 이 기기 값이 클라우드(마지막으로 제대로 저장된 값)보다 터무니없이 크면 클라우드 값으로
+function deflate(L,C,lg){let n=0;const big=(l,c,k)=>l>c*3+k;for(const k of ['tix','tq','sq']){const l=L[k]||{},c=(C&&C[k])||{};for(const id in l)if(big(l[id]|0,c[id]|0,30)){lg.push(k+':'+id+' '+l[id]+'→'+(c[id]|0));if(c[id])l[id]=c[id];else delete l[id];n++}}
+  if(C&&C.owned&&L.owned)for(const id in L.owned)if(big(L.owned[id]|0,Math.max(1,C.owned[id]|0),20)){lg.push('owned:'+id+' '+L.owned[id]+'→'+Math.max(1,C.owned[id]|0));L.owned[id]=Math.max(1,C.owned[id]|0);n++}
+  if(C&&C.pt!=null&&big(+L.pt||0,+C.pt||0,3e6)){lg.push('pt '+L.pt+'→'+C.pt);L.pt=C.pt;n++}if(C&&C.exShard!=null&&big(+L.exShard||0,+C.exShard||0,30)){L.exShard=C.exShard;n++}return n}
 // L=이 기기, C=클라우드, B=기준점(없으면 null: 예전 버전에서 넘어온 첫 동기화 → 양쪽 중 큰 값/합집합으로 아무것도 잃지 않게)
 // 카드·작전카드·확정권 장수와 포인트: 클라우드 값 + 이 기기에서 기준점 이후 늘고 준 만큼. 블록·장비: 양쪽에서 새로 생긴 것은 모두, 한쪽에서 지운 것은 지움
 // 그 밖의 값(라인업·시즌·미션 진행 등)은 더 최근에 저장한 쪽. 도감·받은 공지 보상·끝낸 미션 챕터는 합집합, 경기 수(gp)는 큰 값
@@ -95,17 +108,18 @@ async function cloudPull(){const F=fb(),u=ON.user,ref=(...p)=>F.doc(F.db,'users'
       cNew=!mine||(c.ts||0)>bts, // 이 기기가 마지막으로 맞춘 뒤 다른 기기가 클라우드에 저장함(기준점 없으면 늘 참)
       lNew=mine&&(S.ts||0)>bts;  // 이 기기도 그 뒤에 저장함
     if(c.v===2&&cNew){const [o,t,r]=await Promise.all([F.getDoc(ref('save','owned')),F.getDoc(ref('save','team')),F.getDoc(ref('save','rest'))]);
-      let x=r.exists()?JSON.parse(r.data().j):{};x.team=t.exists()?JSON.parse(t.data().j):S.team;x.owned=o.exists()?(o.data().c||{}):{};Object.assign(x,topOf(c));x.ts=c.ts||0;
+      const rj=await restGet(F,ref,r);let x=rj?JSON.parse(rj):{},bj=null;if(r.exists()&&r.data().bk){const g=await blkGet(F,ref);x.blocks=g.blocks;bj=g.js}x.team=t.exists()?JSON.parse(t.data().j):S.team;x.owned=o.exists()?(o.data().c||{}):{};Object.assign(x,topOf(c));x.ts=c.ts||0;
       const cloudSnap=cbSnap(x);
-      if(lNew){backupLocal();x=mergeSave(S,x,B);x.ts=Math.max(Date.now(),(c.ts||0)+1,(S.ts||0)+1); // 양쪽 다 바뀜 → 합쳐서 다시 올림
+      if(lNew){backupLocal();const cx=JSON.parse(JSON.stringify({owned:x.owned,tix:x.tix,tq:x.tq,sq:x.sq,pt:x.pt,exShard:x.exShard}));x=mergeSave(S,x,B);{const lg=[];if(deflate(x,cx,lg)){x.olog=[...(x.olog||[]),{t:Date.now(),l:['deflate',...lg.slice(0,40)]}].slice(-30);ON.sync='불어난 확정권·카드 수를 클라우드 값으로 되돌림'}}x.ts=Math.max(Date.now(),(c.ts||0)+1,(S.ts||0)+1); // 양쪽 다 바뀜 → 합쳐서 다시 올림
         adoptCloud(x,u.uid);setBase(u.uid,c.ts||0,cloudSnap);S.cl=canon(topOf(c));ON.last=null;ON.sync='다른 기기 저장과 합침';push=1}
       else{if(S.decks&&S.decks.length&&(!S.uid||mine))mergeDecks(x,S);if(mine)backupLocal();
         if(mine){const G=goneOf(S,x),lg=[];for(const id in S.owned||{})if((S.owned[id]|0)>0&&!((x.owned[id]|0)>0)&&!G[id]&&!(B&&B.owned&&!((B.owned[id]|0)>0))){x.owned[id]=S.owned[id];lg.push('keep:'+id)}x.gone=G;if(lg.length){x.olog=[...(x.olog||[]),{t:Date.now(),l:lg.slice(0,60)}].slice(-30);push=1}} // 클라우드에서 기록 없이 사라진 카드는 이 기기 것을 남기고 다시 올림
-        adoptCloud(x,u.uid);setBase(u.uid,c.ts||0,cloudSnap);S.cl=canon(topOf(c));ON.last=push?null:{os:canon(x.owned),team:r.exists()&&t.exists()?t.data().j:null,rest:r.exists()?r.data().j:null}}}
+        adoptCloud(x,u.uid);setBase(u.uid,c.ts||0,cloudSnap);S.cl=canon(topOf(c));ON.last=push?null:{os:canon(x.owned),team:r.exists()&&t.exists()?t.data().j:null,rest:rj||null,blk:bj}}}
     else if(c.v!==2&&c.json&&cNew){if(mine)backupLocal();let x=JSON.parse(c.json);if(lNew)x=mergeSave(S,x,B);adoptCloud(x,u.uid);S.ts=Date.now();ON.last=null;push=1} // 예전 형식 → 새 형식으로 다시 저장
     else{ // 클라우드는 이 기기가 마지막으로 맞춘 그대로: 이 기기 저장을 올림. 콘솔에서 요약 필드(pt 등)를 고쳤으면 반영 후 저장
-      if(c.v===2){try{const r=await F.getDoc(ref('save','rest'));if(r.exists()){const n0=(S.decks||[]).length;mergeDecks(S,JSON.parse(r.data().j));if(S.decks.length!==n0)ON.sync='다른 기기에서 짠 덱 합침'}}catch(e){}}
+      if(c.v===2){try{const r=await F.getDoc(ref('save','rest')),rj=await restGet(F,ref,r);if(rj){const n0=(S.decks||[]).length;mergeDecks(S,JSON.parse(rj));if(S.decks.length!==n0)ON.sync='다른 기기에서 짠 덱 합침'}}catch(e){}}
       if(c.v===2){const ct=canon(topOf(c));if(S.cl&&ct!==S.cl){Object.assign(S,topOf(c));S.cl=ct;ON.sync='콘솔에서 바꾼 값 반영'}}
+      if(c.v===2){const lg=[],tc=topOf(c);let ow=null;if(Object.values(S.owned||{}).some(v=>v>40)){try{const o=await F.getDoc(ref('save','owned'));if(o.exists())ow=o.data().c||null}catch(e){}}if(deflate(S,{...tc,owned:ow},lg)){S.olog=[...(S.olog||[]),{t:Date.now(),l:['deflate',...lg.slice(0,40)]}].slice(-30);ON.sync='불어난 확정권·카드 수를 클라우드 값으로 되돌림'}}
       push=1}}
   else{S.uid=u.uid;push=1}
   ON.synced=u.uid;if(push){S.ts=Math.max(S.ts||0,Date.now());try{localStorage.setItem(KEY,JSON.stringify(S,function(k,v){return this===S&&TRANS.has(k)?undefined:v}))}catch(e){}cloudPush(true)}}
