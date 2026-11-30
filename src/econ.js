@@ -158,7 +158,7 @@ function setProgress(S,s){if(s.kind==='meta'){const n=SETS.filter(x=>x.kind===s.
   return {have:s.ids.filter(id=>dexHas(S,id)).length,need:s.ids.length}}
 // 카드 획득(보유+도감 등록). 새로 완성된 세트 보상을 자동 지급하고 목록을 돌려줌
 function gain(S,ids){S.dex=S.dex||{};S.dexDone=S.dexDone||{};const touched=new Set();
-  for(const id of ids){const dup=S.owned[id]|0;S.owned[id]=dup+1;if(!dup&&S.cond)S.cond[id]=S.cond[id]||3;
+  for(const id of ids){const dup=S.owned[id]|0;S.owned[id]=dup+1;if(S.gone)delete S.gone[id];if(!dup&&S.cond)S.cond[id]=S.cond[id]||3;
     if(!S.dex[id]){S.dex[id]=1;for(const sid of IN_SETS[id]||[])touched.add(sid)}}
   const done=[];const check=s=>{if(S.dexDone[s.id])return;const p=setProgress(S,s);if(p.have>=p.need){S.dexDone[s.id]=Date.now();grant(S,s.rw);done.push(s)}};
   for(const sid of touched)check(SET_BY[sid]);if(done.length)for(const s of SETS)if(s.kind==='meta')check(s);
@@ -276,7 +276,7 @@ function missionSubmit(S,line,ids){const ch=CHAPTERS.find(c=>c.line===line);if(!
   if(st.m3)return {err:'이미 완료한 미션'};const last=S.opt&&S.opt.submitLast,use={};
   for(const id of ids){const c=CARDS_.find(x=>x.id===id);if(!c||c.line!==line||c.cost<7)return {err:'그 구단 7코스트 이상 카드만 제출 가능'};use[id]=(use[id]|0)+1}
   for(const id in use){const keep=last?0:1;if((S.owned[id]|0)-use[id]<keep)return {err:last?'보유 장수 초과':'중복 카드만 제출 가능 (옵션에서 마지막 1장 제출 허용 가능)'}}
-  const room=msReq(st.cyc|0).m3-(st.sub|0);let n=0;for(const id in use){const k=Math.min(use[id],room-n);if(k<=0)break;S.owned[id]-=k;if(S.owned[id]<=0)delete S.owned[id];n+=k}
+  const room=msReq(st.cyc|0).m3-(st.sub|0);let n=0;for(const id in use){const k=Math.min(use[id],room-n);if(k<=0)break;S.owned[id]-=k;if(S.owned[id]<=0){delete S.owned[id];(S.gone=S.gone||{})[id]=Date.now()}n+=k} /* gone: 합성·제출로 다 쓴 카드 기록(기기 합칠 때 진짜로 쓴 것만 0으로) */
   st.sub=(st.sub|0)+n;const out=[];if(st.sub>=msReq(st.cyc|0).m3)msDone(S,ch,'m3',out);return {used:n,have:st.sub,out}}
 // ★4: 리그 우승 때 모드 쪽에서 호출(주간 리그 1위·연도별 리그 한국시리즈 우승). lineupCards = 1군 카드 객체 배열
 // SJ 2026-11-26: 주간 리그는 실제 1주가 걸려 단계 조건이면 몇 주씩 필요 → 단계 무관 우승 횟수(회차 c마다 1+c회)로 바꾸고 연도별 리그 우승도 인정

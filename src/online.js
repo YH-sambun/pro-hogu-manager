@@ -49,7 +49,7 @@ async function photoPull(){const F=fb();S.photos=S.photos||{};S.photoTs=S.photoT
   for(const id in S.photos)if(!got[id]&&last&&S.photoTs[id]&&S.photoTs[id]<=last){delete S.photos[id];delete S.photoTs[id]}
   ON.ph={};for(const id in got)if(S.photos[id]===got[id].d)ON.ph[id]=got[id].d;S.phPull=Date.now()}
 function adoptCloud(o,uid){if(typeof DKH!=='undefined')DKH={};const ph=S.photos,pt=S.photoTs,pp=S.phPull;S=o;S.photos=ph;S.photoTs=pt;S.phPull=pp;S.uid=uid;
-  if(typeof migSpecial==='function')migSpecial(S);if(typeof guardOwned==='function')guardOwned(S);else for(const id in S.owned)if(!byId[id])delete S.owned[id];
+  if(typeof migSpecial==='function')migSpecial(S);if(typeof dkPull==='function')dkPull(S);if(typeof guardOwned==='function')guardOwned(S);else for(const id in S.owned)if(!byId[id])delete S.owned[id];
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};ON.sync='클라우드 저장 불러옴';G=null;packOut=null}
 // 덱 합치기(SJ 2026-11-26: 집에서 짠 덱이 다른 컴퓨터에서 안 보임). 저장은 '더 최근 기기 전체'가 이기는 방식이라
 // 다른 기기에서 먼저 저장하면 이쪽 덱이 사라질 수 있었음 → 덱은 id 기준으로 양쪽을 합침. 지운 덱은 deckGone(id 목록)으로 되살아나지 않게
@@ -65,10 +65,12 @@ function setBase(uid,ts,snap){try{localStorage.setItem(CBK(),JSON.stringify({...
 // L=이 기기, C=클라우드, B=기준점(없으면 null: 예전 버전에서 넘어온 첫 동기화 → 양쪽 중 큰 값/합집합으로 아무것도 잃지 않게)
 // 카드·작전카드·확정권 장수와 포인트: 클라우드 값 + 이 기기에서 기준점 이후 늘고 준 만큼. 블록·장비: 양쪽에서 새로 생긴 것은 모두, 한쪽에서 지운 것은 지움
 // 그 밖의 값(라인업·시즌·미션 진행 등)은 더 최근에 저장한 쪽. 도감·받은 공지 보상·끝낸 미션 챕터는 합집합, 경기 수(gp)는 큰 값
-function mergeSave(L,C,B){const lw=(L.ts||0)>(C.ts||0),N=lw?L:C,O=lw?C:L,m=JSON.parse(JSON.stringify(N));
+// 카드가 0장이 되는 건 합성·제출로 실제로 쓴 기록(gone)이 있을 때만(SJ 2026-11-30: 집 PC의 옛 보유 목록이 합쳐지며 EX가 또 사라짐). 기록 없이 한쪽에서만 없어진 카드는 남김
+const goneOf=(a,b)=>{const g={},t0=Date.now()-30*864e5;for(const o of [a,b])for(const id in (o&&o.gone)||{})if(o.gone[id]>t0)g[id]=Math.max(g[id]||0,o.gone[id]);return g};
+function mergeSave(L,C,B){const lw=(L.ts||0)>(C.ts||0),N=lw?L:C,O=lw?C:L,m=JSON.parse(JSON.stringify(N)),G=goneOf(L,C);m.gone=G;
   const d=(l,c,b)=>Math.max(0,B?c+l-b:Math.max(l,c));
   for(const k of CNTK){const l=L[k]||{},c=C[k]||{},b=B&&B[k]||{},r={};
-    for(const id of new Set([...Object.keys(l),...Object.keys(c)])){let v=d(l[id]|0,c[id]|0,b[id]|0);if(k==='owned'&&v<=0&&((l[id]|0)>0||(c[id]|0)>0)){if(typeof regIdsOf==='function'&&(regIdsOf(L).has(id)||regIdsOf(C).has(id)))v=1;else (m.olog=m.olog||[]).push({t:Date.now(),l:['merge0:'+id+' l'+(l[id]|0)+' c'+(c[id]|0)+' b'+(b[id]|0)]})}if(v>0)r[id]=v}m[k]=r} // 라인업 등록 카드는 합치다 0이 되지 않게, 0이 된 카드는 기록(SJ 2026-11-30)
+    for(const id of new Set([...Object.keys(l),...Object.keys(c)])){let v=d(l[id]|0,c[id]|0,b[id]|0);if(k==='owned'&&v<=0&&((l[id]|0)>0||(c[id]|0)>0)){if(G[id]||(L.gone||{})[id]||(C.gone||{})[id])(m.olog=m.olog||[]).push({t:Date.now(),l:['spent:'+id]});else{v=Math.max(l[id]|0,c[id]|0);(m.olog=m.olog||[]).push({t:Date.now(),l:['keep:'+id+' l'+(l[id]|0)+' c'+(c[id]|0)+' b'+(b[id]|0)]})}}if(v>0)r[id]=v}m[k]=r} // 라인업 등록 카드는 합치다 0이 되지 않게, 0이 된 카드는 기록(SJ 2026-11-30)
   for(const k of NUMK)m[k]=d(+L[k]||0,+C[k]||0,B?+B[k]||0:0);
   for(const k of ['dex','dexDone','ntc','msFin'])if(O[k]||N[k])m[k]={...(O[k]||{}),...(N[k]||{})}; // 받은 공지 보상·끝낸 미션 챕터도 합집합(두 번 받기 방지)
   m.gp={...(O.gp||{})};for(const id in N.gp||{})m.gp[id]=Math.max(m.gp[id]|0,N.gp[id]|0);
@@ -98,7 +100,8 @@ async function cloudPull(){const F=fb(),u=ON.user,ref=(...p)=>F.doc(F.db,'users'
       if(lNew){backupLocal();x=mergeSave(S,x,B);x.ts=Math.max(Date.now(),(c.ts||0)+1,(S.ts||0)+1); // 양쪽 다 바뀜 → 합쳐서 다시 올림
         adoptCloud(x,u.uid);setBase(u.uid,c.ts||0,cloudSnap);S.cl=canon(topOf(c));ON.last=null;ON.sync='다른 기기 저장과 합침';push=1}
       else{if(S.decks&&S.decks.length&&(!S.uid||mine))mergeDecks(x,S);if(mine)backupLocal();
-        adoptCloud(x,u.uid);setBase(u.uid,c.ts||0,cloudSnap);S.cl=canon(topOf(c));ON.last={os:canon(x.owned),team:r.exists()&&t.exists()?t.data().j:null,rest:r.exists()?r.data().j:null}}}
+        if(mine){const G=goneOf(S,x),lg=[];for(const id in S.owned||{})if((S.owned[id]|0)>0&&!((x.owned[id]|0)>0)&&!G[id]&&!(B&&B.owned&&!((B.owned[id]|0)>0))){x.owned[id]=S.owned[id];lg.push('keep:'+id)}x.gone=G;if(lg.length){x.olog=[...(x.olog||[]),{t:Date.now(),l:lg.slice(0,60)}].slice(-30);push=1}} // 클라우드에서 기록 없이 사라진 카드는 이 기기 것을 남기고 다시 올림
+        adoptCloud(x,u.uid);setBase(u.uid,c.ts||0,cloudSnap);S.cl=canon(topOf(c));ON.last=push?null:{os:canon(x.owned),team:r.exists()&&t.exists()?t.data().j:null,rest:r.exists()?r.data().j:null}}}
     else if(c.v!==2&&c.json&&cNew){if(mine)backupLocal();let x=JSON.parse(c.json);if(lNew)x=mergeSave(S,x,B);adoptCloud(x,u.uid);S.ts=Date.now();ON.last=null;push=1} // 예전 형식 → 새 형식으로 다시 저장
     else{ // 클라우드는 이 기기가 마지막으로 맞춘 그대로: 이 기기 저장을 올림. 콘솔에서 요약 필드(pt 등)를 고쳤으면 반영 후 저장
       if(c.v===2){try{const r=await F.getDoc(ref('save','rest'));if(r.exists()){const n0=(S.decks||[]).length;mergeDecks(S,JSON.parse(r.data().j));if(S.decks.length!==n0)ON.sync='다른 기기에서 짠 덱 합침'}}catch(e){}}

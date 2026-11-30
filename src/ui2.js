@@ -250,7 +250,7 @@ function shopAct(D){if(D.tixpk){S.tixPk=D.tixpk;S.pk=D.tixpk.slice(3);return 1}i
 function doSynth(){const k=S.sk||'p',pool=synPool(k),m=pool.filter(x=>S.mat.includes(x.key));if(synCheck(k,m))return;let out='';
   const mats=k==='p'?m.map(x=>x.c.id):k==='b'?m.map(x=>x.b):m.map(x=>x.x[0]);const r=synth(k,mats,k==='p'?S.locks:S.locks.filter(x=>!/~\d+$/.test(x)),{ex:k==='p'?(S.synEx||[]):[]});if(r.err){S.msg=r.err;return}
   if(k==='p'){const ids=new Set(m.map(x=>x.c.id)),back=S.blocks.filter(b=>ids.has(b.on)).length;S.blocks=S.blocks.filter(b=>!ids.has(b.on));
-    for(const x of m){const id=baseId(x.c.id);S.owned[id]=(S.owned[id]|0)-1;if(S.owned[id]<=0){delete S.owned[id];S.blocks=S.blocks.filter(b=>b.on!==id)}}
+    for(const x of m){const id=baseId(x.c.id);S.owned[id]=(S.owned[id]|0)-1;if(S.owned[id]<=0){delete S.owned[id];(S.gone=S.gone||{})[id]=Date.now();S.blocks=S.blocks.filter(b=>b.on!==id)}}
     S.locks=S.locks.filter(x=>!ids.has(x));
     // 중복 카드는 서로 같은 카드라, 남은 장수에 맞춰 잠금 수를 앞 번호부터 다시 매김(잠근 장은 남고 안 잠근 장이 재료로 쓰임)
     for(const id of new Set(m.map(x=>baseId(x.c.id)))){const re=new RegExp('^'+id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(~\\d+)?$'),n=S.locks.filter(x=>re.test(x)).length,have=S.owned[id]|0;S.locks=S.locks.filter(x=>!re.test(x));for(let i=1;i<=Math.min(n,have);i++)S.locks.push(i===1?id:id+'~'+i)}
@@ -1264,7 +1264,10 @@ function eqHTML(c){if(!ECON.EQ_SLOTS)return '';const id=baseId(c.id),K=ECON.EQ_K
   <div class="eqs">${slots.map((sl,i)=>{const it=on[i],b=it&&ECON.eqBonus(it,c);return `<div class="eqslot${it?' on '+EQGC[it.g]:''}${op===sl?' sel':''}" role="button" tabindex="0" data-a="eqsl" data-sl="${esc(sl)}" data-id="${esc(id)}" aria-expanded="${op===sl}"><small>${EQSN[sl]} ${op===sl?'▲':'▼'}</small>${it?`<b>${esc(ECON.eqName(it))}</b><em>${b?SKN[b.stat]+' +'+b.v:''}</em><button class="ghost" data-a="eqoff" data-u="${esc(it.u)}">빼기</button>`:'<span class="mute">비어 있음</span>'}</div>`}).join('')}</div>
   ${op?(mine.length?`<div class="eql">${top.map(({x,b},j)=>`<div class="eqi ${EQGC[x.g]}"><span><b>${j===0?'추천 · ':''}${esc(ECON.eqName(x))}</b><small>${x.on&&byId[x.on]?`${esc(byId[x.on].name)} 장착 중`:'미장착'}</small></span><em>${b?`${SKN[b.stat]} +${b.v}`:''}</em><button data-a="eqon" data-u="${esc(x.u)}" data-id="${esc(id)}">끼우기</button></div>`).join('')}${mine.length>3&&!S.eqMore?`<button class="ghost" data-a="eqmore">${mine.length-3}개 더 보기</button>`:''}</div>`:`<p class="note" style="margin:6px 0 0">${EQSN[op]} 장비 없음 · 미션 보상으로 획득</p>`):''}</div>`}
 // 저장 덱 편집(SJ 2026-11-27): 저장 덱을 골라 리그 라인업 화면 그대로 보고 고침. 덱 자체를 'dk:id' 라인업으로 열어 편집하고, 바뀐 내용은 그 저장 덱에 바로 기록
-function dkSync(){const k=String(S.teamK||'');if(!k.startsWith('dk:'))return;const d=(S.decks||[]).find(x=>'dk:'+x.id===k);if(!d)return;syncTeam();const t=mtPick(S.team),o=JSON.stringify(d.t);d.t={...d.t,lineup:t.lineup,bench:t.bench,rot:t.rot,pen:t.pen,mgr:t.mgr,tsel:t.tsel,fxsel:t.fxsel||[]};if(JSON.stringify(d.t)!==o)setTimeout(save,0)}
+// 덱 편집 동기화(SJ 2026-11-30: 덱이 기기마다 바뀜). 덱이 원본: 불러올 때(dkPull) 덱 내용을 라인업으로 가져오고, 실제로 선수 구성이 바뀐 편집만 덱 시각(ts)을 올려 기기 간 합칠 때 최근 편집이 이김
+const dkKey=t=>JSON.stringify([(t.lineup||[]).map(x=>x&&[x.id,x.pos]),(t.bench||[]).filter(Boolean),(t.rot||[]).filter(Boolean),(t.pen||[]).filter(Boolean),t.mgr||null,(t.fxsel||[])]);
+function dkPull(s){const k=String((s&&s.teamK)||'');if(!k.startsWith('dk:')||!s.team)return;const d=(s.decks||[]).find(x=>'dk:'+x.id===k);if(!d||!d.t)return;for(const x of ['lineup','bench','rot','pen','mgr','tsel','fxsel'])if(d.t[x]!==undefined&&d.t[x]!==null)s.team[x]=JSON.parse(JSON.stringify(d.t[x]))}
+function dkSync(){const k=String(S.teamK||'');if(!k.startsWith('dk:'))return;const d=(S.decks||[]).find(x=>'dk:'+x.id===k);if(!d)return;syncTeam();const t=mtPick(S.team),o=JSON.stringify(d.t),ok=dkKey(d.t);d.t={...d.t,lineup:t.lineup,bench:t.bench,rot:t.rot,pen:t.pen,mgr:t.mgr,tsel:t.tsel,fxsel:t.fxsel||[]};if(dkKey(d.t)!==ok)d.ts=Date.now();if(JSON.stringify(d.t)!==o)setTimeout(save,0)}
 function dkLeave(){dkSync();const k=S.teamK;useMode(S.dkPrev||'lg');if(S.mt)delete S.mt[k];S.sel=null}
 function vDecks(){const D=S.decks||[];if(!D.length)return `<section class="band"><h2>덱</h2><p class="note">저장한 덱 없음 · 라인업·가상덱에서 [덱으로 저장]</p></section>`;
  const d=D.find(x=>x.id===S.dkView)||D[0];S.dkView=d.id;const key='dk:'+d.id;
@@ -1448,7 +1451,7 @@ fetch('cards.json').then(r=>r.json()).then(j=>{loadCards(j);j.cards.forEach((r,i
   for(const c of CARDS){c.col=TC[c.team]||LINE_COLOR[c.line]||'#555';if(c.reg)c.rg=c.reg}
   LINES=[...new Set(CARDS.filter(c=>c.v!=='NT').map(c=>c.line))];YEARS=[...new Set(CARDS.map(c=>c.year))].sort((a,b)=>b-a);ECON.buildSets(CARDS);if(ECON.buildMissions)ECON.buildMissions(CARDS);if(ECON.buildNat&&typeof NAT_SETS!=='undefined')ECON.buildNat(CARDS,NAT_SETS,natHit);
   try{const t=localStorage.getItem(KEY);if(t){S=JSON.parse(t);if(!S.season||!S.team)S=null}}catch(e){S=null}
-  if(!S)fresh();else{migSpecial(S);guardOwned(S);S.blocks=S.blocks||[];S.gp=S.gp||{};S.tq=S.tq||{};S.sq=S.sq||{};S.team.bench=S.team.bench||[];migRoster(S)}
+  if(!S)fresh();else{migSpecial(S);guardOwned(S);dkPull(S);S.blocks=S.blocks||[];S.gp=S.gp||{};S.tq=S.tq||{};S.sq=S.sq||{};S.team.bench=S.team.bench||[];migRoster(S)}
   ensureUI();const lg=ECON.login(S);if(lg)S.toast=`출석 ${lg.streak}일째 · +${rwText(lg)}`;
   render();fbBoot()}).catch(e=>{console.error(e);vw.innerHTML=`<section class="band"><h1>카드 데이터 불러오기 실패</h1><p>${esc(e.message)}</p></section>`});
 })();

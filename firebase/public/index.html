@@ -1834,7 +1834,7 @@ function setProgress(S,s){if(s.kind==='meta'){const n=SETS.filter(x=>x.kind===s.
   return {have:s.ids.filter(id=>dexHas(S,id)).length,need:s.ids.length}}
 // 카드 획득(보유+도감 등록). 새로 완성된 세트 보상을 자동 지급하고 목록을 돌려줌
 function gain(S,ids){S.dex=S.dex||{};S.dexDone=S.dexDone||{};const touched=new Set();
-  for(const id of ids){const dup=S.owned[id]|0;S.owned[id]=dup+1;if(!dup&&S.cond)S.cond[id]=S.cond[id]||3;
+  for(const id of ids){const dup=S.owned[id]|0;S.owned[id]=dup+1;if(S.gone)delete S.gone[id];if(!dup&&S.cond)S.cond[id]=S.cond[id]||3;
     if(!S.dex[id]){S.dex[id]=1;for(const sid of IN_SETS[id]||[])touched.add(sid)}}
   const done=[];const check=s=>{if(S.dexDone[s.id])return;const p=setProgress(S,s);if(p.have>=p.need){S.dexDone[s.id]=Date.now();grant(S,s.rw);done.push(s)}};
   for(const sid of touched)check(SET_BY[sid]);if(done.length)for(const s of SETS)if(s.kind==='meta')check(s);
@@ -1952,7 +1952,7 @@ function missionSubmit(S,line,ids){const ch=CHAPTERS.find(c=>c.line===line);if(!
   if(st.m3)return {err:'이미 완료한 미션'};const last=S.opt&&S.opt.submitLast,use={};
   for(const id of ids){const c=CARDS_.find(x=>x.id===id);if(!c||c.line!==line||c.cost<7)return {err:'그 구단 7코스트 이상 카드만 제출 가능'};use[id]=(use[id]|0)+1}
   for(const id in use){const keep=last?0:1;if((S.owned[id]|0)-use[id]<keep)return {err:last?'보유 장수 초과':'중복 카드만 제출 가능 (옵션에서 마지막 1장 제출 허용 가능)'}}
-  const room=msReq(st.cyc|0).m3-(st.sub|0);let n=0;for(const id in use){const k=Math.min(use[id],room-n);if(k<=0)break;S.owned[id]-=k;if(S.owned[id]<=0)delete S.owned[id];n+=k}
+  const room=msReq(st.cyc|0).m3-(st.sub|0);let n=0;for(const id in use){const k=Math.min(use[id],room-n);if(k<=0)break;S.owned[id]-=k;if(S.owned[id]<=0){delete S.owned[id];(S.gone=S.gone||{})[id]=Date.now()}n+=k} /* gone: 합성·제출로 다 쓴 카드 기록(기기 합칠 때 진짜로 쓴 것만 0으로) */
   st.sub=(st.sub|0)+n;const out=[];if(st.sub>=msReq(st.cyc|0).m3)msDone(S,ch,'m3',out);return {used:n,have:st.sub,out}}
 // ★4: 리그 우승 때 모드 쪽에서 호출(주간 리그 1위·연도별 리그 한국시리즈 우승). lineupCards = 1군 카드 객체 배열
 // SJ 2026-11-26: 주간 리그는 실제 1주가 걸려 단계 조건이면 몇 주씩 필요 → 단계 무관 우승 횟수(회차 c마다 1+c회)로 바꾸고 연도별 리그 우승도 인정
@@ -2240,7 +2240,7 @@ function shopAct(D){if(D.tixpk){S.tixPk=D.tixpk;S.pk=D.tixpk.slice(3);return 1}i
 function doSynth(){const k=S.sk||'p',pool=synPool(k),m=pool.filter(x=>S.mat.includes(x.key));if(synCheck(k,m))return;let out='';
   const mats=k==='p'?m.map(x=>x.c.id):k==='b'?m.map(x=>x.b):m.map(x=>x.x[0]);const r=synth(k,mats,k==='p'?S.locks:S.locks.filter(x=>!/~\d+$/.test(x)),{ex:k==='p'?(S.synEx||[]):[]});if(r.err){S.msg=r.err;return}
   if(k==='p'){const ids=new Set(m.map(x=>x.c.id)),back=S.blocks.filter(b=>ids.has(b.on)).length;S.blocks=S.blocks.filter(b=>!ids.has(b.on));
-    for(const x of m){const id=baseId(x.c.id);S.owned[id]=(S.owned[id]|0)-1;if(S.owned[id]<=0){delete S.owned[id];S.blocks=S.blocks.filter(b=>b.on!==id)}}
+    for(const x of m){const id=baseId(x.c.id);S.owned[id]=(S.owned[id]|0)-1;if(S.owned[id]<=0){delete S.owned[id];(S.gone=S.gone||{})[id]=Date.now();S.blocks=S.blocks.filter(b=>b.on!==id)}}
     S.locks=S.locks.filter(x=>!ids.has(x));
     // 중복 카드는 서로 같은 카드라, 남은 장수에 맞춰 잠금 수를 앞 번호부터 다시 매김(잠근 장은 남고 안 잠근 장이 재료로 쓰임)
     for(const id of new Set(m.map(x=>baseId(x.c.id)))){const re=new RegExp('^'+id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(~\\d+)?$'),n=S.locks.filter(x=>re.test(x)).length,have=S.owned[id]|0;S.locks=S.locks.filter(x=>!re.test(x));for(let i=1;i<=Math.min(n,have);i++)S.locks.push(i===1?id:id+'~'+i)}
@@ -3060,6 +3060,7 @@ function bldModal(){const c0=byId[S.bmodal];if(!c0)return '';const c=simCard(c0)
 //  · tix.prem / block / star / gg / ch / ex / legend / abr / pick (econ.js TIX 참고)
 // 형식: {id:'nYYYYMMDD-x', d:'YYYY-MM-DD', t:'제목', b:['바뀐 점 한 줄', ...], rw:{tix:{pk_n:10}}}
 var NOTICES=[
+ {id:'n1130q',d:'2026-11-30',t:'기기 간 카드 · 덱 동기화 수정',b:['여러 기기(집 · 회사 PC, 폰)를 오가며 쓸 때, 합성 · 미션 제출로 실제로 쓴 카드만 0장이 됨. 한쪽 기기의 옛 보유 목록 때문에 카드가 사라지지 않음.','이미 사라진 카드는 그 카드를 아직 가진 기기에서 접속하면 다시 클라우드에 올라감.','덱이 기기마다 바뀌던 문제 수정: 덱을 편집 중일 때 기기의 옛 라인업이 덱을 덮어쓰지 않고, 가장 최근에 편집한 덱이 모든 기기에 반영.'],rw:{tix:{pk_n:10}}},
  {id:'n1130p',d:'2026-11-30',t:'선발 이닝 소화 보너스',b:['그해 팀 경기 수 대비 이닝을 많이 던진 선발(70·85·100% 이상)은 체력 +2·+4·+6. 코스트는 그대로'],rw:{tix:{pk_n:10}}},
  {id:'n1130o',d:'2026-11-30',t:'오늘의 미션 화면',b:['홈의 [오늘의 미션]을 누르면 미션 화면 맨 위에 오늘의 미션(진행 · 보상)이 바로 보임. 전에는 챕터 미션만 보여 눌러도 반응이 없는 것처럼 보였음.'],rw:{tix:{pk_n:10}}},
  {id:'n1130n',d:'2026-11-30',t:'사라진 라인업 카드 복구 · 추천 외국인 제한 · 포스트시즌 안내',b:['주간 · 연도별 리그나 1군 라인업에 등록돼 있는데 보유 0장으로 바뀐 카드는 접속할 때 1장으로 자동 복구.','기기 간 저장을 합칠 때 라인업에 등록된 카드는 0장이 되지 않게 보호.','카드 데이터에 잠시 없는 카드도 지우지 않고 보관해 두었다가 되돌림.','오래 열어 둔 창이나 다른 기기가 옛 저장으로 클라우드를 덮어쓰던 문제 수정: 올리기 전에 클라우드가 더 최신이면 먼저 받아 합침.','업데이트 직후 옛 카드 데이터를 받아 새 EX 카드를 못 알아보던 문제 수정.','폰 가상덱 목록에서 선수 이름이 잘리던 문제 수정.','라인업 · 가상덱 추천이 외국인 3명(아시아쿼터 1명) 제한을 지키도록 수정.','주간 리그 정규시즌이 끝나면 포스트시즌이 열리는 시각과 남은 시간을 크게 안내(그 전엔 누를 버튼 없음).','폰 스킬 블록 자동 합성 칸이 찌그러지던 문제 수정.'],rw:{tix:{pk_n:10}}},
@@ -4007,7 +4008,7 @@ async function photoPull(){const F=fb();S.photos=S.photos||{};S.photoTs=S.photoT
   for(const id in S.photos)if(!got[id]&&last&&S.photoTs[id]&&S.photoTs[id]<=last){delete S.photos[id];delete S.photoTs[id]}
   ON.ph={};for(const id in got)if(S.photos[id]===got[id].d)ON.ph[id]=got[id].d;S.phPull=Date.now()}
 function adoptCloud(o,uid){if(typeof DKH!=='undefined')DKH={};const ph=S.photos,pt=S.photoTs,pp=S.phPull;S=o;S.photos=ph;S.photoTs=pt;S.phPull=pp;S.uid=uid;
-  if(typeof migSpecial==='function')migSpecial(S);if(typeof guardOwned==='function')guardOwned(S);else for(const id in S.owned)if(!byId[id])delete S.owned[id];
+  if(typeof migSpecial==='function')migSpecial(S);if(typeof dkPull==='function')dkPull(S);if(typeof guardOwned==='function')guardOwned(S);else for(const id in S.owned)if(!byId[id])delete S.owned[id];
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};ON.sync='클라우드 저장 불러옴';G=null;packOut=null}
 // 덱 합치기(SJ 2026-11-26: 집에서 짠 덱이 다른 컴퓨터에서 안 보임). 저장은 '더 최근 기기 전체'가 이기는 방식이라
 // 다른 기기에서 먼저 저장하면 이쪽 덱이 사라질 수 있었음 → 덱은 id 기준으로 양쪽을 합침. 지운 덱은 deckGone(id 목록)으로 되살아나지 않게
@@ -4023,10 +4024,12 @@ function setBase(uid,ts,snap){try{localStorage.setItem(CBK(),JSON.stringify({...
 // L=이 기기, C=클라우드, B=기준점(없으면 null: 예전 버전에서 넘어온 첫 동기화 → 양쪽 중 큰 값/합집합으로 아무것도 잃지 않게)
 // 카드·작전카드·확정권 장수와 포인트: 클라우드 값 + 이 기기에서 기준점 이후 늘고 준 만큼. 블록·장비: 양쪽에서 새로 생긴 것은 모두, 한쪽에서 지운 것은 지움
 // 그 밖의 값(라인업·시즌·미션 진행 등)은 더 최근에 저장한 쪽. 도감·받은 공지 보상·끝낸 미션 챕터는 합집합, 경기 수(gp)는 큰 값
-function mergeSave(L,C,B){const lw=(L.ts||0)>(C.ts||0),N=lw?L:C,O=lw?C:L,m=JSON.parse(JSON.stringify(N));
+// 카드가 0장이 되는 건 합성·제출로 실제로 쓴 기록(gone)이 있을 때만(SJ 2026-11-30: 집 PC의 옛 보유 목록이 합쳐지며 EX가 또 사라짐). 기록 없이 한쪽에서만 없어진 카드는 남김
+const goneOf=(a,b)=>{const g={},t0=Date.now()-30*864e5;for(const o of [a,b])for(const id in (o&&o.gone)||{})if(o.gone[id]>t0)g[id]=Math.max(g[id]||0,o.gone[id]);return g};
+function mergeSave(L,C,B){const lw=(L.ts||0)>(C.ts||0),N=lw?L:C,O=lw?C:L,m=JSON.parse(JSON.stringify(N)),G=goneOf(L,C);m.gone=G;
   const d=(l,c,b)=>Math.max(0,B?c+l-b:Math.max(l,c));
   for(const k of CNTK){const l=L[k]||{},c=C[k]||{},b=B&&B[k]||{},r={};
-    for(const id of new Set([...Object.keys(l),...Object.keys(c)])){let v=d(l[id]|0,c[id]|0,b[id]|0);if(k==='owned'&&v<=0&&((l[id]|0)>0||(c[id]|0)>0)){if(typeof regIdsOf==='function'&&(regIdsOf(L).has(id)||regIdsOf(C).has(id)))v=1;else (m.olog=m.olog||[]).push({t:Date.now(),l:['merge0:'+id+' l'+(l[id]|0)+' c'+(c[id]|0)+' b'+(b[id]|0)]})}if(v>0)r[id]=v}m[k]=r} // 라인업 등록 카드는 합치다 0이 되지 않게, 0이 된 카드는 기록(SJ 2026-11-30)
+    for(const id of new Set([...Object.keys(l),...Object.keys(c)])){let v=d(l[id]|0,c[id]|0,b[id]|0);if(k==='owned'&&v<=0&&((l[id]|0)>0||(c[id]|0)>0)){if(G[id]||(L.gone||{})[id]||(C.gone||{})[id])(m.olog=m.olog||[]).push({t:Date.now(),l:['spent:'+id]});else{v=Math.max(l[id]|0,c[id]|0);(m.olog=m.olog||[]).push({t:Date.now(),l:['keep:'+id+' l'+(l[id]|0)+' c'+(c[id]|0)+' b'+(b[id]|0)]})}}if(v>0)r[id]=v}m[k]=r} // 라인업 등록 카드는 합치다 0이 되지 않게, 0이 된 카드는 기록(SJ 2026-11-30)
   for(const k of NUMK)m[k]=d(+L[k]||0,+C[k]||0,B?+B[k]||0:0);
   for(const k of ['dex','dexDone','ntc','msFin'])if(O[k]||N[k])m[k]={...(O[k]||{}),...(N[k]||{})}; // 받은 공지 보상·끝낸 미션 챕터도 합집합(두 번 받기 방지)
   m.gp={...(O.gp||{})};for(const id in N.gp||{})m.gp[id]=Math.max(m.gp[id]|0,N.gp[id]|0);
@@ -4056,7 +4059,8 @@ async function cloudPull(){const F=fb(),u=ON.user,ref=(...p)=>F.doc(F.db,'users'
       if(lNew){backupLocal();x=mergeSave(S,x,B);x.ts=Math.max(Date.now(),(c.ts||0)+1,(S.ts||0)+1); // 양쪽 다 바뀜 → 합쳐서 다시 올림
         adoptCloud(x,u.uid);setBase(u.uid,c.ts||0,cloudSnap);S.cl=canon(topOf(c));ON.last=null;ON.sync='다른 기기 저장과 합침';push=1}
       else{if(S.decks&&S.decks.length&&(!S.uid||mine))mergeDecks(x,S);if(mine)backupLocal();
-        adoptCloud(x,u.uid);setBase(u.uid,c.ts||0,cloudSnap);S.cl=canon(topOf(c));ON.last={os:canon(x.owned),team:r.exists()&&t.exists()?t.data().j:null,rest:r.exists()?r.data().j:null}}}
+        if(mine){const G=goneOf(S,x),lg=[];for(const id in S.owned||{})if((S.owned[id]|0)>0&&!((x.owned[id]|0)>0)&&!G[id]&&!(B&&B.owned&&!((B.owned[id]|0)>0))){x.owned[id]=S.owned[id];lg.push('keep:'+id)}x.gone=G;if(lg.length){x.olog=[...(x.olog||[]),{t:Date.now(),l:lg.slice(0,60)}].slice(-30);push=1}} // 클라우드에서 기록 없이 사라진 카드는 이 기기 것을 남기고 다시 올림
+        adoptCloud(x,u.uid);setBase(u.uid,c.ts||0,cloudSnap);S.cl=canon(topOf(c));ON.last=push?null:{os:canon(x.owned),team:r.exists()&&t.exists()?t.data().j:null,rest:r.exists()?r.data().j:null}}}
     else if(c.v!==2&&c.json&&cNew){if(mine)backupLocal();let x=JSON.parse(c.json);if(lNew)x=mergeSave(S,x,B);adoptCloud(x,u.uid);S.ts=Date.now();ON.last=null;push=1} // 예전 형식 → 새 형식으로 다시 저장
     else{ // 클라우드는 이 기기가 마지막으로 맞춘 그대로: 이 기기 저장을 올림. 콘솔에서 요약 필드(pt 등)를 고쳤으면 반영 후 저장
       if(c.v===2){try{const r=await F.getDoc(ref('save','rest'));if(r.exists()){const n0=(S.decks||[]).length;mergeDecks(S,JSON.parse(r.data().j));if(S.decks.length!==n0)ON.sync='다른 기기에서 짠 덱 합침'}}catch(e){}}
@@ -4203,7 +4207,10 @@ function eqHTML(c){if(!ECON.EQ_SLOTS)return '';const id=baseId(c.id),K=ECON.EQ_K
   <div class="eqs">${slots.map((sl,i)=>{const it=on[i],b=it&&ECON.eqBonus(it,c);return `<div class="eqslot${it?' on '+EQGC[it.g]:''}${op===sl?' sel':''}" role="button" tabindex="0" data-a="eqsl" data-sl="${esc(sl)}" data-id="${esc(id)}" aria-expanded="${op===sl}"><small>${EQSN[sl]} ${op===sl?'▲':'▼'}</small>${it?`<b>${esc(ECON.eqName(it))}</b><em>${b?SKN[b.stat]+' +'+b.v:''}</em><button class="ghost" data-a="eqoff" data-u="${esc(it.u)}">빼기</button>`:'<span class="mute">비어 있음</span>'}</div>`}).join('')}</div>
   ${op?(mine.length?`<div class="eql">${top.map(({x,b},j)=>`<div class="eqi ${EQGC[x.g]}"><span><b>${j===0?'추천 · ':''}${esc(ECON.eqName(x))}</b><small>${x.on&&byId[x.on]?`${esc(byId[x.on].name)} 장착 중`:'미장착'}</small></span><em>${b?`${SKN[b.stat]} +${b.v}`:''}</em><button data-a="eqon" data-u="${esc(x.u)}" data-id="${esc(id)}">끼우기</button></div>`).join('')}${mine.length>3&&!S.eqMore?`<button class="ghost" data-a="eqmore">${mine.length-3}개 더 보기</button>`:''}</div>`:`<p class="note" style="margin:6px 0 0">${EQSN[op]} 장비 없음 · 미션 보상으로 획득</p>`):''}</div>`}
 // 저장 덱 편집(SJ 2026-11-27): 저장 덱을 골라 리그 라인업 화면 그대로 보고 고침. 덱 자체를 'dk:id' 라인업으로 열어 편집하고, 바뀐 내용은 그 저장 덱에 바로 기록
-function dkSync(){const k=String(S.teamK||'');if(!k.startsWith('dk:'))return;const d=(S.decks||[]).find(x=>'dk:'+x.id===k);if(!d)return;syncTeam();const t=mtPick(S.team),o=JSON.stringify(d.t);d.t={...d.t,lineup:t.lineup,bench:t.bench,rot:t.rot,pen:t.pen,mgr:t.mgr,tsel:t.tsel,fxsel:t.fxsel||[]};if(JSON.stringify(d.t)!==o)setTimeout(save,0)}
+// 덱 편집 동기화(SJ 2026-11-30: 덱이 기기마다 바뀜). 덱이 원본: 불러올 때(dkPull) 덱 내용을 라인업으로 가져오고, 실제로 선수 구성이 바뀐 편집만 덱 시각(ts)을 올려 기기 간 합칠 때 최근 편집이 이김
+const dkKey=t=>JSON.stringify([(t.lineup||[]).map(x=>x&&[x.id,x.pos]),(t.bench||[]).filter(Boolean),(t.rot||[]).filter(Boolean),(t.pen||[]).filter(Boolean),t.mgr||null,(t.fxsel||[])]);
+function dkPull(s){const k=String((s&&s.teamK)||'');if(!k.startsWith('dk:')||!s.team)return;const d=(s.decks||[]).find(x=>'dk:'+x.id===k);if(!d||!d.t)return;for(const x of ['lineup','bench','rot','pen','mgr','tsel','fxsel'])if(d.t[x]!==undefined&&d.t[x]!==null)s.team[x]=JSON.parse(JSON.stringify(d.t[x]))}
+function dkSync(){const k=String(S.teamK||'');if(!k.startsWith('dk:'))return;const d=(S.decks||[]).find(x=>'dk:'+x.id===k);if(!d)return;syncTeam();const t=mtPick(S.team),o=JSON.stringify(d.t),ok=dkKey(d.t);d.t={...d.t,lineup:t.lineup,bench:t.bench,rot:t.rot,pen:t.pen,mgr:t.mgr,tsel:t.tsel,fxsel:t.fxsel||[]};if(dkKey(d.t)!==ok)d.ts=Date.now();if(JSON.stringify(d.t)!==o)setTimeout(save,0)}
 function dkLeave(){dkSync();const k=S.teamK;useMode(S.dkPrev||'lg');if(S.mt)delete S.mt[k];S.sel=null}
 function vDecks(){const D=S.decks||[];if(!D.length)return `<section class="band"><h2>덱</h2><p class="note">저장한 덱 없음 · 라인업·가상덱에서 [덱으로 저장]</p></section>`;
  const d=D.find(x=>x.id===S.dkView)||D[0];S.dkView=d.id;const key='dk:'+d.id;
@@ -4268,7 +4275,7 @@ const NAVS={home:[['home','홈']],play:[['season','주간 리그'],['years','연
 const NAVG=Object.fromEntries(Object.entries(NAVS).flatMap(([g,L])=>L.map(([h])=>[h,g])));NAVG.card='cards';NAVG.game='play';NAVG.guide='home';NAVG.lineup='play';NAVG.mission='home';
 const NAVN={home:'홈',play:'경기',team:'내 팀',gear:'강화',cards:'카드',store:'상점'};
 const view=()=>{const h=location.hash.slice(1);return ROUTES[h]?h:'home'};
-const BUILD='f55daca997';
+const BUILD='d4ca08ef79';
 const TABI={gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v2h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4V5a1 1 0 0 1 1-1zm1 3h4V6h-4zM3 12h18v1.6H3z" fill="currentColor"/></svg>',home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>',play:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 5.5q3 6.5 0 13M17 5.5q-3 6.5 0 13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".7"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5zM15 14c4 0 7 2 7 6h-5" fill="currentColor"/></svg>',cards:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="12" height="16" rx="2" fill="currentColor" opacity=".55"/><rect x="4" y="6" width="12" height="16" rx="2" fill="currentColor"/></svg>',store:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.3 11H5.3z" fill="currentColor"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',guide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="currentColor"/></svg>'};
 function head(k){if(NAVG[k]&&NAVS[NAVG[k]].some(([x])=>x===k))S['lastTab_'+NAVG[k]]=k;const s=S.season,tx=Object.values(S.tix||{}).reduce((a,b)=>a+(b|0),0),g=NAVG[k],L=NAVS[g]||[];
   return `${S.work?xlBar(k):''}<div class="logo">${S.work?'업무 현황<small>2026 하반기 실적 집계 · 담당 부서 공유용</small>':`프로호구 매니저<small>KBO 1982–2026 선수카드 매니저 · ${CARDS.length.toLocaleString()}장</small>`}</div>
@@ -4387,7 +4394,7 @@ fetch('cards.c496531390.json').then(r=>r.json()).then(j=>{loadCards(j);j.cards.f
   for(const c of CARDS){c.col=TC[c.team]||LINE_COLOR[c.line]||'#555';if(c.reg)c.rg=c.reg}
   LINES=[...new Set(CARDS.filter(c=>c.v!=='NT').map(c=>c.line))];YEARS=[...new Set(CARDS.map(c=>c.year))].sort((a,b)=>b-a);ECON.buildSets(CARDS);if(ECON.buildMissions)ECON.buildMissions(CARDS);if(ECON.buildNat&&typeof NAT_SETS!=='undefined')ECON.buildNat(CARDS,NAT_SETS,natHit);
   try{const t=localStorage.getItem(KEY);if(t){S=JSON.parse(t);if(!S.season||!S.team)S=null}}catch(e){S=null}
-  if(!S)fresh();else{migSpecial(S);guardOwned(S);S.blocks=S.blocks||[];S.gp=S.gp||{};S.tq=S.tq||{};S.sq=S.sq||{};S.team.bench=S.team.bench||[];migRoster(S)}
+  if(!S)fresh();else{migSpecial(S);guardOwned(S);dkPull(S);S.blocks=S.blocks||[];S.gp=S.gp||{};S.tq=S.tq||{};S.sq=S.sq||{};S.team.bench=S.team.bench||[];migRoster(S)}
   ensureUI();const lg=ECON.login(S);if(lg)S.toast=`출석 ${lg.streak}일째 · +${rwText(lg)}`;
   render();fbBoot()}).catch(e=>{console.error(e);vw.innerHTML=`<section class="band"><h1>카드 데이터 불러오기 실패</h1><p>${esc(e.message)}</p></section>`});
 })();
