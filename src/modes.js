@@ -512,14 +512,43 @@ function myTeamHTML(L,m){const k=MODEK(m),T=userT(m),P=(L&&L.ps)||{},st=id=>P['0
 
 // ── 덱 대결 시뮬(SJ 2026-11-26): 보유 덱·가상으로 짜본 덱·리그별 라인업끼리 N경기 시뮬. 보상·기록·피로 없음(순수 확인용) ──
 // 양쪽 다 내 스킬 블록·유학·장비가 그대로 붙음. 홈/원정은 번갈아, 선발은 로테이션 순서대로
-const DS_N=[1,10,50,144];
-function dsOpts(){const o=[['m:lg',MODEN.lg+' 라인업'],['m:yl',MODEN.yl+' 라인업'],['m:on',MODEN.on+' 라인업']];
-  for(const d of S.decks||[])o.push(['d:'+d.id,(d.name||'덱')+(deckOk(d)?'':' · 가상')]);return o}
+const DS_N=[1,'s7',10,50,144],dsN=o=>o.n==='s7'?7:+o.n||10,DS_NN=v=>v==='s7'?'한국시리즈 (4선승)':v+'경기';
+function dsOpts(){const o=[['m:lg',MODEN.lg+' 라인업','내 덱'],['m:yl',MODEN.yl+' 라인업','내 덱'],['m:on',MODEN.on+' 라인업','내 덱']];
+  for(const d of S.decks||[])o.push(['d:'+d.id,(d.name||'덱')+(deckOk(d)?'':' · 가상'),'내 덱']);
+  // 2026-11-30 SJ: 연습 상대 추가. 그 해 한국시리즈 우승팀(실제 그 해 선수단), 팀컬러 팀(전체 카드로 그 덱 효과를 노린 최강 덱)
+  for(const y of Object.keys(CHAMPS).map(Number).sort((a,b)=>b-a))if(TEAMYEARS[y+' '+CHAMPS[y]])o.push(['ks:'+y,`${y} ${CHAMPS[y]} (우승)${(S.dsClr||{})['ks:'+y]?' ✓':''}`,'역대 우승팀']);
+  for(const t of FX_TARGETS)o.push(['fx:'+t.k,t.n+((S.dsClr||{})['fx:'+t.k]?' ✓':''),'팀컬러 팀 · '+t.g]);return o}
+const DS_FX={},DS_KS={}; // 연습 상대 덱은 한 번 짜면 이번 접속 동안 재사용(전체 카드 추천이 무거움)
+// 우승팀: 실제 그 해 선수단 + 모자란 자리(1982~87은 같은 묶음 연도, 1988~는 연습생 포함)를 같은 계보·같은 단일연도 묶음 카드로 채워 25명 → 단일연도 S
+function dsKS(y){if(DS_KS[y])return DS_KS[y];const T=teamYear(y+' '+CHAMPS[y]),c0=byId[T.lineup[0].id],yk=yearKey(c0),ids=()=>[...T.lineup.map(x=>x.id),...T.bench,...T.rot,...T.pen].filter(Boolean),U=new Set(ids().map(id=>pkt(byId[id])));
+  const pool=CARDS.filter(c=>(!c.v||c.v==='FL')&&yearKey(c)===yk&&!U.has(pkt(c))).sort((a,b)=>b.ovr-a.ovr),take=f=>{const c=pool.find(c=>f(c)&&!U.has(pkt(c)));if(c)U.add(pkt(c));return c&&c.id};
+  T.bench=[...T.bench];T.rot=[...T.rot];T.pen=[...T.pen];
+  while(T.rot.length<5){const id=take(c=>c.pos==='SP')||take(c=>c.type==='P');if(!id)break;T.rot.push(id)}
+  while(T.pen.length<ROSTER.rp){const id=take(c=>c.type==='P');if(!id)break;T.pen.push(id)}
+  while(T.bench.length<ROSTER.bench){const id=take(c=>c.type==='B');if(!id)break;T.bench.push(id)}
+  return DS_KS[y]=T}
+// 팀컬러 팀: 그 목표로 짠 덱 + 같은 계보의 S급 목표(우승년도·시대 세트)로 짠 덱 중, 원래 목표 효과를 유지하면서 덱 효과 합이 가장 큰 것
+function dsFX(fk){if(DS_FX[fk])return DS_FX[fk];const mk=r=>({lineup:r.lu.filter(x=>x[1]).map(([pos,id])=>({id,pos})),bench:r.bench.filter(Boolean),rot:r.rot.filter(Boolean),pen:r.pen.filter(Boolean),fxsel:[]}),tc=t=>teamColor([...t.lineup.map(x=>x.id),...t.rot,...t.pen].map(id=>byId[id]),undefined,t.bench.map(id=>byId[id]));
+  const t0=mk(recommendAll(fk)),c0=tc(t0),need=c0.fx.filter(x=>x.g!=='B').map(x=>x.name+'|'+x.g),tg=FX_T_BY[fk],ls=tg.ls||[];let best=t0,bs=c0.bat+c0.pit;
+  if(ls.length&&!c0.fx.some(x=>x.g==='S'))for(const t of FX_TARGETS){if(!/^(A|E):/.test(t.k)||!(t.ls||[]).some(l=>ls.includes(l)))continue;const x=mk(recommendAll(t.k)),c=tc(x);if(!need.every(n=>c.all.some(y=>y.name+'|'+y.g===n)))continue;if(c.bat+c.pit>bs){best=x;bs=c.bat+c.pit}}
+  return DS_FX[fk]=best}
+// 난이도와 첫 클리어 보상: 25명 평균 능력 + 덱 효과로 1~5단계. 한국시리즈(4선승)를 이겨야 클리어. 전체의 1/3·2/3·전부 클리어마다 EX 조각 1개(3개 = EX 선택권)
+const DS_TIER_PT=[0,100,150,250,350,500],DS_POW={};
+function dsPow(k){if(DS_POW[k])return DS_POW[k];const t=k.startsWith('ks:')?dsKS(+k.slice(3)):dsFX(k.slice(3)),cs=[...t.lineup.map(x=>x.id),...t.bench,...t.rot,...t.pen].map(id=>byId[id]).filter(Boolean),c=teamColor(cs.filter(x=>!t.bench.includes(x.id)),undefined,t.bench.map(id=>byId[id]));
+  const p=cs.reduce((s,x)=>s+x.ovr,0)/Math.max(1,cs.length)+(c.bat+c.pit)/4,tier=p<73.5?1:p<75?2:p<77.5?3:p<80?4:5;return DS_POW[k]={p,tier}}
+const dsOppAll=()=>dsOpts().filter(x=>/^(ks|fx):/.test(x[0])).map(x=>x[0]);
+function dsClear(o,R){const k=o.b;if(!R.ser||R.w[0]<4||!/^(ks|fx):/.test(k||''))return '';const a=o.a||'';let ok=a.startsWith('m:');if(a.startsWith('d:')){const d=(S.decks||[]).find(x=>x.id===a.slice(2));ok=!!d&&deckOk(d)}
+  if(!ok)return '가상 덱으로는 클리어 보상이 없어요';S.dsClr=S.dsClr||{};if(S.dsClr[k])return '이미 클리어한 상대';S.dsClr[k]=1;const t=dsPow(k).tier,out=[give({pt:DS_TIER_PT[t]},0,false)];
+  const N=dsOppAll().length,n=Object.keys(S.dsClr).length,ms=[Math.ceil(N/3),Math.ceil(N*2/3),N];if(ms.includes(n)){S.exShard=(S.exShard|0)+1;let x=`EX 조각 +1`;if(S.exShard>=3){S.exShard-=3;S.tix=S.tix||{};S.tix.ex=(S.tix.ex|0)+1;x+=' → EX 선택권 획득!'}out.push(x)}
+  return `첫 클리어 (난이도 ${t}) · `+out.filter(Boolean).join(' · ')}
 function dsTeam(k,color){let t,name;if(!k)return null;
+  // 2026-11-30 SJ: 연습 상대는 넣을 수 있는 팀컬러를 최대한 채우고, 작전 카드는 경기마다 무작위
+  if(k.startsWith('ks:')){const y=+k.slice(3);return {...dsKS(y),name:`${y} ${CHAMPS[y]}`,color,rotIdx:0,tsel:pick(TCARDS)[0]}}
+  if(k.startsWith('fx:')){const fk=k.slice(3),tg=FX_T_BY[fk];if(!tg)return null;return {...dsFX(fk),name:tg.n,color,rotIdx:0,tsel:pick(TCARDS)[0]}}
   if(k.startsWith('m:')){const m=k.slice(2);t=modeTeam(m);name=MODEN[m]}else{const d=(S.decks||[]).find(x=>x.id===k.slice(2));if(!d)return null;t=d.t;name=d.name||'덱'}
   t=JSON.parse(JSON.stringify(t||{}));if(!t.lineup||t.lineup.filter(x=>x&&x.id&&byId[x.id]).length<9||!(t.rot||[]).filter(Boolean).length||!(t.pen||[]).filter(Boolean).length)return {err:`${name}: 타순 9명·선발·불펜이 모두 필요`};
   return {...clean(t),name,color,blocks:S.blocks,abSt:S.abSt||{},eq:eqMap(),rotIdx:0}}
-function dsRun(){const o=S.ds||{},A=dsTeam(o.a,'#e07a45'),B=dsTeam(o.b,'#4a8fe0'),n=+o.n||10;
+function dsRun(){const o=S.ds||{},A=dsTeam(o.a,'#e07a45'),B=dsTeam(o.b,'#4a8fe0'),n=dsN(o),ser=o.n==='s7';
   if(!A||!B){S.dsRes={err:'양쪽 덱 선택'};return}if(A.err||B.err){S.dsRes={err:A.err||B.err};return}
   if(o.a===o.b)B.name+=' (복제)';
   const R={n,w:[0,0],t:0,rs:[0,0],bat:[{},{}],pit:[{},{}],names:[A.name,B.name],last:null},T=[A,B],G=[];
@@ -529,10 +558,10 @@ function dsRun(){const o=S.ds||{},A=dsTeam(o.a,'#e07a45'),B=dsTeam(o.b,'#4a8fe0'
       for(const b of Object.values(g.bx[s])){const x=R.bat[d][b.c.id]=R.bat[d][b.c.id]||{c:b.c,g:0,ab:0,h:0,hr:0,rbi:0,bb:0};x.g++;x.ab+=b.ab;x.h+=b.h;x.hr+=b.hr;x.rbi+=b.rbi;x.bb+=b.bb}
       for(const p of g.px[s]){const x=R.pit[d][p.c.id]=R.pit[d][p.c.id]||{c:p.c,g:0,outs:0,r:0,k:0,bb:0,h:0};x.g++;x.outs+=p.outs;x.r+=p.r;x.k+=p.k;x.bb+=p.bb;x.h+=p.h}}
     if(g.res<0)R.t++;else R.w[side[g.res]]++;G.push(dsRec(g,away));
-    if(i===n-1)R.last={away,sc:g.sc,log:hlOf(g,[away,home]).log}}
+    const end=i===n-1||ser&&Math.max(...R.w)>=4;if(end&&ser)R.ser=1;if(end)R.last={away,sc:g.sc,log:hlOf(g,[away,home]).log};if(ser&&end){R.n=i+1;R.ser=1;break}}
   const P=S.dsPred;if(P&&P.key===dsKey()&&P.pick!=null&&dsDay().tr<DS_TRY_DAY){S.dsIt.tr++;const x=P.opts[P.pick],hit=dsTest(x,dsStat(G));let msg=hit?'예측 적중':'예측 실패';
     if(hit){const t=dsGive(x);if(t)msg+=' · '+t}R.pred={label:x.label,hit,msg}}
-  S.dsPred=null;S.dsRes=R;save()}
+  if(R.ser){const m=dsClear(o,R);if(m)R.clr=m}S.dsPred=null;S.dsRes=R;save()}
 // 덱 대결 예측(SJ 2026-11-26): 매번 무작위 3개(종류·기준값 랜덤). 보상은 적중 확률에 반비례(미리 30경기 몰래 돌려 부트스트랩으로 확률 추정) → 뻔한 예측은 적게, 어려운 예측은 많이. 연도 리그 예측과 같은 하루 상한
 const dsKey=()=>{const o=S.ds||{};return `${o.a}|${o.b}|${o.n}`};
 function dsRec(g,away){const me=away===0?0:1,bx=Object.values(g.bx[me]);return {w:g.res<0?0:g.res===me?1:-1,r:g.sc[me],ra:g.sc[1-me],hr:bx.reduce((s,b)=>s+b.hr,0),k:g.px[me].reduce((s,p)=>s+p.k,0)}}
@@ -557,7 +586,7 @@ function dsGive(x){dsDay();
     if(x.rw.k==='sup'){const c=pick(SUPS.filter(t=>!t[0].endsWith('+')));S.sq[c[0]]=(S.sq[c[0]]||0)+1;return '서포트 카드 '+c[1]}
     const c=pick(TCARDS.filter(t=>t[3]===x.rw.g));S.tq[c[0]]=(S.tq[c[0]]||0)+1;return `${x.rw.g} 작전 카드 ${c[1]}`}
   const E=EC();let rw={pt:x.pt};if(E&&E.predCapped)rw=E.predCapped(S,rw);return (rw.pt?(give(rw,0,false)||rw.pt+'P'):'')+(rw.capped?' (오늘 예측 보상 상한)':'')+(x.rw&&x.rw.k!=='pt'?' (오늘 아이템 보상은 다 받아서 포인트로)':'')}
-function dsPredGen(){const o=S.ds||{},A=dsTeam(o.a,'#e07a45'),B=dsTeam(o.b,'#4a8fe0'),n=+o.n||10;if(!A||!B||A.err||B.err)return null;
+function dsPredGen(){const o=S.ds||{},A=dsTeam(o.a,'#e07a45'),B=dsTeam(o.b,'#4a8fe0'),n=dsN(o);if(!A||!B||A.err||B.err)return null;
   const T=[A,B],G=[];for(let i=0;i<30;i++){const away=i%2;T[0].rotIdx=i;T[1].rotIdx=i;G.push(dsRec(simAll(mkGame(simTeam(T[away]),simTeam(T[1-away]))),away))}
   const boot=[];for(let j=0;j<240;j++){const X=[];for(let i=0;i<n;i++)X.push(G[Math.floor(Math.random()*G.length)]);boot.push(dsStat(X))}
   const opts=[],used=new Set();for(let tries=0;tries<60&&opts.length<3;tries++){const [ty,gen]=DS_TY[Math.floor(Math.random()*DS_TY.length)];if(used.has(ty))continue;
@@ -567,18 +596,22 @@ function dsPredGen(){const o=S.ds||{},A=dsTeam(o.a,'#e07a45'),B=dsTeam(o.b,'#4a8
 function dsPredHTML(){if(dsDay().tr>=DS_TRY_DAY)return `<p class="note" style="text-align:center">오늘 예측 ${DS_TRY_DAY}번 모두 사용. 시뮬레이션은 계속 가능.</p>`;let P=S.dsPred;if(!P||P.key!==dsKey()){P=S.dsPred=dsPredGen();if(!P)return ''}if(!P.opts.length)return '';
   return `<div class="btns pred" style="justify-content:center" aria-label="덱 대결 예측 고르기"><small>예측 (오늘 ${DS_TRY_DAY-S.dsIt.tr}번 남음)</small>${P.opts.map((x,i)=>`<button data-a="ds-pred" data-i="${i}" class="${P.pick===i?'big':'ghost'}" aria-pressed="${P.pick===i}">${esc(x.label)} · ${esc(dsRwTxt(x))}</button>`).join('')}<button class="ghost" data-a="ds-reroll" title="예측 선택지 다시 뽑기">새로 뽑기</button></div>
    <p class="note help" style="text-align:center;margin:4px 0 0">하나 골라 시뮬레이션 → 결과로 판정. 어려울수록 보상 큼. 포인트는 하루 상한, 아이템은 하루 ${DS_ITEM_DAY}개.</p>`}
+function dsChalHTML(o){const k=o.b||'',N=dsOppAll().length,n=Object.keys(S.dsClr||{}).length,ms=[Math.ceil(N/3),Math.ceil(N*2/3),N],nx=ms.find(m=>m>n);
+  const head=`<p class="mini" style="text-align:center;margin:6px 0 0">연습 상대 도전 <b>${n} / ${N}</b> 클리어${nx?` · 다음 EX 조각까지 ${nx-n}팀`:' · 모두 클리어!'} <small>(전체의 1/3·2/3·전부를 깰 때마다 EX 조각 1개, 3개면 EX 선택권)</small></p>`;
+  if(!/^(ks|fx):/.test(k))return head;const t=dsPow(k).tier,done=(S.dsClr||{})[k];
+  return head+`<p class="mini" style="text-align:center;margin:2px 0 0">이 상대 난이도 <b>${'★'.repeat(t)}${'☆'.repeat(5-t)}</b> · ${done?'클리어 완료':`한국시리즈(4선승)에서 이기면 첫 클리어 보상 <b>${DS_TIER_PT[t]}P</b>`}${o.n!=='s7'?' <small>(경기 수를 한국시리즈로 바꿔야 클리어돼요)</small>':''} · 상대 작전 카드는 경기마다 무작위</p>`}
 function vDsim(){const o=S.ds=S.ds||{a:'m:lg',b:(S.decks&&S.decks[0])?'d:'+S.decks[0].id:'m:yl',n:10},O=dsOpts(),R=S.dsRes,f3=v=>v.toFixed(3).replace(/^0/,'');
-  const sel=(k)=>`<select data-ds="${k}" aria-label="${k==='a'?'내 덱':'상대 덱'}">${O.map(([v,nm])=>`<option value="${esc(v)}"${o[k]===v?' selected':''}>${esc(nm)}</option>`).join('')}</select>`;
+  const sel=(k)=>`<select data-ds="${k}" aria-label="${k==='a'?'내 덱':'상대 덱'}">${[...new Set(O.map(x=>x[2]))].map(g=>`<optgroup label="${esc(g)}">${O.filter(x=>x[2]===g).map(([v,nm])=>`<option value="${esc(v)}"${o[k]===v?' selected':''}>${esc(nm)}</option>`).join('')}</optgroup>`).join('')}</select>`;
   const side=d=>{const B=Object.values(R.bat[d]).sort((x,y)=>(y.h+y.bb)/Math.max(1,y.ab+y.bb)-(x.h+x.bb)/Math.max(1,x.ab+x.bb)),P=Object.values(R.pit[d]).sort((x,y)=>y.outs-x.outs);
     return `<div><h3 style="margin:8px 0 4px">${esc(R.names[d])} <small>${R.w[d]}승 · 평균 ${(R.rs[d]/R.n).toFixed(1)}점</small></h3><div class="scroll"><table class="tbl"><thead><tr><th class="l">타자</th><th>경기</th><th>타율</th><th>출루율</th><th>홈런</th><th>타점</th></tr></thead><tbody>
     ${B.map(x=>`<tr><td class="l">${esc(x.c.name)} <small>${String(x.c.year).slice(2)}' ${esc(x.c.team)}</small></td><td>${x.g}</td><td>${x.ab?f3(x.h/x.ab):'-'}</td><td>${f3((x.h+x.bb)/Math.max(1,x.ab+x.bb))}</td><td>${x.hr}</td><td>${x.rbi}</td></tr>`).join('')}</tbody></table>
     <table class="tbl"><thead><tr><th class="l">투수</th><th>경기</th><th>이닝</th><th>실점/9</th><th>탈삼진</th><th>WHIP</th></tr></thead><tbody>
     ${P.map(x=>`<tr><td class="l">${esc(x.c.name)} <small>${String(x.c.year).slice(2)}' ${esc(x.c.team)}</small></td><td>${x.g}</td><td>${Math.floor(x.outs/3)}.${x.outs%3}</td><td>${x.outs?(x.r*27/x.outs).toFixed(2):'-'}</td><td>${x.k}</td><td>${x.outs?((x.h+x.bb)*3/x.outs).toFixed(2):'-'}</td></tr>`).join('')}</tbody></table></div></div>`};
-  return `<section class="hero"><h1>덱 대결</h1><p class="mini">보유 덱, 덱 짜보기로 만든 가상 덱, 리그별 라인업끼리 대결. 보상·기록·피로 없음.</p>
+  return `<section class="hero"><h1>덱 대결</h1><p class="mini">보유 덱, 가상 덱, 리그별 라인업끼리 또는 역대 한국시리즈 우승팀·팀컬러 팀과 연습 경기. 보상·기록·피로 없음.</p>
    <div class="tools" style="flex-wrap:wrap;gap:6px;justify-content:center">${sel('a')}<b style="align-self:center">VS</b>${sel('b')}
-   <select data-ds="n" aria-label="경기 수">${DS_N.map(v=>`<option value="${v}"${+o.n===v?' selected':''}>${v}경기</option>`).join('')}</select><button class="big" data-a="ds-go">시뮬레이션</button></div>${dsPredHTML()}
+   <select data-ds="n" aria-label="경기 수">${DS_N.map(v=>`<option value="${v}"${String(o.n)===String(v)?' selected':''}>${DS_NN(v)}</option>`).join('')}</select><button class="big" data-a="ds-go">시뮬레이션</button></div>${dsChalHTML(o)}${dsPredHTML()}
    <p class="note help" style="text-align:center">홈·원정 교대, 선발은 로테이션 순. 스킬·유학·장비는 양쪽 모두 현재 상태 적용.</p></section>
-   ${R?R.err?`<section class="band"><p class="note" style="color:#ff8a7a">${esc(R.err)}</p></section>`:`<section class="band"><h2>${esc(R.names[0])} ${R.w[0]} : ${R.w[1]} ${esc(R.names[1])}${R.t?` <small>(무 ${R.t})</small>`:''}</h2>
-   ${R.pred?`<p class="mini" style="color:${R.pred.hit?'#3fb950':'#ff8a7a'}">예측 「${esc(R.pred.label)}」 · ${esc(R.pred.msg)}</p>`:''}<p class="mini">${R.n}경기 · 승률 ${f3(R.w[0]/Math.max(1,R.w[0]+R.w[1]))} · 경기당 ${(R.rs[0]/R.n).toFixed(1)} : ${(R.rs[1]/R.n).toFixed(1)}</p>
+   ${R?R.err?`<section class="band"><p class="note" style="color:#ff8a7a">${esc(R.err)}</p></section>`:`<section class="band"><h2>${esc(R.names[0])} ${R.w[0]} : ${R.w[1]} ${esc(R.names[1])}${R.t?` <small>(무 ${R.t})</small>`:''}${R.ser?` <small>· 한국시리즈 ${R.w[0]>=4?'우승':'준우승'}</small>`:''}</h2>
+   ${R.clr?`<p class="mini" style="color:#e3b341"><b>${esc(R.clr)}</b></p>`:''}${R.pred?`<p class="mini" style="color:${R.pred.hit?'#3fb950':'#ff8a7a'}">예측 「${esc(R.pred.label)}」 · ${esc(R.pred.msg)}</p>`:''}<p class="mini">${R.n}경기 · 승률 ${f3(R.w[0]/Math.max(1,R.w[0]+R.w[1]))} · 경기당 ${(R.rs[0]/R.n).toFixed(1)} : ${(R.rs[1]/R.n).toFixed(1)}</p>
    ${R.last?`<details><summary>마지막 경기 하이라이트 · ${esc(R.names[R.last.away])} ${R.last.sc[0]} : ${R.last.sc[1]} ${esc(R.names[1-R.last.away])}</summary><ol class="log">${R.last.log.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}
    <div class="dsg" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px">${side(0)}${side(1)}</div></section>`:''}`}
