@@ -40,7 +40,9 @@ function dayEnd(L){fatDay(L);L.day=(L.day||0)+1;if(L.day%6===0)fatDay(L)}
 const ROT_JOIN=75;
 function rotJoin(L,T){const F=fatOf(L,0),R=(T.rot||[]).filter(Boolean);if(L.rot0)for(const id of R)if(!L.rot0.includes(id))F[id]=Math.max(F[id]||0,ROT_JOIN);L.rot0=R.slice()}
 function fatPrev(L,i,T){const F=fatOf(L,i);if(i!==0||!L.rot0)return F;const G={...F};for(const id of (T.rot||[]).filter(Boolean))if(!L.rot0.includes(id))G[id]=Math.max(G[id]||0,ROT_JOIN);return G} // 미리보기용(저장 안 함)
-function simT(L,i){if(i===0){const F0=fixT(userT(L),L===S.yl?'yl':'lg'),T=F0.T;if(F0.fixed){L.fixN=(L.fixN||0)+1;PM+=' · 규칙 위반으로 보정 라인업 출전'}rotJoin(L,T);return simTeam(T,S.cond,fatOf(L,0))}const T=L.teams[i],U=T.kb?{...T,blocks:aiBlocks(T)}:T;return simTeam(U,T.cv?condMap(T):undefined,fatOf(L,i))}
+// 2026-12-01 SJ: 연도별 리그는 그 해 실제 리그 환경(core2.js ERA_ENV)으로 경기. 팀에 envY를 달면 mkGame이 읽음
+function simT(L,i){const r=simT0(L,i);if(L&&S.yl&&L===S.yl&&L.year)r.envY=L.year;return r}
+function simT0(L,i){if(i===0){const F0=fixT(userT(L),L===S.yl?'yl':'lg'),T=F0.T;if(F0.fixed){L.fixN=(L.fixN||0)+1;PM+=' · 규칙 위반으로 보정 라인업 출전'}rotJoin(L,T);return simTeam(T,S.cond,fatOf(L,0))}const T=L.teams[i],U=T.kb?{...T,blocks:aiBlocks(T)}:T;return simTeam(U,T.cv?condMap(T):undefined,fatOf(L,i))}
 const sched3=n=>{const base=rr(n%2?n+1:n);return [...base,...base.map(r=>r.map(p=>[p[1],p[0]])),...base]};
 const newSt=n=>Array.from({length:n},()=>({w:0,l:0,d:0,rs:0,ra:0}));
 function curPair(L){

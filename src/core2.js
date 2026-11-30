@@ -255,7 +255,7 @@ function teamColor(cards,sel,bench){
   const tname=k=>{const [yr,l]=k.split(' '),m={};for(const c of cards)if(c.line===l&&yearKey(c).startsWith(yr+' '))m[c.team]=(m[c.team]||0)+1;
     return yr+' '+(Object.entries(m).sort((a,b)=>b[1]-a[1])[0]||[l])[0]};
   const lname=l=>{const m={};for(const c of cards)if(c.line===l)m[c.team]=(m[c.team]||0)+1;return (Object.entries(m).sort((a,b)=>b[1]-a[1])[0]||[l])[0]};
-  const mk=(fam,g,name,d,b,p)=>({fam,g,name,d,b,p,key:name+'|'+d,n:`${name} ${g} (${d})`});
+  const mk=(fam,g,name,d,b,p)=>(b=Math.round(b/2),p=Math.round(p/2),{fam,g,name,d,b,p, /* 2026-12-01 SJ: 덱 효과 절반(반올림). 덱 구성보다 카드 힘이 더 중요하게, 모드 사이 난이도 절벽 완화 */key:name+'|'+d,n:`${name} ${g} (${d})`});
   // 2026-11-25(SJ): 덱 효과는 1군 주전 20명(타순 9·선발 5·불펜 6) 기준. 계열 구분 없이 달성한 효과(all) 중 등급(S·A·B)별로 하나씩, 최대 3개(sel=고른 key, 없으면 그 등급 최고 자동)
   const byLine={};for(const [k,n] of yk){const l=k.split(' ')[1];(byLine[l]=byLine[l]||[]).push([k,n])}
   const [l1,m1]=ln[0]||[],lc=Object.fromEntries(ln);
@@ -496,13 +496,16 @@ function simTeam(T,cond,fat){
 function newPit(g,s,c,starter){if(starter&&g.ta[s].has('p1'))c={...c,r:{...c.r,sta:c.r.sta+10,stu:c.r.stu+3,kv:c.r.kv+3,hv:c.r.hv+3}};const T=g.t[s],tac=T.tac||TAC_DEF,fx=T.fx||{},cat=(T.lu.find(x=>x.pos==='C')||{}).c,bt=battery(c,cat);
   const L=starter?(16+c.r.sta*.16)*ERA_SP(c.year)*[1.2,1.1,1,.92,.85][tac.hook]*(fx.shook||1):(3+c.r.sta/20)*[1.2,1.1,1,.95,.9][tac.relief];
   const ld=leadOf(cat),p={c,starter,ent:g.sc[s]-g.sc[1-s],bf:0,outs:0,h:0,r:0,bb:0,k:0,hr:0,L,bat:bt.v,lead:ld,badj:batAdj(bt.v)};g.px[s].push(p);g.used[s].add(c.id);return p}
+// 2026-12-01 SJ: 연도별 리그 시대 환경. 그 해 실제 리그 평균을 1983~2025 평균 대비 배수로(data/kbo_raw 기준). [삼진, 볼넷, 홈런, BABIP 차이, 도루 시도, 실책]
+// 연도별 리그만 팀에 envY를 달아(modes.js simT) 적용. 다른 모드는 시대 평균(ENV0)
+const ERA_ENV={"1982":[0.657,0.968,0.924,-0.023,1.695,1.697],"1983":[0.657,0.856,0.83,-0.032,1.153,1.438],"1984":[0.744,0.95,0.795,-0.028,1.168,1.116],"1985":[0.664,0.949,0.837,-0.026,1.284,1.128],"1986":[0.679,0.936,0.65,-0.033,1.21,1.222],"1987":[0.617,0.95,0.625,-0.019,1.176,1.116],"1988":[0.622,0.915,0.782,-0.019,1.24,1.113],"1989":[0.744,1.085,0.667,-0.021,1.485,1.231],"1990":[0.74,1.099,0.786,-0.024,1.308,1.165],"1991":[0.787,1.057,0.863,-0.024,1.327,1.169],"1992":[0.818,1.097,1.043,-0.016,1.043,1.253],"1993":[0.884,0.951,0.681,-0.026,1.2,1.087],"1994":[0.874,0.92,0.818,-0.017,1.233,1.131],"1995":[0.927,0.905,0.833,-0.021,1.205,1.094],"1996":[0.973,0.953,0.836,-0.018,1.182,1.137],"1997":[0.962,0.974,1.016,-0.014,1.218,1.028],"1998":[1.003,0.91,1.084,-0.009,0.99,1.04],"1999":[1.007,1.005,1.426,0.004,1.062,1.09],"2000":[1.044,1.037,1.264,0.001,0.854,1.043],"2001":[0.962,1.141,1.185,0.003,1,1.071],"2002":[1.114,0.908,1.278,-0.003,0.917,0.964],"2003":[0.931,0.996,1.2,-0.007,0.879,0.903],"2004":[0.993,1.032,1.085,-0.002,0.842,0.913],"2005":[1.03,0.975,1.044,-0.003,0.913,0.985],"2006":[0.972,0.95,0.805,-0.012,0.887,0.874],"2007":[0.908,1.019,0.838,-0.008,0.92,0.899],"2008":[0.93,1.011,0.769,0,1.137,0.857],"2009":[1.042,1.126,1.282,0.008,1.117,0.898],"2010":[1.062,1.069,1.106,0.007,1.215,0.886],"2011":[1.072,1.053,0.871,0.006,1.06,0.866],"2012":[1.035,1.003,0.705,-0.002,1.149,0.761],"2013":[1.09,1.065,0.826,0.013,1.184,0.844],"2014":[1.05,1.043,1.177,0.029,1.028,0.912],"2015":[1.169,1.018,1.237,0.025,0.969,0.905],"2016":[1.063,1.025,1.196,0.03,0.902,0.945],"2017":[1.106,0.873,1.264,0.026,0.67,0.897],"2018":[1.181,0.893,1.434,0.028,0.751,0.924],"2019":[1.084,0.938,0.847,0.009,0.796,0.895],"2020":[1.094,1.031,1.118,0.012,0.719,0.883],"2021":[1.143,1.155,0.959,0.003,0.799,1.028],"2022":[1.176,0.968,0.901,0.005,0.712,1.027],"2023":[1.114,1.005,0.763,0.009,0.813,1.027],"2024":[1.188,1.01,1.167,0.024,0.874,0.992],"2025":[1.237,1.005,0.988,0.011,0.827,0.987],"2026":[1.225,1.03,1.119,0.016,0.691,0.892]},ENV0={k:1,bb:1,hr:1,ba:0,sb:1,e:1},envOf=y=>{const v=ERA_ENV[y];return v?{k:v[0],bb:v[1],hr:v[2],ba:v[3],sb:v[4],e:v[5]}:ENV0};
 function mkGame(A,H){
   const tcx=[clash(A.tcards,H.tcards),clash(H.tcards,A.tcards)];
   const g={tcx,ta:tcx.map(l=>new Set(l.filter(x=>x[1]==='발동').map(x=>x[0]))),ctrl:null,t:[A,H],inn:1,half:0,outs:0,bases:[null,null,null],sc:[0,0],line:[[],[]],hits:[0,0],idx:[0,0],hr:0,done:false,log:[],px:[[],[]],used:[new Set(),new Set()],bx:[{},{}],pit:[]};
   for(const s of [0,1]){for(const id of (g.t[s].tired||[]))g.used[s].add(id);g.pit[s]=newPit(g,s,g.t[s].sp,true);for(const x of g.t[s].lu)g.bx[s][x.c.id]={c:x.c,pos:x.pos,ab:0,h:0,hr:0,rbi:0,bb:0,k:0,sb:0,r:0,e:0,a:0}}
   say(g,`${g.t[0].name}(원정) 선발 ${A.sp.name}, ${g.t[1].name}(홈) 선발 ${H.sp.name}`,'h');
   for(const s of [0,1])if(tcx[s].length)say(g,`${g.t[s].name} 작전 카드: ${tcx[s].map(([id,st])=>TC_BY[id][1]+(st==='발동'?'':` (${st})`)).join(', ')}`,'h');
-  say(g,'1회초','i');return g}
+  g.env=A.envY||H.envY?envOf(A.envY||H.envY):ENV0;say(g,'1회초','i');return g}
 function say(g,txt,k){g.log.push({inn:g.inn,half:g.half,txt,k:k||''})}
 const ERA_SP=y=>{y=+y||2026;const k=[[1985,1.25],[1995,1.11],[2005,0.76]];if(y<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(y<=k[i][0]){const [a,u]=k[i-1],[b,v]=k[i];return u+(v-u)*(y-a)/(b-a)}return k[k.length-1][1]}; // 2026-11-28 SJ: 시대별 선발 운용(실제 KBO 완투율·선발승 비율로 보정)
 const lim=p=>p.L;
@@ -529,9 +532,15 @@ function score(g,r){g.sc[g.half]++;if(g.sc[g.half]===g.sc[1-g.half]+1){g.wrec=g.
 function tCost(g,s){g.tc=g.tc||[];if(g.tc[s]==null){const T=g.t[s];g.tc[s]=[...T.lu.map(x=>x.c),...(T.bench||[]),T.sp,...(T.pen||[])].filter(Boolean).reduce((a,c)=>a+(c.cost||0),0)}return g.tc[s]}
 function out(g,n){g.outs+=n;g.pit[1-g.half].outs+=n}
 const DIR=['좌','중','우'];
+// ===== 2026-12-01 SJ 전체 밸런스 패치: 결과 보정 상수 =====
+// 실제 KBO 1983~2025 리그 합계(data/kbo_raw)에 맞춤. 시뮬은 능력치 70 = 그 시즌 리그 평균이라 시대 평균에 맞춤
+//  hr: 홈런 확률 배수(2.7%→2.1%) · ba: 인플레이 타구 안타 확률 가산(BABIP .276→.305) · x2/x3: 안타 중 2·3루타 비율 배수(.23→.17, .024→.019)
+//  dp: 병살 기본 확률(병살 경기당 .37→.78) · e: 실책 기본 확률(경기당 .45→.67) · hbp: 몸에 맞는 공(0.7%→1.3%) · st/st3: AI 도루 시도(경기당 .23→.85, 성공률 68%)
+const KCAL={hr:0.78,ba:0.028,x2:0.82,x3:0.9,dp:0.46,e:0.031,hbp:0.013,st:0.043,st3:0.15};
 function aiOff(g,bat){const T=g.t[bat],tac=T.tac||TAC_DEF,B=g.bases,b=T.lu[g.idx[bat]].c,d=g.sc[bat]-g.sc[1-bat],late=g.inn>=7;
   if(late&&Math.abs(d)<=2&&(B[1]||B[2])&&T.bench.length&&!(g.ta[1-bat].has('p6')&&g.inn>=9)){const best=T.bench.reduce((a,c)=>batVal(c)>batVal(a)?c:a);if(batVal(best)-batVal(b)>[999,12,5,1,-3][tac.ph])return {kind:'ph',arg:best.id}}
   if((B[0]||B[1])&&!B[2]&&g.outs<2&&d>=-2&&d<=1&&((b.r.bun||50)>=b.r.pow-5||b.r.pow<65)&&!(g.idx[bat]>=2&&g.idx[bat]<=4)&&rnd()<[0,.04,.1,.2,.35][tac.bunt]*(b.r.pow<65?1.5:1)*(late?1.5:1))return {kind:'bunt'};
+  {const fr=B[0]&&!B[1]?0:B[1]&&!B[2]&&g.outs<2?1:-1;if(fr>=0&&Math.abs(d)<=4){const sp=B[fr].c.r.spd,ps=fr?KCAL.st3:1;if(rnd()<(g.env||ENV0).sb*KCAL.st*ps*[0,.5,1,1.5,2.2][tac.steal]*cl(Math.exp((sp-70)/8),.08,6))return {kind:'steal'}}} // 2026-12-01: AI 도루 시도(빠를수록·감독 도루 성향이 높을수록 자주)
   if(B[0]&&!B[1]&&g.outs<2&&rnd()<[0,.03,.07,.12,.2][tac.steal]*(tac.power>=3?.6:1))g.hnr=true;return null}
 function aiDef(g,f){const T=g.t[f],tac=T.tac||TAC_DEF,B=g.bases,b=g.t[1-f].lu[g.idx[1-f]].c,close=Math.abs(g.sc[0]-g.sc[1])<=2;
   if(B[2]&&g.outs<2&&close&&g.inn>=[99,9,7,5,1][tac.shift])g.inf=true;
@@ -559,7 +568,7 @@ function aiDefSub(g,f){const T=g.t[f],tac=T.tac||TAC_DEF,key=g.inn*2+g.half;if(g
 let PW_CH=.0003,PW_HB=.001,PW_BB=.0005,PW_CB=.0004,PW_C=84;const setPW=o=>{if(o.c!=null)PW_C=o.c;if(o.ch!=null)PW_CH=o.ch;if(o.hb!=null)PW_HB=o.hb;if(o.bb!=null)PW_BB=o.bb;if(o.cb!=null)PW_CB=o.cb};
 function pa(g,manual){
   if(g.done)return;
-  const bat=g.half,f=1-bat;manage(g,f);g.hnr=false;g.inf=false;
+  const bat=g.half,f=1-bat,EV=g.env||ENV0;manage(g,f);g.hnr=false;g.inf=false;
   let tk=g.pending;g.pending=null;const mine=s=>manual&&g.ctrl===s;
   if(!mine(f)&&g.outs===0&&!g.bases.some(Boolean))aiDefSub(g,f);if(!mine(bat))aiPR(g,bat);
   if(!tk&&!mine(bat))tk=aiOff(g,bat);if(!tk&&!mine(f))tk=aiDef(g,f);
@@ -613,18 +622,18 @@ function pa(g,manual){
   const bBB=cl(LG.bb+(br.eye-70)*.0032+.004*tE,.02,.22),bK=cl(LG.k-(br.con-70)*.0042-(br.eye-70)*.0015+(br.pow-70)*.0018-.003*tC,.04,.4),bHR=cl(LG.hr+(br.pow-70)*.0016+.002*tP,.002,.1),
     bBA=cl(LG.babip+(br.con-70)*.0028+.004*tC,.2,.42),bGB0=cl(LG.gb-(br.pow-70)*.004+(br.spd-70)*.001,.28,.62),bGB=b.gm?cl(odd(LG.gb,b.gm),.25,.7):bGB0; // 2026-11-28(SJ): 실제 땅볼/뜬공(GO/AO) 비율. 타율·홈런 기대치는 기존 식(bGB0) 기준으로 유지하고 타구 구성만 바뀜
   const qBB=cl(LG.bb-(ctl-70)*.0045-.004*tCT,.015,.22),qK=cl(LG.k+(kv-70)*.011+.01*tKV+AR.k,.04,.45),qHR=cl(LG.hr-(hv-70)*.0005-(ctl-PW_C)*PW_CH-.0015*tHV,.008,.05)*AR.hr,PM=PQM(pc),BQ=BQM(b),qBA=cl(LG.babip-(hv-70)*PW_HB-(bk-PW_C)*PW_BB-(ctl-PW_C)*PW_CB-.0025*tHV,.24,.36)*AR.ba; // 2026-11-26(SJ): 제구는 실투(피홈런·피안타), 변화구는 약한 타구에도
-  const pBB=cl(log5(cl(bBB+BQ[1],.01,.3),cl(SAB(qBB,1)+PM[1],.012,.25),LG.bb)-.003*sw+.002*po,.015,.25),pK=cl(log5(cl(bK+BQ[0],.02,.5),cl(SAB(qK,0)+PM[0],.03,.5),LG.k)*(1-.05*plat)+.006*sw+(g.hnr?.015:0)+(ofx.kp||0),.03,.45),
-    pG=log5(bGB,pgb,LG.gb),pG0=log5(bGB0,pgb,LG.gb),pHR=cl(log5(cl(bHR+BQ[2],.001,.12),cl(SAB(qHR,2)+PM[2],.004,.07),LG.hr)*(1-pG0)/(1-LG.gb)*(1+.07*plat)*(1+.12*sw)+(ofx.hrp||0),.001,.11),
+  const pBB=EV.bb*cl(log5(cl(bBB+BQ[1],.01,.3),cl(SAB(qBB,1)+PM[1],.012,.25),LG.bb)-.003*sw+.002*po,.015,.25),pK=EV.k*cl(log5(cl(bK+BQ[0],.02,.5),cl(SAB(qK,0)+PM[0],.03,.5),LG.k)*(1-.05*plat)+.006*sw+(g.hnr?.015:0)+(ofx.kp||0),.03,.45),
+    pG=log5(bGB,pgb,LG.gb),pG0=log5(bGB0,pgb,LG.gb),pHR=EV.hr*KCAL.hr*cl(log5(cl(bHR+BQ[2],.001,.12),cl(SAB(qHR,2)+PM[2],.004,.07),LG.hr)*(1-pG0)/(1-LG.gb)*(1+.07*plat)*(1+.12*sw)+(ofx.hrp||0),.001,.11),
     pBA=log5(cl(bBA+BQ[3],.18,.45),cl(SAB(qBA,3)+PM[3],.22,.38),LG.babip)+.01*plat-.04*X(def)-.0008*defT+(g.inf?.03:0)-.003*sw-.004*sh-(risp?(dfx.risp||0):0);
   P.bf++;let u=rnd(),txt='',n=0,big='';const sb=g.sc[bat];
-  if(u<pBB+.007){const hbp=u>=pBB;n=force(g,run);bs.bb++;P.bb++;txt=hbp?'몸에 맞는 공':'볼넷'}
-  else if((u-=pBB+.007)<pK){bs.ab++;bs.k++;P.k++;out(g,1);txt=rnd()<.7?'헛스윙 삼진':'루킹 삼진';
+  if(u<pBB+KCAL.hbp){const hbp=u>=pBB;n=force(g,run);bs.bb++;P.bb++;txt=hbp?'몸에 맞는 공':'볼넷'}
+  else if((u-=pBB+KCAL.hbp)<pK){bs.ab++;bs.k++;P.k++;out(g,1);txt=rnd()<.7?'헛스윙 삼진':'루킹 삼진';
     if(g.hnr&&B[0]&&g.outs<3){const s=B[0];if(rnd()<.55+.25*X(s.c.r.spd)-.04*po+(ofx.hnr||0)){B[1]=s;B[0]=null;g.bx[bat][s.c.id].sb++;txt+=` (히트앤런, ${s.c.name} 2루 안착)`}else{B[0]=null;out(g,1);txt+=` (히트앤런 실패, ${s.c.name} 아웃)`}}}
   else if((u-=pK)<pHR){bs.ab++;bs.h++;bs.hr++;P.h++;P.hr++;g.hits[bat]++;const on=B.filter(Boolean).length;
     for(const r of B)if(r)score(g,r);score(g,run);g.bases=[null,null,null];n=on+1;txt=`${pick(DIR)}월 ${['솔로','투런','스리런','만루'][on]} 홈런!`;big='hr'}
   else{bs.ab++;const gb=rnd()<pG; // 땅볼 타구는 안타가 덜 되고(주력이 빠르면 내야안타) 장타가 거의 없음. 뜬공·라인드라이브는 장타
-    const pHit=cl(pBA+.065*(pG-pG0)+(gb?-.035+(br.spd-70)*.0015:.03),.15,.5);
-    if(rnd()<pHit){bs.h++;P.h++;g.hits[bat]++;const t=rnd(),xb=b.xb||[1,1],p3=gb?.004*xb[1]:cl((.025+(br.spd-70)*.0012)*xb[1],.003,.1),p2=gb?cl((.06+(br.pow-70)*.002+(br.spd-70)*.001)*xb[0],.02,.15):cl((.262+(br.pow-70)*.006-(hv-70)*.002+(br.spd-70)*.002)*(.5+.5*xb[0]),.12,.55); // XBH: 순장타(파워)·주력 + 실제 2·3루타 비율
+    const pHit=cl(EV.ba+KCAL.ba+pBA+.065*(pG-pG0)+(gb?-.035+(br.spd-70)*.0015:.03),.15,.5);
+    if(rnd()<pHit){bs.h++;P.h++;g.hits[bat]++;const t=rnd(),xb=b.xb||[1,1],p3=KCAL.x3*(gb?.004*xb[1]:cl((.025+(br.spd-70)*.0012)*xb[1],.003,.1)),p2=KCAL.x2*(gb?cl((.06+(br.pow-70)*.002+(br.spd-70)*.001)*xb[0],.02,.15):cl((.262+(br.pow-70)*.006-(hv-70)*.002+(br.spd-70)*.002)*(.5+.5*xb[0]),.12,.55)); // XBH: 순장타(파워)·주력 + 실제 2·3루타 비율
       if(t<p3){for(const r of B)if(r)score(g,r);n=B.filter(Boolean).length;g.bases=[null,null,run];txt=`${pick(DIR)}중간 3루타`}
       else if(t<p3+p2){const nb=[null,run,null],dd=pick(['좌익선상','좌중간','우중간','우익선상']),F=fld(dd[0]==='좌'?'LF':dd==='우익선상'?'RF':'CF');let ex='';if(B[2]){score(g,B[2]);n++}if(B[1]){score(g,B[1]);n++}
         if(B[0]){if(rnd()<.45+.2*X(B[0].c.r.spd)){if(armOut(F,B[0],.03)){out(g,1);cr(F);ex=` (${F.c.name} 홈 보살, ${B[0].c.name} 아웃)`}else{score(g,B[0]);n++}}else nb[2]=B[0]}g.bases=nb;txt=`${dd} 2루타${ex}`}
@@ -633,9 +642,9 @@ function pa(g,manual){
         if(B[0]&&g.outs<3){if(!nb[2]&&rnd()<.27+.15*X(B[0].c.r.spd)+(g.hnr?.35+(ofx.hnr||0):0)+(ofx.xb||0)){if(armOut(F,B[0],.02)){out(g,1);cr(F);ex+=` (${F.c.name} 3루 보살, ${B[0].c.name} 아웃)`}else nb[2]=B[0]}else nb[1]=B[0]}g.bases=g.outs<3?nb:[null,null,null];txt=`${dr}전 안타${ex}`}}
     else{const o0=g.outs,fp=gb?pick(['P','1B','2B','SS','3B','SS','2B']):pick(['LF','CF','RF','LF','CF','RF','2B','SS']),FD=fld(fp);
       // 실책: 그 타구를 처리한 야수의 수비가 낮을수록 잦음(수비 90 기준 2.5%)
-      if(FD&&rnd()<cl(.025-.012*DX(FD.d),.006,.07)){ce(FD);if(B[2]&&B[1]&&B[0]){n=force(g,run)}else{if(B[2]){score(g,B[2]);n++}const nb=[run,B[0]||null,B[1]||null];g.bases=nb}txt=`${PK[fp]} 실책으로 출루`}
+      if(FD&&rnd()<cl(KCAL.e*EV.e-.012*DX(FD.d),.006,.12)){ce(FD);if(B[2]&&B[1]&&B[0]){n=force(g,run)}else{if(B[2]){score(g,B[2]);n++}const nb=[run,B[0]||null,B[1]||null];g.bases=nb}txt=`${PK[fp]} 실책으로 출루`}
       else if(gb){
-        if(B[0]&&o0<2&&rnd()<(.28-.1*X(br.spd))*(g.hnr?.25:1)){out(g,2);B[0]=null;txt='병살타';if(g.outs<3){if(B[2]){score(g,B[2])}B[2]=B[1];B[1]=null}}
+        if(B[0]&&o0<2&&rnd()<(KCAL.dp-.1*X(br.spd))*(g.hnr?.25:1)){out(g,2);B[0]=null;txt='병살타';if(g.outs<3){if(B[2]){score(g,B[2])}B[2]=B[1];B[1]=null}}
         else{out(g,1);txt=`${fp==='P'?'투수':PK[fp]} 땅볼`;
           const adv=ofx.adv||0;if(g.outs<3){if(B[2]&&rnd()<(g.inf?.12:.45)+(ofx.sf||0)+adv+SMX(b)){score(g,B[2]);n++;B[2]=null}if(B[1]&&!B[2]&&rnd()<.5+adv+SMX(b)){B[2]=B[1];B[1]=null}if(B[0]&&!B[1]&&rnd()<.5+adv+SMX(b)){B[1]=B[0];B[0]=null}}}}
       else{out(g,1);txt=`${PK[fp]} ${rnd()<.2?'파울 ':''}플라이 아웃`;
@@ -668,8 +677,12 @@ function bestLineup(ids){
   const restB=bats.filter(c=>!used.has(pkt(c))).sort((a,b)=>b.ovr-a.ovr),bc=restB.find(c=>canPlay(c,'C'));
   const bench=[...(bc?[bc]:[]),...restB.filter(c=>c!==bc)].slice(0,ROSTER.bench).map(c=>{used.add(pkt(c));return c.id});
   return {lineup:order(slots).map(x=>({id:x.c.id,pos:x.pos})),bench,rot,pen}}
+// 2026-12-01 SJ: 1982~87 팀은 그해 카드만으로 1군 25명이 안 차서(투수 부족) 덱 효과 S를 못 받던 문제. 사용자처럼 같은 계보 1982~87 카드로 빈 자리만 채움(기존 선수는 그대로)
+const TY_FILL={};function tyFill(key,B){const [y,t]=key.split(' ');if(+y>1987)return B;const c0=byId[TEAMYEARS[key][0]],used=new Set([...B.lineup.map(x=>x.id),...B.bench,...B.rot,...B.pen].map(id=>pkt(byId[id])));
+  const pool=TY_FILL[c0.line]||(TY_FILL[c0.line]=CARDS.filter(c=>!c.v&&c.year<=1987&&c.line===c0.line).sort((a,b)=>b.ovr-a.ovr));const B2={...B,bench:[...B.bench],pen:[...B.pen]};
+  for(const c of pool){if(used.has(pkt(c)))continue;if(c.type==='P'&&B2.pen.length<ROSTER.rp){B2.pen.push(c.id);used.add(pkt(c))}else if(c.type==='B'&&B2.bench.length<ROSTER.bench){B2.bench.push(c.id);used.add(pkt(c))}}return B2}
 function teamYear(key){const [y,t]=key.split(' '),ids=TEAMYEARS[key],c=byId[ids[0]];
-  return {name:`${y} ${t}`,full:`${y} ${t}`,key,color:LINE_COLOR[c.line]||'#555',...bestLineup(ids),rotIdx:0}}
+  return {name:`${y} ${t}`,full:`${y} ${t}`,key,color:LINE_COLOR[c.line]||'#555',...tyFill(key,bestLineup(ids)),rotIdx:0}}
 function teamOvr(T){const cs=[...T.lineup.map(x=>x.id),...(T.bench||[]),...T.rot,...T.pen].map(id=>byId[id]).filter(Boolean);return Math.round(cs.reduce((s,c)=>s+c.ovr,0)/Math.max(1,cs.length))}
 function rr(n){const t=[...Array(n).keys()],R=[];for(let r=0;r<n-1;r++){const pr=[];for(let i=0;i<n/2;i++){const a=t[i],b=t[n-1-i];pr.push(r%2?[a,b]:[b,a])}R.push(pr);t.splice(1,0,t.pop())}return R}
-if(typeof module!=='undefined'&&typeof window==='undefined')module.exports={setMEN:v=>{MEN_K=v},PEN_RL,setPW,AGAIN_SETS,againCount,againName,CHAMPS,isChamp,RTIER,DTIER,TIER_FX,ptTier,potMul,abCapC,NAT_SETS,natHit,ARM_N,armOf,ptGrades,ptLetter,FAT,fatAdd,fatRest,fatSP,FX_TARGETS,FX_T_BY,FA_LINKS,ERA_SETS,LINE_UNIONS,RIVALS,CH_WILD,AB_MUL,abMul,abGain,abCap,EX_MAX,exCount,exErr,exTrim,SYN_EX_MAX,baseId,condMin,sameTY,FX_FAM,pkt,ADJ,ADJ_PCT,adjPair,adjBonus,ABD,AB_BY,AB_CAP,ABG,ageOf,abAge,abRoll,SK_MUL,BO_PEN,BO_TH,BO_PA,BO_OBP,BO_OPS,rates,boKey,boScore,boOf,slotBo,boOk,PAT,patOf,openCount,isOpen,TCARDS,TC_BY,SUPS,SUP_BY,synth,clash,battery,TAC_DEF,MANAGERS,tactic,loadCards,get CARDS(){return CARDS},get byId(){return byId},get TEAMYEARS(){return TEAMYEARS},simTeam,mkGame,pa,simAll,teamYear,bestLineup,teamOvr,rr,teamColor,mkBlock,cellsOf,canPlace,skillOf,setRnd:f=>{rnd=f}};
+if(typeof module!=='undefined'&&typeof window==='undefined')module.exports={envOf,KCAL,setMEN:v=>{MEN_K=v},PEN_RL,setPW,AGAIN_SETS,againCount,againName,CHAMPS,isChamp,RTIER,DTIER,TIER_FX,ptTier,potMul,abCapC,NAT_SETS,natHit,ARM_N,armOf,ptGrades,ptLetter,FAT,fatAdd,fatRest,fatSP,FX_TARGETS,FX_T_BY,FA_LINKS,ERA_SETS,LINE_UNIONS,RIVALS,CH_WILD,AB_MUL,abMul,abGain,abCap,EX_MAX,exCount,exErr,exTrim,SYN_EX_MAX,baseId,condMin,sameTY,FX_FAM,pkt,ADJ,ADJ_PCT,adjPair,adjBonus,ABD,AB_BY,AB_CAP,ABG,ageOf,abAge,abRoll,SK_MUL,BO_PEN,BO_TH,BO_PA,BO_OBP,BO_OPS,rates,boKey,boScore,boOf,slotBo,boOk,PAT,patOf,openCount,isOpen,TCARDS,TC_BY,SUPS,SUP_BY,synth,clash,battery,TAC_DEF,MANAGERS,tactic,loadCards,get CARDS(){return CARDS},get byId(){return byId},get TEAMYEARS(){return TEAMYEARS},simTeam,mkGame,pa,simAll,teamYear,bestLineup,teamOvr,rr,teamColor,mkBlock,cellsOf,canPlace,skillOf,setRnd:f=>{rnd=f}};
