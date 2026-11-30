@@ -45,6 +45,7 @@ function mtTabs(){const k=S.teamK||'lg';return `<div class="tools mttabs" style=
 const eqMap=()=>{const o={};if(typeof ECON!=='undefined'&&ECON.cardEq)for(const it of S.eq||[])if(it.on&&!o[it.on])o[it.on]=ECON.cardEq(S,it.on,byId);return o}; // 장착 장비 보너스(카드id→{능력:+n}), 경기 능력치에 더함
 const starters=T=>{T=clean(T);return [...T.lineup.map(x=>x.id),...T.rot,...T.pen].filter(Boolean).map(id=>byId[id])};
 const regCards=T=>{T=clean(T);return [...starters(T),...T.bench.map(id=>byId[id])].filter(Boolean)};
+const FG_MAX=3,AQ_MAX=1; // 2026-11-30 SJ: 외국인 3명 + 아시아쿼터 1명
 function validate(){syncTeam();
   const T=S.team,e=[],ps=T.lineup.map(x=>x.pos);
   if(T.lineup.length!==9||T.lineup.some(x=>!x.id))e.push('타순 9자리 필요');
@@ -55,6 +56,7 @@ function validate(){syncTeam();
   const nm={};for(const c of regCards(T))nm[pkt(c)]=(nm[pkt(c)]||0)+1;for(const k in nm)if(nm[k]>1)e.push(`${k.split('|')[0]} 선수 중복 등록`);
   for(const c of regCards(T))if((S.ab||[]).some(a=>a.id===c.id&&!a.got))e.push(`${c.name}은(는) 유학 중`);
   e.push(...exErr(regCards(T).map(c=>c.id)));
+  {const fg=new Set(regCards(T).filter(c=>c.fg&&!c.aq).map(c=>c.pk)),aq=new Set(regCards(T).filter(c=>c.aq).map(c=>c.pk));if(fg.size>FG_MAX)e.push(`외국인 선수 ${fg.size}명 / 최대 ${FG_MAX}명 초과`);if(aq.size>AQ_MAX)e.push(`아시아쿼터 ${aq.size}명 / 최대 ${AQ_MAX}명 초과`)} // 2026-11-30 SJ: 1군 25명 중 외국인 최대 3명(투수·타자 합산)
   const cost=regCards(T).reduce((s,c)=>s+c.cost,0);if(cost>COST_CAP)e.push(`1군 코스트 ${cost} / 상한 ${COST_CAP} 초과`);
   {const bn=T.bench.map(id=>byId[id]).filter(Boolean);if(!bn.some(c=>c.type==='B'&&canPlay(c,'C'))){const rn=new Set(regCards(T).map(pkt)),mx=bn.length<ROSTER.bench?0:Math.max(...bn.map(c=>c.cost)),spare=OWN.some(c=>c.type==='B'&&!c.dup&&canPlay(c,'C')&&!rn.has(pkt(c))&&!abOf(c.id)&&cost-mx+c.cost<=COST_CAP);if(spare)e.push('벤치 백업 포수 1명 필요')}}
   return e}
