@@ -30,7 +30,7 @@ if os.path.exists(od+'cards.json'):
   assert s.count("fetch('cards.json')")==1
   # 버전 이름 파일(2026-11-30): 예전 서비스 워커는 cards.json 요청에 자기 버전 캐시(옛 데이터)를 돌려줘서, 새 코드가 옛 카드 목록으로 돌며 새 EX 등을 지웠음 → 해시 이름 파일을 따로 두고 그걸 받음(옛 워커가 가로채지 않음)
   import glob
-  for _f in glob.glob(od+'cards.*.json'):os.remove(_f)
+  for _f in sorted(glob.glob(od+'cards.*.json'),key=os.path.getmtime)[:-3]:os.remove(_f) # 직전 버전 몇 개는 남김: 옛 화면(캐시된 index)이 자기 버전 파일을 받을 수 있게
   shutil.copy(od+'cards.json',od+'cards.%s.json'%h)
   s=s.replace("fetch('cards.json')","fetch('cards.%s.json')"%h)
   # 카드 데이터 미리 받기: HTML·스크립트를 읽는 동안 cards.json을 동시에 받음(폰 시작 속도, 2026-11-30)

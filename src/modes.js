@@ -40,7 +40,7 @@ function dayEnd(L){fatDay(L);L.day=(L.day||0)+1;if(L.day%6===0)fatDay(L)}
 const ROT_JOIN=75;
 function rotJoin(L,T){const F=fatOf(L,0),R=(T.rot||[]).filter(Boolean);if(L.rot0)for(const id of R)if(!L.rot0.includes(id))F[id]=Math.max(F[id]||0,ROT_JOIN);L.rot0=R.slice()}
 function fatPrev(L,i,T){const F=fatOf(L,i);if(i!==0||!L.rot0)return F;const G={...F};for(const id of (T.rot||[]).filter(Boolean))if(!L.rot0.includes(id))G[id]=Math.max(G[id]||0,ROT_JOIN);return G} // 미리보기용(저장 안 함)
-function simT(L,i){if(i===0){const T=userT(L);rotJoin(L,T);return simTeam(T,S.cond,fatOf(L,0))}const T=L.teams[i],U=T.kb?{...T,blocks:aiBlocks(T)}:T;return simTeam(U,T.cv?condMap(T):undefined,fatOf(L,i))}
+function simT(L,i){if(i===0){const F0=fixT(userT(L),L===S.yl?'yl':'lg'),T=F0.T;if(F0.fixed){L.fixN=(L.fixN||0)+1;PM+=' · 규칙 위반으로 보정 라인업 출전'}rotJoin(L,T);return simTeam(T,S.cond,fatOf(L,0))}const T=L.teams[i],U=T.kb?{...T,blocks:aiBlocks(T)}:T;return simTeam(U,T.cv?condMap(T):undefined,fatOf(L,i))}
 const sched3=n=>{const base=rr(n%2?n+1:n);return [...base,...base.map(r=>r.map(p=>[p[1],p[0]])),...base]};
 const newSt=n=>Array.from({length:n},()=>({w:0,l:0,d:0,rs:0,ra:0}));
 function curPair(L){
@@ -181,7 +181,7 @@ function lgPoTick(s,all){let msg='';for(let k=0;k<4&&s.po&&!s.over;k++){
   return msg}
 // 시간이 지나면: 2일차 24시에 정규 마감(남은 경기 결과만·보상 없음), 3일차 포스트시즌 진행, 주기가 끝나면 남은 경기 결과만 처리 후 새 시즌
 function weekTick(){const s=S&&S.season;if(!s)return false;if(!s.tier){s.tier=1;s.wk=cyStart();return false}
-  let msg='';const sim=f=>{s.noPred=1;f();delete s.noPred;PM=''};
+  let msg='';const sim=f=>{s.noPred=1;const f0=s.fixN||0;f();delete s.noPred;PM='';const n=(s.fixN||0)-f0;if(n)msg+=` · 규칙 위반으로 보정 라인업 ${n}경기 출전`};
   if(!s.regDone&&Date.now()>=s.wk+2*864e5){sim(()=>{while(s.round<s.sched.length)lgPlay(s,null)});msg+=lgClose(s)}
   if(s.wk>=cyStart()){if(s.regDone&&!s.over&&poOpen(s))msg+=lgPoTick(s);if(msg){S.toast=msg.replace(/^ · /,'');save()}return false}
   if(!s.over)sim(()=>{msg+=lgPoTick(s,true)});
@@ -538,6 +538,7 @@ function dsPow(k){if(DS_POW[k])return DS_POW[k];const t=k.startsWith('ks:')?dsKS
   const p=cs.reduce((s,x)=>s+x.ovr,0)/Math.max(1,cs.length)+(c.bat+c.pit)/4,tier=p<73.5?1:p<75?2:p<77.5?3:p<80?4:5;return DS_POW[k]={p,tier}}
 const dsOppAll=()=>dsOpts().filter(x=>/^(ks|fx):/.test(x[0])).map(x=>x[0]);
 function dsClear(o,R){const k=o.b;if(!R.ser||R.w[0]<4||!/^(ks|fx):/.test(k||''))return '';const a=o.a||'';let ok=a.startsWith('m:');if(a.startsWith('d:')){const d=(S.decks||[]).find(x=>x.id===a.slice(2));ok=!!d&&deckOk(d)}
+  if(ok){const t=a.startsWith('m:')?modeTeam(a.slice(2)):((S.decks||[]).find(x=>x.id===a.slice(2))||{}).t;if(!t||validateT(t).length)return '규칙 위반 덱이라 클리어 보상이 없어요 (라인업 화면에서 고칠 점 확인)'}
   if(!ok)return '가상 덱으로는 클리어 보상이 없어요';S.dsClr=S.dsClr||{};if(S.dsClr[k])return '이미 클리어한 상대';S.dsClr[k]=1;const t=dsPow(k).tier,out=[give({pt:DS_TIER_PT[t]},0,false)];
   const N=dsOppAll().length,n=Object.keys(S.dsClr).length,ms=[Math.ceil(N/3),Math.ceil(N*2/3),N];if(ms.includes(n)){S.exShard=(S.exShard|0)+1;let x=`EX 조각 +1`;if(S.exShard>=3){S.exShard-=3;S.tix=S.tix||{};S.tix.ex=(S.tix.ex|0)+1;x+=' → EX 선택권 획득!'}out.push(x)}
   return `첫 클리어 (난이도 ${t}) · `+out.filter(Boolean).join(' · ')}

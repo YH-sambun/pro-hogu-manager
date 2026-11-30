@@ -46,8 +46,22 @@ const eqMap=()=>{const o={};if(typeof ECON!=='undefined'&&ECON.cardEq)for(const 
 const starters=T=>{T=clean(T);return [...T.lineup.map(x=>x.id),...T.rot,...T.pen].filter(Boolean).map(id=>byId[id])};
 const regCards=T=>{T=clean(T);return [...starters(T),...T.bench.map(id=>byId[id])].filter(Boolean)};
 const FG_MAX=3,AQ_MAX=1; // 2026-11-30 SJ: 외국인 3명 + 아시아쿼터 1명
-function validate(){syncTeam();
-  const T=S.team,e=[],ps=T.lineup.map(x=>x.pos);
+// 2026-11-30 SJ: 규칙을 통과한 마지막 라인업을 모드별로 기억(S.lastOk). 자동 진행·보상 판정에서 위반 라인업 대신 씀
+function validate(){syncTeam();const e=validateT(S.team);if(!e.length){S.lastOk=S.lastOk||{};const T=S.team;S.lastOk[S.teamK||'lg']=JSON.parse(JSON.stringify({lineup:T.lineup,bench:T.bench,rot:T.rot,pen:T.pen}))}return e}
+// 위반 라인업 자동 보정: ① 마지막 정상 라인업(지금 규칙도 통과하면) ② 위반 선수만 같은 구단·같은 단일연도 → 같은 구단 → 아무 보유 카드 순으로 교체. {T, fixed:true|false}
+function fixT(T,k){if(!validateT(T).length)return {T,fixed:false};const L=(S.lastOk||{})[k];if(L){const U={...T,...JSON.parse(JSON.stringify(L))};if(!validateT(U).length)return {T:U,fixed:true}}
+  const X=JSON.parse(JSON.stringify(clean(T))),sl=[...X.lineup.map((x,i)=>['lu',i]),...X.bench.map((_,i)=>['bench',i]),...X.rot.map((_,i)=>['rot',i]),...X.pen.map((_,i)=>['pen',i])],get=([q,i])=>q==='lu'?X.lineup[i].id:X[q][i],set=([q,i],id)=>{if(q==='lu')X.lineup[i].id=id;else X[q][i]=id};
+  const cs=()=>sl.map(get).map(id=>byId[id]).filter(Boolean),bad=new Set();
+  for(const c of cs())if((S.ab||[]).some(a=>a.id===c.id&&!a.got))bad.add(c.id);
+  {const seen=new Set();for(const c of cs()){if(seen.has(pkt(c)))bad.add(c.id);seen.add(pkt(c))}}
+  const all=cs(),mainLine=(()=>{const m={};for(const c of all)m[c.line]=(m[c.line]||0)+1;return Object.entries(m).sort((a,b)=>b[1]-a[1])[0][0]})(),mainYK=(()=>{const m={};for(const c of all)m[yearKey(c)]=(m[yearKey(c)]||0)+1;return Object.entries(m).sort((a,b)=>b[1]-a[1])[0][0]})(),fit=c=>(yearKey(c)===mainYK?2:0)+(c.line===mainLine?1:0);
+  for(const [f,mx] of [[c=>c.fg&&!c.aq,FG_MAX],[c=>c.aq,AQ_MAX],[c=>c.v==='EX'&&c.type==='B',EX_MAX.B],[c=>c.v==='EX'&&c.type==='P',EX_MAX.P]]){const L2=cs().filter(c=>!bad.has(c.id)&&f(c)).sort((a,b)=>fit(b)-fit(a)||b.ovr-a.ovr);L2.slice(mx).forEach(c=>bad.add(c.id))} // 팀컬러에 맞는 선수를 먼저 남김
+  for(const s2 of sl){const o=byId[get(s2)];if(!o||!bad.has(o.id))continue;const used=new Set(cs().filter(c=>!bad.has(c.id)).map(pkt)),cur=cs().filter(c=>!bad.has(c.id)),fgN=cur.filter(c=>c.fg&&!c.aq).length,aqN=cur.filter(c=>c.aq).length,exN=t=>cur.filter(c=>c.v==='EX'&&c.type===t).length;
+   const ok=c=>!c.dup&&c.type===o.type&&!used.has(pkt(c))&&!abOf(c.id)&&!(c.fg&&!c.aq&&fgN>=FG_MAX)&&!(c.aq&&aqN>=AQ_MAX)&&!(c.v==='EX'&&exN(c.type)>=EX_MAX[c.type])&&(s2[0]==='lu'?canPlay(c,X.lineup[s2[1]].pos):s2[0]==='rot'?c.pos==='SP'||c.type==='P':true);
+   const pick2=[c=>yearKey(c)===mainYK,c=>c.line===mainLine,()=>true].map(f=>OWN.filter(c=>ok(c)&&f(c)).sort((a,b)=>b.ovr-a.ovr)[0]).find(Boolean);
+   if(pick2){set(s2,pick2.id);bad.delete(o.id)}else if(s2[0]!=='lu'){set(s2,null);bad.delete(o.id)}}
+  X.bench=X.bench.filter(Boolean);X.rot=X.rot.filter(Boolean);X.pen=X.pen.filter(Boolean);return {T:{...T,...X},fixed:true}}
+function validateT(T){T=clean(T);const e=[],ps=T.lineup.map(x=>x.pos);
   if(T.lineup.length!==9||T.lineup.some(x=>!x.id))e.push('타순 9자리 필요');
   for(const p of POS)if(!ps.includes(p))e.push(`${PFULL[p]} 없음`);
   for(const x of T.lineup){const c=byId[x.id];if(c&&!canPlay(c,x.pos))e.push(`${c.name}은(는) ${PFULL[x.pos]}을(를) 수비 불가`)}
@@ -1292,7 +1306,10 @@ function natHTML(){const N=ECON.NATS||[];if(!N.length)return '';const fin=N.filt
     <p class="note msr" style="margin:0 0 6px">멤버 전원 보유 → ${esc(rwText(n.rw))}${n.nt&&n.nt.length?` + 국가대표 카드 ${n.nt.length}장`:''}</p>
     <details class="msdt"><summary>멤버 보기</summary><div class="msrn">${n.mem.map(m=>{const own=m.ids.find(id=>(S.owned[id]|0)>0),nm=m.e.split('@')[0];return `<span class="${own?'got':''}" ${own?`data-pick="${esc(own)}"`:`data-dexv="${esc(m.ids[0])}"`} role="button" tabindex="0">${esc(nm)}</span>`}).join('')}</div></details></div>`}).join('')}</div></details>`}
 const msTabs=()=>`<div class="subnav mstabs" role="tablist">${[['ch','미션 챕터'],['set','수집 세트']].map(([k,n])=>`<button role="tab" aria-selected="${(S.msTab||'ch')===k}" class="${(S.msTab||'ch')===k?'on':''}" data-a="mstab" data-k="${k}">${n}</button>`).join('')}</div>`;
-function vMission(){if(S.msTab==='set')return msTabs()+vDex('set');return msTabs()+vMission0()}
+// 오늘의 미션(일일) 목록을 미션 화면 맨 위에(SJ 2026-11-30: 홈 '오늘의 미션' 타일을 눌러도 챕터 미션만 나와 반응 없는 것처럼 보임)
+function dailyBox(){const D=S.daily||{},L=ECON.DAILY&&ECON.DAILY.missions||[];if(!L.length)return '';const n=L.filter(([id,,need])=>((D.m||{})[id]|0)>=need).length;
+ return `<section class="band dmis"><h3 style="margin:0 0 6px">오늘의 미션 <span class="pill">${n}/${L.length} 완료</span></h3><p class="note" style="margin:0 0 6px">출석 ${D.streak||1}일 · 다 채우면 포인트 자동 지급</p><div class="miss">${L.map(([id,nm,need,pt])=>{const have=Math.min(need,(D.m||{})[id]|0),got=(D.got||{})[id];return `<div class="mis${got?' done':''}"><b>${esc(nm)}</b><span class="pill">${have}/${need}</span><small>${pt}P${got?' · 받음':''}</small></div>`}).join('')}</div></section>`}
+function vMission(){if(S.msTab==='set')return msTabs()+vDex('set');return dailyBox()+msTabs()+vMission0()}
 function vMission0(){const CH=ECON.CHAPTERS||[];if(!CH.length)return `<section class="band"><h2>미션</h2><p class="note">미션 데이터 없음</p></section>`;
   const fin=CH.filter(c=>(S.msFin||{})[c.id]).length,last=!!(S.opt&&S.opt.submitLast);
   return `<section class="band ms"><div class="mhead"><h2 style="margin:0;margin-right:auto">미션</h2><span class="pill">챕터 완료 ${fin}/${CH.length}</span><label class="chk"><input type="checkbox" data-msopt="1" ${last?'checked':''}> 제출 때 마지막 1장도 허용</label></div>
