@@ -1,3 +1,4 @@
+import shutil
 # usage: python3 -I tools/build2.py <game_dir>/  [fb]
 import sys,os
 d=sys.argv[1];fbm=len(sys.argv)>2 and sys.argv[2]=='fb'
@@ -27,9 +28,13 @@ if os.path.exists(od+'cards.json'):
     open(od+'cards.json','w',encoding='utf-8').write(json.dumps(_d,ensure_ascii=False,separators=(',',':')))
   h=hashlib.md5(open(od+'cards.json','rb').read()).hexdigest()[:10]
   assert s.count("fetch('cards.json')")==1
-  s=s.replace("fetch('cards.json')","fetch('cards.json?v=%s')"%h)
+  # 버전 이름 파일(2026-11-30): 예전 서비스 워커는 cards.json 요청에 자기 버전 캐시(옛 데이터)를 돌려줘서, 새 코드가 옛 카드 목록으로 돌며 새 EX 등을 지웠음 → 해시 이름 파일을 따로 두고 그걸 받음(옛 워커가 가로채지 않음)
+  import glob
+  for _f in glob.glob(od+'cards.*.json'):os.remove(_f)
+  shutil.copy(od+'cards.json',od+'cards.%s.json'%h)
+  s=s.replace("fetch('cards.json')","fetch('cards.%s.json')"%h)
   # 카드 데이터 미리 받기: HTML·스크립트를 읽는 동안 cards.json을 동시에 받음(폰 시작 속도, 2026-11-30)
-  s=s.replace('<head>','<head><link rel="preload" href="cards.json?v=%s" as="fetch" crossorigin="anonymous">'%h,1)
+  s=s.replace('<head>','<head><link rel="preload" href="cards.%s.json" as="fetch" crossorigin="anonymous">'%h,1)
   # 서비스 워커: fb·v2(GitHub Pages) 둘 다 (홈 화면 앱 설치에 필요)
   open(od+'sw.js','w').write(open(d+'src/sw.js').read().replace('__VER__',h))
   s=s.replace('</body>',"<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>")

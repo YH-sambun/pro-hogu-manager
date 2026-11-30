@@ -21,7 +21,9 @@ let pushT=null;ON.last=ON.last||null; // 이 기기가 마지막으로 올린 �
 // 이 기기 저장 시각이 더 늦으면 클라우드(다른 기기 진행분)를 통째로 덮어씀. → ① 클라우드를 한 번 읽어 맞추기 전에는 올리지 않음(ON.synced)
 // ② 마지막으로 맞춘 시점의 보유량(기준점, 기기별 localStorage)을 기억해 두고, 양쪽이 다 바뀌었으면 '기준점 대비 증감'을 합침(mergeSave)
 function cloudPush(now){const F=fb();if(!F||!ON.user||ON.synced!==ON.user.uid)return;clearTimeout(pushT);
-  pushT=setTimeout(async()=>{try{if(ON.synced!==ON.user.uid)return;const uid=ON.user.uid,ref=(...p)=>F.doc(F.db,'users',uid,...p);S.uid=uid;const ts=S.ts||Date.now(),snap=cbSnap(S),P=packSave(),L=ON.last||{};let n=0;
+  pushT=setTimeout(async()=>{try{if(ON.synced!==ON.user.uid)return;const uid=ON.user.uid,ref=(...p)=>F.doc(F.db,'users',uid,...p);
+    // 덮어쓰기 방지(SJ 2026-11-30: 오래 열어 둔 창이 옛 상태로 클라우드를 덮어 EX 여러 장이 사라짐): 올리기 전에 요약 문서 ts를 보고, 이 기기가 마지막으로 맞춘 뒤 다른 기기가 저장했으면 올리지 않고 먼저 받아 합침
+    {const B0=getBase(uid),top=await F.getDoc(ref());if(top.exists()&&(!B0||(top.data().ts||0)>B0.ts)){ON.synced=null;ON.sync='다른 기기 저장 확인 · 합치는 중';await cloudPull();if(S)render();return}}S.uid=uid;const ts=S.ts||Date.now(),snap=cbSnap(S),P=packSave(),L=ON.last||{};let n=0;
     if(F.writeBatch){try{const b=F.writeBatch(F.db);
       if(L.os!==P.os){b.set(ref('save','owned'),{c:P.owned});n++}
       if(L.team!==P.team){b.set(ref('save','team'),{j:P.team});n++}
@@ -47,7 +49,7 @@ async function photoPull(){const F=fb();S.photos=S.photos||{};S.photoTs=S.photoT
   for(const id in S.photos)if(!got[id]&&last&&S.photoTs[id]&&S.photoTs[id]<=last){delete S.photos[id];delete S.photoTs[id]}
   ON.ph={};for(const id in got)if(S.photos[id]===got[id].d)ON.ph[id]=got[id].d;S.phPull=Date.now()}
 function adoptCloud(o,uid){if(typeof DKH!=='undefined')DKH={};const ph=S.photos,pt=S.photoTs,pp=S.phPull;S=o;S.photos=ph;S.photoTs=pt;S.phPull=pp;S.uid=uid;
-  if(typeof migSpecial==='function')migSpecial(S);for(const id in S.owned)if(!byId[id])delete S.owned[id];
+  if(typeof migSpecial==='function')migSpecial(S);if(typeof guardOwned==='function')guardOwned(S);else for(const id in S.owned)if(!byId[id])delete S.owned[id];
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};ON.sync='클라우드 저장 불러옴';G=null;packOut=null}
 // 덱 합치기(SJ 2026-11-26: 집에서 짠 덱이 다른 컴퓨터에서 안 보임). 저장은 '더 최근 기기 전체'가 이기는 방식이라
 // 다른 기기에서 먼저 저장하면 이쪽 덱이 사라질 수 있었음 → 덱은 id 기준으로 양쪽을 합침. 지운 덱은 deckGone(id 목록)으로 되살아나지 않게
@@ -66,7 +68,7 @@ function setBase(uid,ts,snap){try{localStorage.setItem(CBK(),JSON.stringify({...
 function mergeSave(L,C,B){const lw=(L.ts||0)>(C.ts||0),N=lw?L:C,O=lw?C:L,m=JSON.parse(JSON.stringify(N));
   const d=(l,c,b)=>Math.max(0,B?c+l-b:Math.max(l,c));
   for(const k of CNTK){const l=L[k]||{},c=C[k]||{},b=B&&B[k]||{},r={};
-    for(const id of new Set([...Object.keys(l),...Object.keys(c)])){const v=d(l[id]|0,c[id]|0,b[id]|0);if(v>0)r[id]=v}m[k]=r}
+    for(const id of new Set([...Object.keys(l),...Object.keys(c)])){let v=d(l[id]|0,c[id]|0,b[id]|0);if(k==='owned'&&v<=0&&((l[id]|0)>0||(c[id]|0)>0)){if(typeof regIdsOf==='function'&&(regIdsOf(L).has(id)||regIdsOf(C).has(id)))v=1;else (m.olog=m.olog||[]).push({t:Date.now(),l:['merge0:'+id+' l'+(l[id]|0)+' c'+(c[id]|0)+' b'+(b[id]|0)]})}if(v>0)r[id]=v}m[k]=r} // 라인업 등록 카드는 합치다 0이 되지 않게, 0이 된 카드는 기록(SJ 2026-11-30)
   for(const k of NUMK)m[k]=d(+L[k]||0,+C[k]||0,B?+B[k]||0:0);
   for(const k of ['dex','dexDone','ntc','msFin'])if(O[k]||N[k])m[k]={...(O[k]||{}),...(N[k]||{})}; // 받은 공지 보상·끝낸 미션 챕터도 합집합(두 번 받기 방지)
   m.gp={...(O.gp||{})};for(const id in N.gp||{})m.gp[id]=Math.max(m.gp[id]|0,N.gp[id]|0);
