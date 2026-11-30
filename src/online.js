@@ -27,8 +27,8 @@ let pushT=null;ON.last=ON.last||null; // 이 기기가 마지막으로 올린 �
 // 동기화 수정(SJ 2026-11-26: PC에 있던 김광현 EX가 폰 접속 후 사라짐). 원인: 로그인 직후 클라우드를 읽기 전에 이 기기가 먼저 저장하거나(출석 보상 등),
 // 이 기기 저장 시각이 더 늦으면 클라우드(다른 기기 진행분)를 통째로 덮어씀. → ① 클라우드를 한 번 읽어 맞추기 전에는 올리지 않음(ON.synced)
 // ② 마지막으로 맞춘 시점의 보유량(기준점, 기기별 localStorage)을 기억해 두고, 양쪽이 다 바뀌었으면 '기준점 대비 증감'을 합침(mergeSave)
-function cloudPush(now){const F=fb();if(!F||!ON.user||ON.synced!==ON.user.uid)return;clearTimeout(pushT);
-  pushT=setTimeout(async()=>{try{if(ON.synced!==ON.user.uid)return;const uid=ON.user.uid,ref=(...p)=>F.doc(F.db,'users',uid,...p);
+function cloudPush(now){const F=fb();if(!F||!ON.user||ON.synced!==ON.user.uid)return;if(!now&&pushT)return;clearTimeout(pushT); // 쓰기 한도(SJ 2026-11-30 일일 한도 초과): 저장마다 2.5초 뒤 올리던 것을 30초에 한 번으로 묶고, 창을 숨길 때 바로 올림
+  pushT=setTimeout(async()=>{pushT=null;try{if(ON.synced!==ON.user.uid)return;const uid=ON.user.uid,ref=(...p)=>F.doc(F.db,'users',uid,...p);
     // 덮어쓰기 방지(SJ 2026-11-30: 오래 열어 둔 창이 옛 상태로 클라우드를 덮어 EX 여러 장이 사라짐): 올리기 전에 요약 문서 ts를 보고, 이 기기가 마지막으로 맞춘 뒤 다른 기기가 저장했으면 올리지 않고 먼저 받아 합침
     {const B0=getBase(uid),top=await F.getDoc(ref());if(top.exists()&&(!B0||(top.data().ts||0)>B0.ts)){ON.synced=null;ON.sync='다른 기기 저장 확인 · 합치는 중';await cloudPull();if(S)softRender();return}}S.uid=uid;const ts=S.ts||Date.now(),snap=cbSnap(S),P=packSave(),L=ON.last||{};let n=0;
     if(F.writeBatch){try{const b=F.writeBatch(F.db);
@@ -40,7 +40,7 @@ function cloudPush(now){const F=fb();if(!F||!ON.user||ON.synced!==ON.user.uid)re
       ON.last={os:P.os,team:P.team,rest:P.rest,blk:P.blk};S.cl=canon(P.top);setBase(uid,ts,snap);n=-1}
      catch(e){if(e.code!=='permission-denied')throw e;ON.v1=1}} // 규칙을 아직 안 바꿨으면 예전 형식으로
     if(n!==-1){await F.setDoc(ref(),{json:JSON.stringify(stripS()),ts,name:ON.user.displayName||''});setBase(uid,ts,snap)}
-    try{await photoSync()}catch(e){ON.sync='사진 연동 실패: '+e.code}ON.sync=ON.sync&&ON.sync.startsWith('사진')?ON.sync:'클라우드 저장됨 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+(ON.v1?' (예전 형식: 보안 규칙 게시 필요)':'');if(view()==='online')render()}catch(e){ON.sync='클라우드 저장 실패: '+e.code}},now?0:2500)}
+    try{await photoSync()}catch(e){ON.sync='사진 연동 실패: '+e.code}ON.sync=ON.sync&&ON.sync.startsWith('사진')?ON.sync:'클라우드 저장됨 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+(ON.v1?' (예전 형식: 보안 규칙 게시 필요)':'');if(view()==='online')render()}catch(e){ON.sync='클라우드 저장 실패: '+e.code}},now?0:30000)}
 // 직접 올린 사진(S.photos) 기기 간 연동: users/{uid}/photos/{cardId} = {d: dataURL, ts}. 본문 문서(1MB 한도)와 분리.
 // S.photoTs[id]=올린 시각, S.phPull=마지막으로 클라우드 사진을 받은 시각. ON.ph=클라우드에 있다고 아는 사진(id→dataURL)
 ON.ph=ON.ph||null;
@@ -131,7 +131,7 @@ async function loadLeague(){const F=fb(),lid=ON.cur;
   const ts=await F.getDocs(F.collection(F.db,'leagues',lid,'teams'));ON.teams={};ts.forEach(d=>{ON.teams[d.id]=d.data()});
   const gs=await F.getDocs(F.query(F.collection(F.db,'leagues',lid,'games'),F.orderBy('at','desc'),F.limit(200)));ON.games=gs.docs.map(d=>d.data())}
 // 앱으로 돌아올 때 다시 받기(SJ 2026-11-29: 폰을 켜 둔 채 PC에서 덱을 고치면 폰이 옛 내용으로 덮어씀). 경기 중이면 건너뜀
-if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(document.hidden||!ON.user||ON.synced!==ON.user.uid||typeof G!=='undefined'&&G)return;if(Date.now()-(ON.lastPull||0)<20000)return;ON.lastPull=Date.now();clearTimeout(pushT);cloudPull().then(()=>{if(S)softRender()})});
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pushT&&ON.user&&ON.synced===ON.user.uid)cloudPush(true);return}if(!ON.user||ON.synced!==ON.user.uid||typeof G!=='undefined'&&G)return;if(Date.now()-(ON.lastPull||0)<60000)return;ON.lastPull=Date.now();clearTimeout(pushT);pushT=null;cloudPull().then(()=>{if(S)softRender()})});
 async function afterLogin(){if(!S||!ON.user||ON.pulled===ON.user.uid)return;ON.pulled=ON.user.uid;await cloudPull();await loadLeagues();softRender()}
 function fbBoot(){const F=fb();if(!F)return;if(fbBoot.done){afterLogin();return}fbBoot.done=1;
   F.onAuthStateChanged(F.auth,async u=>{ON.user=u;ON.pulled=null;ON.synced=null;ON.ready=1;if(S)softRender();if(u)await afterLogin();else{ON.leagues=[];ON.cur=null;if(S)softRender()}})}
@@ -153,7 +153,7 @@ async function oAct(a,b){const F=fb(),u=ON.user;ON.msg='';
   try{
   if(a==='o-login'){await F.signInWithPopup(F.auth,new F.GoogleAuthProvider());return}
   if(a==='o-logout'){await F.signOut(F.auth);return}
-  if(a==='o-save'){if(ON.synced!==u.uid){ON.pulled=null;await afterLogin();return}ON.lastPull=Date.now();clearTimeout(pushT);ON.sync='받는 중…';render();await cloudPull();render();return} // SJ 2026-11-29: 지금 동기화 = 클라우드 받아 합친 뒤 올림
+  if(a==='o-save'){if(ON.synced!==u.uid){ON.pulled=null;await afterLogin();return}ON.lastPull=Date.now();clearTimeout(pushT);pushT=null;ON.sync='받는 중…';render();await cloudPull();render();return} // SJ 2026-11-29: 지금 동기화 = 클라우드 받아 합친 뒤 올림
   if(a==='o-pre'){preload();return}
   if(a==='o-sel'||a==='o-ref'){if(b.dataset.l)ON.cur=b.dataset.l;await loadLeagues()}
   else if(a==='o-create'){const nm=($('#oln').value||'').trim().slice(0,20);if(!nm){ON.msg='리그 이름 필요';return}
