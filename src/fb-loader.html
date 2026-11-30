@@ -3,8 +3,8 @@
 const V='10.14.1',B=`https://www.gstatic.com/firebasejs/${V}/`;
 const firebaseConfig={apiKey:"AIzaSyDcV2hMVNHnvxtPx811vZQxRfHE_KPL_Gc",authDomain:"baseball-manager-1aaeb.firebaseapp.com",projectId:"baseball-manager-1aaeb",
   storageBucket:"baseball-manager-1aaeb.firebasestorage.app",messagingSenderId:"575460623348",appId:"1:575460623348:web:d63b7c4c6e8f5ca70eafa1"};
-const {initializeApp}=await import(B+'firebase-app.js');
-const A=await import(B+'firebase-auth.js'),D=await import(B+'firebase-firestore.js');
+// 세 모듈을 동시에 받음(예전엔 차례로 받아 폰에서 느렸음, 2026-11-30)
+const [{initializeApp},A,D]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
 const app=initializeApp(firebaseConfig);
 window.FB={auth:A.getAuth(app),db:D.getFirestore(app),GoogleAuthProvider:A.GoogleAuthProvider,signInWithPopup:A.signInWithPopup,signOut:A.signOut,onAuthStateChanged:A.onAuthStateChanged,
   doc:D.doc,getDoc:D.getDoc,setDoc:D.setDoc,updateDoc:D.updateDoc,collection:D.collection,deleteDoc:D.deleteDoc,writeBatch:D.writeBatch,getDocs:D.getDocs,addDoc:D.addDoc,arrayUnion:D.arrayUnion,serverTimestamp:D.serverTimestamp,

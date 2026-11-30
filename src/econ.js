@@ -248,7 +248,7 @@ const msReq=(c)=>({m1:10+5*c,m2:1+c,m3:5+3*c,m4:1+c,m5:3+c});
 const msCyc=(S,ch)=>((S.ms&&S.ms[ch.id]&&S.ms[ch.id].cyc)|0);
 function msText(S,ch,mid){const q=msReq(msCyc(S,ch));return {m1:`그 구단 카드 ${q.m1}장 보유`,m2:`그 구단 주전 세트 ${q.m2}개 완성`,m3:`그 구단 7코스트 이상 카드 ${q.m3}장 제출`,
   m4:`그 구단 선수 15명 이상 1군으로 리그 우승 ${q.m4}회 (주간 리그 1위·연도별 리그 한국시리즈 우승)`,m5:`그 구단 레전드(9+) 카드 ${q.m5}장 보유`}[mid]}
-const ownedOf=(S,f)=>CARDS_.filter(c=>(S.owned[c.id]|0)>0&&f(c));
+let OBY_=null,OBYN_=null;const ownedOf=(S,f)=>{if(OBYN_!==CARDS_){OBYN_=CARDS_;OBY_=new Map(CARDS_.map(c=>[c.id,c]))}const o=[];for(const id in S.owned)if((S.owned[id]|0)>0){const c=OBY_.get(id);if(c&&f(c))o.push(c)}return o}; /* 보유 카드만 훑기(폰 속도, 2026-11-30) */
 function msProg(S,ch,mid){const l=ch.line,st=(S.ms&&S.ms[ch.id])||{};if(st[mid])return {done:true,have:1,need:1};
   const q=msReq(st.cyc|0);
   if(mid==='m1'){const n=ownedOf(S,c=>c.line===l&&c.v!=='FL').length;/* 연습생(FL)은 자동 보유라 제외 */return {have:Math.min(n,q.m1),need:q.m1}}
@@ -287,8 +287,9 @@ function missionLeague(S,tier,lineupCards){const out=[];const cnt={};for(const c
 // 보상: 그 대회 국가대표 카드(v:'NT', mx, 미션 전용) 전부 + 5,000P. 보상 카드가 없는 대회(2018·2026)는 10,000P + 레전드 확정권
 // 사용: ECON.buildNat(CARDS, NAT_SETS, natHit) — core2의 NAT_SETS·natHit를 넘김. 확인은 missionCheck가 같이 함
 let NATS=[];
-function buildNat(CARDS,sets,hit){NATS=(sets||[]).map(([name,y,list])=>{const mem=list.split(' ').map(e=>({e,ids:CARDS.filter(c=>!c.v&&hit(c,y,e)).map(c=>c.id)})).filter(m=>m.ids.length);
-  const nt=CARDS.filter(c=>c.v==='NT'&&(c.nt?c.nt===name:c.year===y)).map(c=>c.id);
+function buildNat(CARDS,sets,hit){const BY={},NTC=[];for(const c of CARDS){if(c.v==='NT')NTC.push(c);else if(!c.v)(BY[c.year]=BY[c.year]||[]).push(c)} /* 연도별로 먼저 나눠서 계산(폰 시작 속도, 2026-11-30) */
+ NATS=(sets||[]).map(([name,y,list])=>{const YC=BY[y]||[],mem=list.split(' ').map(e=>({e,ids:YC.filter(c=>hit(c,y,e)).map(c=>c.id)})).filter(m=>m.ids.length);
+  const nt=NTC.filter(c=>c.nt?c.nt===name:c.year===y).map(c=>c.id);
   return {id:'nat:'+name,name:name+' 멤버 모으기',year:y,mem,nt,rw:nt.length?{pt:5000}:{pt:10000,tix:{legend:1}}}});return NATS}
 function natProg(S,n){if(S.nat&&S.nat[n.id])return {done:true,have:n.mem.length,need:n.mem.length};return {have:n.mem.filter(m=>m.ids.some(id=>(S.owned[id]|0)>0)).length,need:n.mem.length}}
 function natCheck(S){const out=[];S.nat=S.nat||{};for(const n of NATS){if(S.nat[n.id])continue;const p=natProg(S,n);if(p.have>=p.need&&p.need){S.nat[n.id]=Date.now();grant(S,n.rw);if(n.nt.length)gain(S,n.nt);

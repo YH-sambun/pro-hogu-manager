@@ -7,13 +7,29 @@ s=s.replace('/*CORE*/',open(d+'src/core2.js').read()).replace('/*ECON*/',open(d+
 out=d+'v2/index.html'
 if fbm:
   s=s.replace('</body>',open(d+'src/fb-loader.html').read()+'</body>')
+  # Firebase 모듈 미리 연결·미리 받기(폰 로그인 대기 줄이기, 2026-11-30)
+  import re as _re
+  _v=_re.search(r"const V='([^']+)'",open(d+'src/fb-loader.html').read())
+  if _v:
+    _b='https://www.gstatic.com/firebasejs/%s/'%_v.group(1)
+    s=s.replace('<head>','<head><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>'+''.join('<link rel="modulepreload" href="%s%s">'%(_b,f) for f in ('firebase-app.js','firebase-auth.js','firebase-firestore.js')),1)
   out=d+'firebase/public/index.html';os.makedirs(os.path.dirname(out),exist_ok=True)
 import hashlib
 od=os.path.dirname(out)+'/'
 if os.path.exists(od+'cards.json'):
+  # 배포용 cards.json 가볍게(2026-11-30): 게임에서 안 쓰는 r0·o0·rq(도구용 원본값) 빼고 공백 없이. 원본 data/cards.json은 그대로
+  import json
+  _t=open(od+'cards.json',encoding='utf-8').read()
+  if '"r0"' in _t or '"rq"' in _t or '"o0"' in _t or ', "' in _t[:2000]:
+    _d=json.loads(_t)
+    for _c in _d.get('cards',[]):
+      for _k in ('r0','o0','rq'):_c.pop(_k,None)
+    open(od+'cards.json','w',encoding='utf-8').write(json.dumps(_d,ensure_ascii=False,separators=(',',':')))
   h=hashlib.md5(open(od+'cards.json','rb').read()).hexdigest()[:10]
   assert s.count("fetch('cards.json')")==1
   s=s.replace("fetch('cards.json')","fetch('cards.json?v=%s')"%h)
+  # 카드 데이터 미리 받기: HTML·스크립트를 읽는 동안 cards.json을 동시에 받음(폰 시작 속도, 2026-11-30)
+  s=s.replace('<head>','<head><link rel="preload" href="cards.json?v=%s" as="fetch" crossorigin="anonymous">'%h,1)
   # 서비스 워커: fb·v2(GitHub Pages) 둘 다 (홈 화면 앱 설치에 필요)
   open(od+'sw.js','w').write(open(d+'src/sw.js').read().replace('__VER__',h))
   s=s.replace('</body>',"<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>")
