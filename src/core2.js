@@ -76,6 +76,7 @@ const ALIAS={'오재원|야탑고':'오세원','이호성|광주제일고':'이�
 // 계보·연도까지 봐야 하는 동명이인(이태양: 넥센 2011~2012·NC 2013~2016만, 한화 이태양은 제외)
 const ALIAS2=[['이태양|P',c=>c.line==='NC'||(c.line==='키움'&&c.year<=2012),'이태민']];
 const aliasOf=c=>ALIAS[c.pk]||(ALIAS2.find(([k,f])=>k===c.pk&&f(c))||[])[2];
+const HSN={'선린상고':'선린인터넷고','선린정보고':'선린인터넷고','선린고':'선린인터넷고','광주상고':'광주동성고','동성고':'광주동성고','광주일고':'광주제일고','마산상고':'용마고','성인고':'야탑고','대구상고':'대구상원고','상원고':'대구상원고','부산상고':'개성고','경남상고':'부경고','덕수상고':'덕수고','덕수상고고':'덕수고','덕수정보고':'덕수고','속초상고':'설악고','천안북일고':'북일고','광명공고':'경기항공고','영문고':'예일메디텍고','군산상고':'군산상일고','영선고':'전북인공지능고','동대문상고':'청원정보산업고','청원정보고':'청원정보산업고'}; /* SJ 2026-11-30 목록 기준. 야구부만 옮긴 경우(동대문상고→청원고, 포철공고→포항제철고, 청주고↔청주기공고)와 성남서고(서울 성남고와 다른 학교)는 합치지 않음 */
 function loadCards(json){
   // MVP는 이름+연도가 같은 기본 카드 중 OVR이 가장 높은 1장만(동명이인·투타 겸업 다른 카드는 제외)
   const MB={};for(const c of json.cards){if(c.v||c.tx)continue;const k=c.n.replace(/#\d+$/,'')+c.y;if(MVP.has(k)&&(!MB[k]||c.o>MB[k].o))MB[k]=c}const MK=new Set(Object.values(MB).map(c=>c.y+'|'+c.t+'|'+c.n));
@@ -96,6 +97,8 @@ function loadCards(json){
   const TP={};for(const c of CARDS){if(c.v)continue;const k=c.year+c.team+c.pk+c.type;(TP[k]=TP[k]||[]).push(c)}for(const k in TP)if(TP[k].length>1)for(const c of TP[k]){const m=c.id.match(/#\d+$/);if(m)c.pk+=m[0]} // 같은 팀·연도 동명이인은 따로
   {const bp={};for(const c of CARDS)if(!c.v)bp[c.id]=c.pk;for(const c of CARDS)if(c.v){const b=bp[c.id.split('·')[0]];if(b)c.pk=b}}
   for(const c of CARDS)if(c.type==='P'){const a=armOf(c);if(a)c.arm=a}
+  // 교명 변경(SJ 2026-11-30): 같은 학교가 옛 이름·새 이름으로 갈려 고교 동문 효과·인접 보너스에서 다른 학교로 세이던 문제 → 지금 이름으로 합침. 선수 키(pk)는 위에서 원래 이름으로 이미 만듦. 원래 이름은 hs0
+  for(const c of CARDS)if(c.hs&&HSN[c.hs]){c.hs0=c.hs;c.hs=HSN[c.hs]}
   // 가명 처리(SJ 2026-11-25): 화면 이름과 사진만 바꿈. 원래 이름은 c.on에 남겨 국가대표·이름 세트 판정에 씀. id는 저장 호환 때문에 유지
   for(const c of CARDS){const a=aliasOf(c);if(a){c.on=c.name;c.name=a;c.img=null}}
   byId=Object.fromEntries(CARDS.map(c=>[c.id,c]));TEAMYEARS={};
