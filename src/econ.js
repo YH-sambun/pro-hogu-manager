@@ -87,9 +87,9 @@ const FLOOR={n:3,t:3,y:3,tl:3,p:7};
 function blockGrades(n){n=n||3;const g=()=>{const u=rnd();return u<.05?'S':u<.2?'A':u<.5?'B':'C'};const o=[];for(let i=0;i<n;i++)o.push(g());if(o.every(x=>x==='C')){const u=rnd();o[n-1]=u<.1?'S':u<.4?'A':'B'}return o}  // 프리미엄 팩 연속 20팩 동안 레전드가 없으면 그 팩 마지막 장은 레전드
 // 확정권: 뽑기 한 번을 공짜로/확정으로
 const TIX={ch:'커리어하이 카드 1장(연도 지정 가능)',prem:'프리미엄 팩 1개',block:'블록 팩 1개(1장 이상 A급)',star:'스타(6+) 카드 1장',gg:'골든글러브 카드 1장(연도 지정 가능)',
-  ex:'EX 카드 1장(구단 지정 가능)',legend:'레전드(9+) 카드 1장',abr:'유학 초기화권',pick:'레전드 선택권(원하는 9+ 카드 1장)'};
+  ex:'EX 카드 1장(구단 지정 가능)',exr:'EX 카드 1장(구단 무작위)',legend:'레전드(9+) 카드 1장',abr:'유학 초기화권',pick:'레전드 선택권(원하는 9+ 카드 1장)'};
 for(const p of PACKS)TIX['pk_'+p.k]=p.n+' 1개'; // 공지 보상용 팩 개봉권(SJ 2026-11-26)
-const tixPool={ch:c=>c.v==='CH',star:c=>c.cost>=6&&!c.mx,gg:c=>c.v==='GG',ex:c=>c.v==='EX'&&!c.mx,legend:c=>c.cost>=9&&!c.mx};
+const tixPool={ch:c=>c.v==='CH',star:c=>c.cost>=6&&!c.mx,gg:c=>c.v==='GG',ex:c=>c.v==='EX'&&!c.mx,exr:c=>c.v==='EX'&&!c.mx,legend:c=>c.cost>=9&&!c.mx};
 // 중복 분해: 남는 카드 1장 → 코스트×30P (합성·유학 재료로 쓰지 않을 때)
 const DISMANTLE=30;
 
@@ -125,7 +125,7 @@ function useTicket(S,CARDS,k,arg){const pickId=arg;if(!(S.tix&&S.tix[k]>0))retur
   else return {err:'팩형 확정권은 팩 화면에서 사용'};
   if(!c)return {err:'조건에 맞는 카드 없음'};S.tix[k]--;return {cards:[c],dex:gain(S,[c.id])}}
 function dismantle(S,byId,id,n){n=n||1;const have=S.owned[id]|0;if(have-n<1)return {err:'1장은 남겨야 함'};
-  S.owned[id]=have-n;if(byId[id].v==='EX'){S.exShard=(S.exShard|0)+n;let tk=0;while(S.exShard>=3){S.exShard-=3;tk++}if(tk){S.tix=S.tix||{};S.tix.ex=(S.tix.ex|0)+tk}return {shard:n,tix:tk,left:S.exShard}} // EX 중복 → EX 조각, 3개마다 EX 확정권(구단 지정 가능)
+  S.owned[id]=have-n;if(byId[id].v==='EX'){S.exShard=(S.exShard|0)+n;let tk=0;while(S.exShard>=3){S.exShard-=3;tk++}if(tk){S.tix=S.tix||{};S.tix.exr=(S.tix.exr|0)+tk}return {shard:n,tix:tk,left:S.exShard}} // EX 중복 → EX 조각, 3개마다 EX 확정권(구단 무작위: EX 3장 합성과 같게, SJ 2026-11-30)
   const p=byId[id].cost*DISMANTLE*n;S.pt+=p;return {pt:p}}
 
 // ── 3. 도감 ──────────────────────────────────────────────────
@@ -257,7 +257,7 @@ function msProg(S,ch,mid){const l=ch.line,st=(S.ms&&S.ms[ch.id])||{};if(st[mid])
   if(mid==='m4')return {have:Math.min(st.lw|0,q.m4),need:q.m4};
   if(mid==='m5'){const n=ownedOf(S,c=>c.line===l&&c.cost>=9&&!c.mx).length;return {have:Math.min(n,q.m5),need:q.m5}}}
 function msDone(S,ch,mid,out){S.ms=S.ms||{};const st=S.ms[ch.id]=S.ms[ch.id]||{};if(st[mid])return;st[mid]=Date.now();
-  const rw={...MS_DEF.find(m=>m[0]===mid)[3]};let shx='';if(rw.exShard){S.exShard=(S.exShard|0)+rw.exShard;shx=' · EX 조각 +'+rw.exShard;while(S.exShard>=3){S.exShard-=3;rw.tix={...(rw.tix||{}),ex:((rw.tix||{}).ex|0)+1}}delete rw.exShard;shx+=rw.tix&&rw.tix.ex?' (3개 모여 EX 확정권 1장)':` (${S.exShard}/3)`}
+  const rw={...MS_DEF.find(m=>m[0]===mid)[3]};let shx='';if(rw.exShard){S.exShard=(S.exShard|0)+rw.exShard;shx=' · EX 조각 +'+rw.exShard;while(S.exShard>=3){S.exShard-=3;rw.tix={...(rw.tix||{}),exr:((rw.tix||{}).exr|0)+1}}delete rw.exShard;shx+=rw.tix&&rw.tix.exr?' (3개 모여 EX 확정권 1장)':` (${S.exShard}/3)`}
   let eqx='';if(rw.eq){const it=mkEquip(S,rw.eq,ch.line);eqx=' · 장비: '+eqName(it);delete rw.eq}
   grant(S,rw);out.push({ch:ch.line,what:msText(S,ch,mid)+shx+eqx,rw});
   const n=MS_DEF.filter(m=>st[m[0]]).length;
