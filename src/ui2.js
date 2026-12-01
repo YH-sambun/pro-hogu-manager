@@ -134,7 +134,7 @@ const AJ={yt:ADJ.team,ln:ADJ.line,hs:ADJ.hs,un:ADJ.un,rg:ADJ.reg};
 const wildTxt=cs=>{const ch=cs.filter(c=>c&&c.v==='CH').length,rn=cs.filter(c=>c&&c.v==='RN').length;return `와일드카드 커리어하이 ${Math.min(ch,CH_WILD)}/${CH_WILD}${ch>CH_WILD?` (+${ch-CH_WILD}장은 일반)`:''} · 영구결번 ${rn}`};
 function deckFx(){const all=used().map(id=>byId[id]).filter(Boolean),T=teamColor(starters(S.team),S.team.fxsel,(S.bench||[]).map(id=>byId[id]).filter(Boolean));
   const fx=T.fx.map(f=>({cat:f.fam,g:f.g,n:f.name,sub:f.d,b:f.b,p:f.p,on:1,cur:1,need:1}));
-  return {L:fx,fx,bat:T.bat,pit:T.pit,cost:T.cost,cnt:all.length}}
+  return {L:fx,fx,bat:T.bat,pit:T.pit,cost:regCards(S.team).reduce((s,c)=>s+c.cost,0),cnt:all.length}} // 코스트 표시(SJ 2026-12-01: 143인데 153 초과 경고): 검사와 같게 벤치 포함 1군 25명 합
 const TCOLC=FX_FAM;
 // 유학: 유학지·조건은 시안 표, 비용·확률은 econ.js
 const RUSH=ECON.RUSH,studyFee=ECON.studyFee,rushFee=ECON.rushFee,STUDY=ECON.STUDY,STUDY_BY=ECON.STUDY_BY,ABR=Object.fromEntries(STUDY.map(x=>[x[0],[x[3],x[4]]])),AB_CAP=20;
