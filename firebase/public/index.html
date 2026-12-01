@@ -1980,7 +1980,7 @@ function cardEq(S,cardId,byId){const o={},c=byId[cardId];for(const it of S.eq||[
 // 구단 계보마다 챕터 1개, 미션 ★1~★5. 미션 3개 → 그 구단 EX 확정권, 5개 → 영구결번 카드(v:'RN', mx) 1장 + 전설 장비. 챕터 재완료는 없음
 // 챕터 3개 완료 → 레전드 선택권, 전부 → 명예의 전당 보상(첫 완료 기준 S.msFin). 진행 기록 S.ms[챕터id]={cyc,m1:시각,...,mid,fin}
 // 제출 미션은 기본적으로 중복만 소모(1장은 남김). S.opt.submitLast=true면 마지막 1장도 제출 가능(도감 기록은 유지)
-const MS_DEF=[['m1',1,'그 구단 카드 10장 보유',{pt:1000,eq:'일반'}],['m2',2,'그 구단 주전 세트 1개 완성',{pt:2000,tix:{star:1,abr:1},eq:'일반'}],
+const MS_DEF=[['m1',1,'그 구단 카드 10장 보유',{pt:1000,eq:'일반'}],['m2',2,'그 구단 팀 세트(한 시즌 주전 12장) 1개 완성',{pt:2000,tix:{star:1,abr:1},eq:'일반'}],
   ['m3',3,'그 구단 7코스트 이상 카드 5장 제출',{pt:3000,exShard:1,eq:'희귀'}],['m4',4,'그 구단 선수 15명 이상 1군으로 리그 우승 (주간 리그 1위·연도별 리그 한국시리즈 우승)',{pt:4000,tix:{gg:1},eq:'희귀'}],
   ['m5',5,'그 구단 레전드(9+) 카드 3장 보유',{pt:5000,tix:{legend:1},eq:'희귀'}]];
 const MS_META=[[3,'챕터 3개 완료',{pt:10000,tix:{pick:1}}],['all','모든 챕터 완료 · 명예의 전당',{pt:50000,tix:{pick:2}}]];
@@ -1990,7 +1990,7 @@ function buildMissions(CARDS){CARDS_=CARDS;const L=[...new Set(CARDS.filter(c=>c
 // 회차: 구단에 영구결번이 여러 장이면(삼성·한화 4장 등) 챕터를 다시 돌 수 있음. 회차 c마다 조건이 올라감
 const msReq=(c)=>({m1:10+5*c,m2:1+c,m3:5+3*c,m4:1+c,m5:3+c});
 const msCyc=(S,ch)=>((S.ms&&S.ms[ch.id]&&S.ms[ch.id].cyc)|0);
-function msText(S,ch,mid){const q=msReq(msCyc(S,ch));return {m1:`그 구단 카드 ${q.m1}장 보유`,m2:`그 구단 주전 세트 ${q.m2}개 완성`,m3:`그 구단 7코스트 이상 카드 ${q.m3}장 제출`,
+function msText(S,ch,mid){const q=msReq(msCyc(S,ch));return {m1:`그 구단 카드 ${q.m1}장 보유`,m2:`그 구단 팀 세트(한 시즌 주전 12장) ${q.m2}개 완성`,m3:`그 구단 7코스트 이상 카드 ${q.m3}장 제출`,
   m4:`그 구단 선수 15명 이상 1군으로 리그 우승 ${q.m4}회 (주간 리그 1위·연도별 리그 한국시리즈 우승)`,m5:`그 구단 레전드(9+) 카드 ${q.m5}장 보유`}[mid]}
 let OBY_=null,OBYN_=null;const ownedOf=(S,f)=>{if(OBYN_!==CARDS_){OBYN_=CARDS_;OBY_=new Map(CARDS_.map(c=>[c.id,c]))}const o=[];for(const id in S.owned)if((S.owned[id]|0)>0){const c=OBY_.get(id);if(c&&f(c))o.push(c)}return o}; /* 보유 카드만 훑기(폰 속도, 2026-11-30) */
 function msProg(S,ch,mid){const l=ch.line,st=(S.ms&&S.ms[ch.id])||{};if(st[mid])return {done:true,have:1,need:1};
@@ -3159,6 +3159,7 @@ function bldModal(){const c0=byId[S.bmodal];if(!c0)return '';const c=simCard(c0)
 //  · tix.prem / block / star / gg / ch / ex / legend / abr / pick (econ.js TIX 참고)
 // 형식: {id:'nYYYYMMDD-x', d:'YYYY-MM-DD', t:'제목', b:['바뀐 점 한 줄', ...], rw:{tix:{pk_n:10}}}
 var NOTICES=[
+{id:'n1201b',d:'2026-12-01',t:'미션 문구 정리: 팀 세트',b:['구단 미션의 "주전 세트"를 수집 세트 탭과 같은 이름인 "팀 세트"로 바꿈. 한 시즌 그 구단 능력 상위 야수 8 + 투수 4, 12장을 모두 모으면 1개 완성.'],rw:{tix:{pk_n:10}}},
 {id:'n1201a',d:'2026-12-01',t:'수정: 덱 코스트 표시',b:['덱 화면의 코스트가 벤치를 빼고 계산돼 상한 안으로 보이는데도 "코스트 초과" 경고가 뜨던 문제 수정. 이제 벤치 포함 1군 25명 합계로 표시해 경고와 같아요.'],rw:{tix:{pk_n:10}}},
 {id:'n1130x',d:'2026-11-30',t:'전체 밸런스 패치',b:['경기 내용을 실제 KBO 기록에 맞췄어요. 홈런·2루타는 줄고 안타·도루·병살·실책은 실제 수준이에요. AI도 도루를 시도해요.','덱 효과가 절반으로 줄었어요(예: 단일연도 S 야수 +4, 투수 +3). 1982~87 AI 팀도 덱 효과 S를 받아요.','연도별 리그는 그 해 실제 리그처럼 진행돼요. 80년대는 삼진·홈런이 적고, 2010년대는 타고투저예요.'],rw:{tix:{pk_n:10}},prem:1},
  {id:'n1130w',d:'2026-11-30',t:'긴급 수정: 클라우드 저장 실패 · 확정권 불어남',b:['스킬 블록이 아주 많으면 클라우드 저장이 실패(invalid-argument)하던 문제 수정: 큰 저장은 나눠서 올림.','저장이 실패한 채 동기화가 반복되며 확정권 · 카드 장수가 계속 불어나던 문제 수정. 터무니없이 불어난 값은 마지막으로 제대로 저장된 클라우드 값으로 자동 복구.','이 기기 저장 공간이 가득 차면 안내가 뜸.'],rw:{tix:{pk_n:10}}},
@@ -4425,7 +4426,7 @@ const NAVS={home:[['home','홈']],play:[['season','주간 리그'],['years','연
 const NAVG=Object.fromEntries(Object.entries(NAVS).flatMap(([g,L])=>L.map(([h])=>[h,g])));NAVG.card='cards';NAVG.game='play';NAVG.guide='home';NAVG.lineup='play';NAVG.mission='home';
 const NAVN={home:'홈',play:'경기',team:'내 팀',gear:'강화',cards:'카드',store:'상점'};
 const view=()=>{const h=location.hash.slice(1);return ROUTES[h]?h:'home'};
-const BUILD='c6c879115b';
+const BUILD='2fbf571317';
 const TABI={gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v2h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4V5a1 1 0 0 1 1-1zm1 3h4V6h-4zM3 12h18v1.6H3z" fill="currentColor"/></svg>',home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>',play:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 5.5q3 6.5 0 13M17 5.5q-3 6.5 0 13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".7"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5zM15 14c4 0 7 2 7 6h-5" fill="currentColor"/></svg>',cards:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="12" height="16" rx="2" fill="currentColor" opacity=".55"/><rect x="4" y="6" width="12" height="16" rx="2" fill="currentColor"/></svg>',store:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.3 11H5.3z" fill="currentColor"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',guide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="currentColor"/></svg>'};
 function head(k){if(NAVG[k]&&NAVS[NAVG[k]].some(([x])=>x===k))S['lastTab_'+NAVG[k]]=k;const s=S.season,tx=Object.values(S.tix||{}).reduce((a,b)=>a+(b|0),0),g=NAVG[k],L=NAVS[g]||[];
   return `${S.work?xlBar(k):''}<div class="logo">${S.work?'업무 현황<small>2026 하반기 실적 집계 · 담당 부서 공유용</small>':`프로호구 매니저<small>KBO 1982–2026 선수카드 매니저 · ${CARDS.length.toLocaleString()}장</small>`}</div>
