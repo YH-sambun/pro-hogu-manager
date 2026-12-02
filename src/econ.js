@@ -166,7 +166,7 @@ function gain(S,ids){S.dex=S.dex||{};S.dexDone=S.dexDone||{};const touched=new S
 
 
 // 출석·일일 미션 (현질 대신 꾸준히 들어오면 목돈이 생기게). 날짜는 기기 현지 날짜 'YYYY-MM-DD'
-const DAILY={login:200,streak7:{tix:{prem:1,abr:1}},missions:[['g3','아무 경기 3판',3,100],['w1','AI 리그 1승',1,100],['p1','카드 팩 1개 열기',1,100]]};
+const DAILY={login:200,streak7:{tix:{prem:1,abr:1}},missions:[['g3','아무 경기 3판',3,100],['w1','리그 1승 (주간·연도별)',1,100],['p1','카드 팩 1개 열기',1,100]]};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function login(S,day){day=day||today();S.daily=S.daily||{};const D=S.daily;if(D.day===day)return null;
   const prev=D.day?Math.round((new Date(day)-new Date(D.day))/864e5):0;D.streak=prev===1?(D.streak|0)+1:1;D.day=day;D.m={};D.got={};
