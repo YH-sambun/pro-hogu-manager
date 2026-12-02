@@ -50,6 +50,11 @@ service cloud.firestore {
         allow read: if isMember(lid);
         allow write: if isMember(lid) && request.auth.uid == uid;
       }
+      // 멤버별 요약(라인업 요약·상대별 전적·선수 기록 누적, 2026-12-02): 리그를 열 때 이것만 읽어 읽기 횟수를 줄임. 본인 것만 씀
+      match /sum/{uid} {
+        allow read: if isMember(lid);
+        allow write: if isMember(lid) && request.auth.uid == uid;
+      }
       // 경기 결과 기록
       match /games/{gid} {
         allow read: if isMember(lid);

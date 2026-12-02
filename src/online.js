@@ -1,6 +1,6 @@
 // ===== 친구 리그 (Firebase: Google 로그인 + Firestore) =====
 // window.FB 는 Firebase 배포본의 module 스크립트가 채워 넣는다. 없으면 안내만 보여 준다.
-const ON={user:null,leagues:[],cur:null,teams:{},games:[],msg:'',busy:false,sync:'',lastPush:0};
+const ON={user:null,leagues:[],cur:null,teams:{},games:[],sum:{},loadedL:null,msg:'',busy:false,sync:'',lastPush:0};
 const fb=()=>window.FB;
 // ===== 클라우드 저장(v2, 2026-11-25) =====
 // users/{uid}            : 작은 요약 문서. v·ts·name·cards(보유 종류 수)와 콘솔에서 바로 고칠 수 있는 pt·tix·exShard·tq·sq
@@ -49,13 +49,21 @@ async function photoSync(){const F=fb();if(!F||!ON.user||!ON.ph||!F.deleteDoc)re
     if(!S.photoTs[id])S.photoTs[id]=Date.now();
     await F.setDoc(F.doc(F.db,...col,id),{d,ts:S.photoTs[id]});ON.ph[id]=d}
   for(const id in ON.ph)if(!S.photos[id]){await F.deleteDoc(F.doc(F.db,...col,id));delete ON.ph[id];delete S.photoTs[id]}
-  S.phPull=Date.now()} // 여기까지 올린 사진은 클라우드와 맞춰짐
-async function photoPull(){const F=fb();S.photos=S.photos||{};S.photoTs=S.photoTs||{};const last=S.phPull||0,got={};
-  const qs=await F.getDocs(F.collection(F.db,'users',ON.user.uid,'photos'));qs.forEach(x=>{got[x.id]=x.data()});
+  await phIdxPut();S.phPull=Date.now()} // 여기까지 올린 사진은 클라우드와 맞춰짐
+// 2026-12-02 읽기 줄이기: 사진 목록 색인 users/{uid}/save/phidx = {m:{cardId:ts}}. 세션 첫 동기화만 사진 전체를 읽고(색인도 맞춤),
+// 그 뒤 화면 복귀 때 동기화는 색인 1개만 읽고 바뀐 사진만 받음(사진 1장이 최대 200KB라 매번 전부 받으면 데이터가 큼)
+async function photoPull(){const F=fb();S.photos=S.photos||{};S.photoTs=S.photoTs||{};const last=S.phPull||0,got={},iref=F.doc(F.db,'users',ON.user.uid,'save','phidx');
+  let idx=null;if(ON.phFull===ON.user.uid){try{const d=await F.getDoc(iref);if(d.exists())idx=d.data().m||{}}catch(e){}}
+  if(idx){const need=Object.keys(idx).filter(id=>!S.photos[id]||(S.photoTs[id]||0)<(idx[id]||0));
+    const D=await Promise.all(need.map(id=>F.getDoc(F.doc(F.db,'users',ON.user.uid,'photos',id))));D.forEach(x=>{if(x.exists())got[x.id]=x.data()});
+    for(const id in idx)if(!got[id]&&S.photos[id])got[id]={d:(S.photoTs[id]||0)===(idx[id]||0)?S.photos[id]:null,ts:idx[id]}}
+  else{const qs=await F.getDocs(F.collection(F.db,'users',ON.user.uid,'photos'));qs.forEach(x=>{got[x.id]=x.data()});ON.phFull=ON.user.uid;ON.phIdx=null}
   for(const id in got){const c=got[id];if(!S.photos[id]||(S.photoTs[id]||0)<(c.ts||0)){S.photos[id]=c.d;S.photoTs[id]=c.ts||0}}
   // 클라우드에 없는 로컬 사진: 마지막 동기화 뒤에 올린 것만 남기고(올라갈 예정), 그 전 것은 다른 기기에서 지운 것으로 봄
   for(const id in S.photos)if(!got[id]&&last&&S.photoTs[id]&&S.photoTs[id]<=last){delete S.photos[id];delete S.photoTs[id]}
-  ON.ph={};for(const id in got)if(S.photos[id]===got[id].d)ON.ph[id]=got[id].d;S.phPull=Date.now()}
+  ON.ph={};for(const id in got)if(S.photos[id]===got[id].d)ON.ph[id]=got[id].d;if(idx){const o={};for(const k of Object.keys(idx).sort())o[k]=idx[k];ON.phIdx=JSON.stringify(o)}S.phPull=Date.now()}
+async function phIdxPut(){const F=fb();if(!F||!ON.user||!ON.ph)return;const m={};for(const id of Object.keys(ON.ph).sort())m[id]=(S.photoTs||{})[id]||0;const j=JSON.stringify(m);if(j===ON.phIdx)return;
+  await F.setDoc(F.doc(F.db,'users',ON.user.uid,'save','phidx'),{m});ON.phIdx=j}
 function adoptCloud(o,uid){if(typeof DKH!=='undefined')DKH={};const ph=S.photos,pt=S.photoTs,pp=S.phPull,wk=S.work;S=o;S.photos=ph;S.photoTs=pt;S.phPull=pp;S.uid=uid;if(wk)S.work=wk;else delete S.work;
   if(typeof migSpecial==='function')migSpecial(S);if(typeof dkPull==='function')dkPull(S);if(typeof clearQ==='function')clearQ(S);if(typeof guardOwned==='function')guardOwned(S);else for(const id in S.owned)if(!byId[id])delete S.owned[id];
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};ON.sync='클라우드 저장 불러옴';G=null;packOut=null}
@@ -126,10 +134,40 @@ async function cloudPull(){const F=fb(),u=ON.user,ref=(...p)=>F.doc(F.db,'users'
   catch(e){ON.sync='클라우드 불러오기 실패: '+e.code+' · 다시 시도하려면 [지금 클라우드 저장]'}
   try{await photoPull();cloudPush(true)}catch(e){ON.sync='사진 불러오기 실패: '+e.code}}
 async function loadLeagues(){const F=fb();try{const q=F.query(F.collection(F.db,'leagues'),F.where('members','array-contains',ON.user.uid));
-  ON.leagues=(await F.getDocs(q)).docs.map(d=>({id:d.id,...d.data()}));if(ON.cur&&!ON.leagues.find(l=>l.id===ON.cur))ON.cur=null;if(!ON.cur&&ON.leagues[0])ON.cur=ON.leagues[0].id;if(ON.cur)await loadLeague()}catch(e){ON.msg='리그 목록 오류: '+e.code}}
-async function loadLeague(){const F=fb(),lid=ON.cur;
-  const ts=await F.getDocs(F.collection(F.db,'leagues',lid,'teams'));ON.teams={};ts.forEach(d=>{ON.teams[d.id]=d.data()});
-  const gs=await F.getDocs(F.query(F.collection(F.db,'leagues',lid,'games'),F.orderBy('at','desc'),F.limit(200)));ON.games=gs.docs.map(d=>d.data())}
+  ON.leagues=(await F.getDocs(q)).docs.map(d=>({id:d.id,...d.data()}));if(ON.cur&&!ON.leagues.find(l=>l.id===ON.cur))ON.cur=null;if(!ON.cur&&ON.leagues[0])ON.cur=ON.leagues[0].id;ON.loadedL=null}catch(e){ON.msg='리그 목록 오류: '+e.code}}
+// SJ 2026-12-02: 친구 리그 읽기 줄이기. 멤버마다 요약 문서 leagues/{lid}/sum/{uid} 1개(라인업 요약·상대별 전적·선수 기록 누적)
+// → 리그 열 때 요약 N개 + 최근 경기 10개만 읽음(화면엔 최대 8개). 상대 라인업 전체(teams/{uid})는 도전할 때 그 1개만 읽음. 리그는 친구 리그 화면을 열 때 처음 불러옴
+const PSF=['ab','h','hr','rbi','bb','sb','outs','er','so','w','sv','e','a','run','bk','g','pg','gs','ph','pbb','phr','l'];
+function accPs(P,k,r){const o=P[k];if(!o){P[k]={...r,pos:{...(r.pos||{})}};return}
+  for(const f of PSF)if(r[f]!=null)o[f]=(o[f]||0)+r[f];
+  for(const p in r.pos||{})o.pos[p]=(o.pos[p]||0)+r.pos[p];
+  if(r.rb)o.rb=[...(o.rb||[]),...r.rb].slice(-5);if(r.rp)o.rp=[...(o.rp||[]),...r.rp].slice(-5);
+  if(r.g!=null){const run=(r.hs||0)===r.g?(o.hs||0)+r.hs:(r.hs||0);o.hs=run;o.hsx=Math.max(o.hsx||0,r.hsx||0,run)}}
+// 경기 문서 1개를 도전한 쪽(a) 요약에 더함. Z={vs:{},ps:{},n}
+function sumAdd(Z,d){const v=Z.vs[d.h]||(Z.vs[d.h]={sw:0,sl:0,sd:0,rs:0,ra:0,gw:0,gl:0,gd:0});const sc=d.sc||[0,0];
+  v.rs+=sc[0];v.ra+=sc[1];if(d.res<0)v.sd++;else if(d.res===0)v.sw++;else v.sl++;
+  for(const x of (d.gl&&d.gl.length?d.gl:[{sc}])){if(x.sc[0]>x.sc[1])v.gw++;else if(x.sc[1]>x.sc[0])v.gl++;else v.gd++}
+  if(d.pj){let R;try{R=typeof d.pj==='string'?JSON.parse(d.pj):d.pj}catch(e){R=null}if(R)for(const r of R){const {t,...q}=r;accPs(Z.ps,(t===0?d.a:d.h)+'|'+r.id,q)}}
+  Z.n=(Z.n||0)+1}
+function sumOfTeam(t){return t?{reg:1,name:t.name,owner:t.owner,ovr:t.ovr,cost:t.cost,fx:t.fx||'',lu:luOf(t.json)}:{}}
+function luOf(js){try{const T=JSON.parse(js);return JSON.stringify({lineup:T.lineup,bench:T.bench,rot:T.rot,pen:T.pen,fxsel:T.fxsel||[]})}catch(e){return ''}}
+function sumIn(d){const x={...d};let ps={};try{ps=x.pj?JSON.parse(x.pj):{}}catch(e){}delete x.pj;x.vs=x.vs||{};x.ps=ps;return x}
+function sumOut(Z){const {ps,...x}=Z;return {...x,pj:JSON.stringify(ps||{}),upd:fb().serverTimestamp()}}
+function setTeams(){ON.teams={};for(const u in ON.sum){const z=ON.sum[u];if(z.reg)ON.teams[u]=z}}
+// 예전 방식(요약 없는 멤버): 그 멤버의 팀 문서 + 그 멤버가 도전한 경기만 읽어 요약을 만듦. 내 요약이면 저장해서 다음부터는 안 읽음
+async function legacySum(F,lid,u){const [t,gs]=await Promise.all([F.getDoc(F.doc(F.db,'leagues',lid,'teams',u)),F.getDocs(F.query(F.collection(F.db,'leagues',lid,'games'),F.where('a','==',u),F.limit(500)))]);
+  const Z={...sumOfTeam(t.exists()?t.data():null),vs:{},ps:{},n:0};gs.docs.map(d=>d.data()).sort((x,y)=>((x.at&&x.at.seconds)||0)-((y.at&&y.at.seconds)||0)).forEach(d=>sumAdd(Z,d));return Z}
+async function loadLeague(){const F=fb(),lid=ON.cur,L=ON.leagues.find(l=>l.id===lid);if(!lid||!L)return;ON.loadingL=lid;ON.sumOff=0;try{
+  const gq=F.getDocs(F.query(F.collection(F.db,'leagues',lid,'games'),F.orderBy('at','desc'),F.limit(10)));let sm=null;
+  try{sm=await F.getDocs(F.collection(F.db,'leagues',lid,'sum'))}catch(e){if(e.code!=='permission-denied')throw e} // 보안 규칙 게시 전이면 예전 방식
+  ON.sum={};if(sm)sm.forEach(d=>{ON.sum[d.id]=sumIn(d.data())});
+  if(!sm){const ts=await F.getDocs(F.collection(F.db,'leagues',lid,'teams')),all=await F.getDocs(F.query(F.collection(F.db,'leagues',lid,'games'),F.orderBy('at','desc'),F.limit(200)));
+    for(const u of L.members)ON.sum[u]={vs:{},ps:{},n:0};ts.forEach(d=>{if(ON.sum[d.id])Object.assign(ON.sum[d.id],sumOfTeam(d.data()))});
+    all.docs.map(d=>d.data()).reverse().forEach(d=>{if(ON.sum[d.a])sumAdd(ON.sum[d.a],d)});ON.sumOff=1}
+  else for(const u of L.members)if(!ON.sum[u]){ON.sum[u]=await legacySum(F,lid,u);if(u===ON.user.uid)try{await F.setDoc(F.doc(F.db,'leagues',lid,'sum',u),sumOut(ON.sum[u]))}catch(e){}}
+  setTeams();ON.games=(await gq).docs.map(d=>d.data());ON.loadedL=lid;ONRL=null}
+  finally{ON.loadingL=null}}
+function ensureLeague(){const L=ON.cur&&ON.leagues.find(l=>l.id===ON.cur);if(!L||ON.loadedL===L.id||ON.loadingL)return;loadLeague().catch(e=>{ON.msg='리그 불러오기 오류: '+(e.code||e.message)}).then(()=>{if(view()==='online')render()})}
 // 앱으로 돌아올 때 다시 받기(SJ 2026-11-29: 폰을 켜 둔 채 PC에서 덱을 고치면 폰이 옛 내용으로 덮어씀). 경기 중이면 건너뜀
 if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pushT&&ON.user&&ON.synced===ON.user.uid)cloudPush(true);return}if(!ON.user||ON.synced!==ON.user.uid||typeof G!=='undefined'&&G)return;if(Date.now()-(ON.lastPull||0)<60000)return;ON.lastPull=Date.now();clearTimeout(pushT);pushT=null;cloudPull().then(()=>{if(S)softRender()})});
 async function afterLogin(){if(!S||!ON.user||ON.pulled===ON.user.uid)return;ON.pulled=ON.user.uid;await cloudPull();await loadLeagues();softRender()}
@@ -155,24 +193,27 @@ async function oAct(a,b){const F=fb(),u=ON.user;ON.msg='';
   if(a==='o-logout'){await F.signOut(F.auth);return}
   if(a==='o-save'){if(ON.synced!==u.uid){ON.pulled=null;await afterLogin();return}ON.lastPull=Date.now();clearTimeout(pushT);pushT=null;ON.sync='받는 중…';render();await cloudPull();render();return} // SJ 2026-11-29: 지금 동기화 = 클라우드 받아 합친 뒤 올림
   if(a==='o-pre'){preload();return}
-  if(a==='o-sel'||a==='o-ref'){if(b.dataset.l)ON.cur=b.dataset.l;await loadLeagues()}
+  if(a==='o-sel'||a==='o-ref'){if(b.dataset.l)ON.cur=b.dataset.l;await loadLeagues();if(ON.cur)await loadLeague()}
   else if(a==='o-create'){const nm=($('#oln').value||'').trim().slice(0,20);if(!nm){ON.msg='리그 이름 필요';return}
     let code=code6();for(let i=0;i<5&&(await F.getDoc(F.doc(F.db,'leagues',code))).exists();i++)code=code6();
     await F.setDoc(F.doc(F.db,'leagues',code),{name:nm,code,owner:u.uid,members:[u.uid],memberNames:{[u.uid]:S.team.name+' ('+myName()+')'},created:F.serverTimestamp()});
-    ON.cur=code;await loadLeagues();ON.msg=`리그 생성 완료. 친구에게 코드 ${code} 공유.`}
+    ON.cur=code;await loadLeagues();await loadLeague();ON.msg=`리그 생성 완료. 친구에게 코드 ${code} 공유.`}
   else if(a==='o-join'){const code=($('#olc').value||'').trim().toUpperCase();const ref=F.doc(F.db,'leagues',code),d=await F.getDoc(ref);
     if(!d.exists()){ON.msg='없는 리그 코드';return}
     if(!d.data().members.includes(u.uid))await F.updateDoc(ref,{members:F.arrayUnion(u.uid),['memberNames.'+u.uid]:S.team.name+' ('+myName()+')'});
-    ON.cur=code;await loadLeagues();ON.msg=`${d.data().name} 리그 참가 완료. 라인업을 등록하면 친구들이 도전 가능.`}
+    ON.cur=code;await loadLeagues();await loadLeague();ON.msg=`${d.data().name} 리그 참가 완료. 라인업을 등록하면 친구들이 도전 가능.`}
   else if(a==='o-reg'){useMode('on');const e=validate();if(e.length){ON.msg='라인업 오류: '+e[0];return}
     const T=clean(S.team),ids=new Set(regCards(T).map(c=>c.id)),blocks=S.blocks.filter(x=>x.on&&ids.has(x.on));
-    await F.setDoc(F.doc(F.db,'leagues',ON.cur,'teams',u.uid),{name:S.team.name,owner:myName(),json:JSON.stringify({name:S.team.name,lineup:T.lineup,bench:T.bench,rot:T.rot,pen:T.pen,rotMode:S.rotMode||'strict',blocks,abSt:S.abSt||{},mgr:S.team.mgr||'',fxsel:S.team.fxsel||[],eq:eqMap(),tsel:(S.tq||{})[S.team.tsel]>0?S.team.tsel:null,sup:(S.team.sup||[]).filter(x=>x.left>0)}),ovr:teamOvr(T),cost:regCards(T).reduce((s,c)=>s+c.cost,0),fx:teamColor(regCards(T)).fx.map(f=>f.n).join(', '),updated:F.serverTimestamp()});
-    await loadLeague();ON.msg='현재 라인업 리그 등록 완료.'}
-  else if(a==='o-play'||a==='o-quick'){useMode('on');const h=b.dataset.u,t=ON.teams[h];if(!t)return;const e=validate();if(e.length){ON.msg='라인업 오류: '+e[0];return}
-    const T=JSON.parse(t.json);T.color='#3d7fd1';
-    const prev=ON.games.filter(x=>(x.a===ON.user.uid&&x.h===h)||(x.h===ON.user.uid&&x.a===h)).length;let st=0;for(const x of ON.games.filter(x=>x.a===ON.user.uid||x.h===ON.user.uid)){const me=x.a===ON.user.uid?0:1;if(x.res===1-me){if(st<=0)st--;else break}else break}
+    const td={name:S.team.name,owner:myName(),json:JSON.stringify({name:S.team.name,lineup:T.lineup,bench:T.bench,rot:T.rot,pen:T.pen,rotMode:S.rotMode||'strict',blocks,abSt:S.abSt||{},mgr:S.team.mgr||'',fxsel:S.team.fxsel||[],eq:eqMap(),tsel:(S.tq||{})[S.team.tsel]>0?S.team.tsel:null,sup:(S.team.sup||[]).filter(x=>x.left>0)}),ovr:teamOvr(T),cost:regCards(T).reduce((s,c)=>s+c.cost,0),fx:teamColor(regCards(T)).fx.map(f=>f.n).join(', ')},TD={...td,updated:F.serverTimestamp()};
+    await F.setDoc(F.doc(F.db,'leagues',ON.cur,'teams',u.uid),TD);
+    const zs=sumOfTeam(td);if(!ON.sumOff)await F.setDoc(F.doc(F.db,'leagues',ON.cur,'sum',u.uid),{...zs,upd:F.serverTimestamp()},{merge:true});
+    if(ON.loadedL===ON.cur){ON.sum[u.uid]={vs:{},ps:{},n:0,...(ON.sum[u.uid]||{}),...zs};setTeams();ONRL=null}else await loadLeague();ON.msg='현재 라인업 리그 등록 완료.'}
+  else if(a==='o-play'||a==='o-quick'){useMode('on');const h=b.dataset.u;if(!ON.teams[h])return;const e=validate();if(e.length){ON.msg='라인업 오류: '+e[0];return}
+    const td=await F.getDoc(F.doc(F.db,'leagues',ON.cur,'teams',h));if(!td.exists()){ON.msg='상대 라인업이 없음';return}const t=td.data(),T=JSON.parse(t.json);T.color='#3d7fd1';
+    const sv=(x,y)=>{const v=((ON.sum[x]||{}).vs||{})[y];return v?v.sw+v.sl+v.sd:0},prev=sv(ON.user.uid,h)+sv(h,ON.user.uid);let st=0;for(const x of ON.games.filter(x=>x.a===ON.user.uid||x.h===ON.user.uid)){const me=x.a===ON.user.uid?0:1;if(x.res===1-me){if(st<=0)st--;else break}else break}
     // 5판 3선승(SJ 2026-11-26): 단판이면 1선발만 좋으면 돼서 선발진 깊이가 의미 없음 → 양쪽 다 1선발부터 로테이션 순서대로. 무승부 경기는 승수에 안 들어가고 최대 7경기, 그래도 안 끝나면 시리즈 무승부
-    const U=userT('on');U.ctx={rematch:prev>0,streak:st};const TC={};for(const id of [...T.lineup.map(x=>x.id),...(T.bench||[]),...(T.rot||[]),...(T.pen||[])].filter(Boolean)){const u=Math.random();TC[id]=Math.max(condMin(id),u<.08?1:u<.25?2:u<.6?3:u<.88?4:5)} // 2026-11-27(SJ): 도전 상대도 컨디션 무작위(내 쪽과 같은 분포, 시리즈 동안 유지)const sw=[0,0],gl=[],rs=[0,0],F0={},F1={},FL={ps:{}};let last=null; // 시리즈 피로: 경기마다 누적, 경기 사이 하루 휴식(선발 운용 '유연'일 때 에이스 재등판 판단에 씀)
+    const U=userT('on');U.ctx={rematch:prev>0,streak:st};const TC={};for(const id of [...T.lineup.map(x=>x.id),...(T.bench||[]),...(T.rot||[]),...(T.pen||[])].filter(Boolean)){const u=Math.random();TC[id]=Math.max(condMin(id),u<.08?1:u<.25?2:u<.6?3:u<.88?4:5)} // 2026-11-27(SJ): 도전 상대도 컨디션 무작위(내 쪽과 같은 분포, 시리즈 동안 유지)
+    const sw=[0,0],gl=[],rs=[0,0],F0={},F1={},FL={ps:{}};let last=null; // 시리즈 피로: 경기마다 누적, 경기 사이 하루 휴식(선발 운용 '유연'일 때 에이스 재등판 판단에 씀)
     for(let i=0;i<OBO_MAX&&sw[0]<3&&sw[1]<3;i++){U.rotIdx=i;T.rotIdx=i;const g=mkGame(simTeam(U,S.cond,F0),simTeam(T,TC,F1));g.me=0;g.ctrl=null;g.pair=[0,1];simAll(g);fatAdd(F0,g,0);fatAdd(F1,g,1);fatRest(F0);fatRest(F1);if(i===5){fatRest(F0);fatRest(F1)} /* 2026-11-27: 화~일 6경기 뒤 월요일 휴식 */
       if(g.res>=0)sw[g.res]++;rs[0]+=g.sc[0];rs[1]+=g.sc[1];try{accStats(FL,[0,1],g)}catch(e){};gl.push({sc:g.sc,sp:[g.px[0][0]&&g.px[0][0].c.name,g.px[1][0]&&g.px[1][0].c.name]});last=g}
     G=last;G.friendly={lid:ON.cur,h,hn:t.name+' ('+t.owner+')',sw,gl,rs,pj:JSON.stringify(Object.values(FL.ps))};if(a==='o-quick'){await oFinish();return}G.hl=1;location.hash='game'}
@@ -184,29 +225,31 @@ async function oFinish(){const F=fb(),g=G,f=g.friendly,sr=f.sw?(f.sw[0]>f.sw[1]?
   const ts=S.team.tsel;if(ts&&S.tq[ts]>0){S.tq[ts]--;if(!S.tq[ts])S.team.tsel=null}
   S.team.sup=(S.team.sup||[]).map(x=>({...x,left:x.left-1})).filter(x=>x.left>0);
   for(const c of regCards(S.team))S.gp[c.id]=(S.gp[c.id]||0)+1;
-  try{await F.addDoc(F.collection(F.db,'leagues',f.lid,'games'),{by:ON.user.uid,a:ON.user.uid,h:f.h,an:S.team.name+' ('+myName()+')',hn:f.hn,sc:f.rs||g.sc,res:sr,sw:f.sw||null,gl:(f.gl||[]).map(x=>({sc:x.sc})),pj:f.pj||null,at:F.serverTimestamp()});
-    S.toast=`친선전 시리즈 ${res==='w'?'승리':res==='l'?'패배':'무승부'} ${f.sw?f.sw[0]+':'+f.sw[1]:g.sc[0]+':'+g.sc[1]}${f.gl?' ('+f.gl.map(x=>x.sc.join('-')).join(', ')+')':''} · ${pay} 코인 · 리그 기록 반영`;await loadLeague()}
+  try{const me=ON.user.uid,GD={by:me,a:me,h:f.h,an:S.team.name+' ('+myName()+')',hn:f.hn,sc:f.rs||g.sc,res:sr,sw:f.sw||null,gl:(f.gl||[]).map(x=>({sc:x.sc})),pj:f.pj||null};
+    await F.addDoc(F.collection(F.db,'leagues',f.lid,'games'),{...GD,at:F.serverTimestamp()});
+    const here=ON.loadedL===f.lid;if(here)ON.games=[{...GD,at:{seconds:Date.now()/1000}},...ON.games].slice(0,10);
+    if(!ON.sumOff)try{const sref=F.doc(F.db,'leagues',f.lid,'sum',me),cur=await F.getDoc(sref);let Z;
+        if(cur.exists()){Z=sumIn(cur.data());sumAdd(Z,GD)}else Z=await legacySum(F,f.lid,me); // 요약이 아직 없으면 방금 경기까지 포함해 예전 기록으로 만듦
+        await F.setDoc(sref,sumOut(Z));if(here)ON.sum[me]=Z}catch(e){if(here){ON.sum[me]=ON.sum[me]||{vs:{},ps:{},n:0};sumAdd(ON.sum[me],GD)}}
+    else if(here){ON.sum[me]=ON.sum[me]||{vs:{},ps:{},n:0};sumAdd(ON.sum[me],GD)}
+    {      setTeams();ONRL=null}
+    S.toast=`친선전 시리즈 ${res==='w'?'승리':res==='l'?'패배':'무승부'} ${f.sw?f.sw[0]+':'+f.sw[1]:g.sc[0]+':'+g.sc[1]}${f.gl?' ('+f.gl.map(x=>x.sc.join('-')).join(', ')+')':''} · ${pay} 코인 · 리그 기록 반영`}
   catch(e){S.toast='결과 저장 실패: '+(e.code||e.message)}
   G=null;save();location.hash='online';render()}
 function oTable(){const st={};const L=ON.leagues.find(l=>l.id===ON.cur);for(const u of L.members)st[u]={u,w:0,l:0,d:0,rs:0,ra:0};
-  for(const g of ON.games){for(const [s,u] of [[0,g.a],[1,g.h]]){const x=st[u];if(!x)continue;x.rs+=g.sc[s];x.ra+=g.sc[1-s];if(g.res<0)x.d++;else if(g.res===s)x.w++;else x.l++}}
+  for(const a in ON.sum||{})for(const h in ON.sum[a].vs||{}){const v=ON.sum[a].vs[h],A=st[a],H=st[h];
+    if(A){A.w+=v.sw;A.l+=v.sl;A.d+=v.sd;A.rs+=v.rs;A.ra+=v.ra}if(H){H.w+=v.sl;H.l+=v.sw;H.d+=v.sd;H.rs+=v.ra;H.ra+=v.rs}}
   return Object.values(st).map(x=>({...x,pct:x.w+x.l?x.w/(x.w+x.l):0})).sort((a,b)=>b.pct-a.pct||b.w-a.w)}
 // SJ 2026-11-28: 친구 리그도 주간·연도별 리그와 같은 구조(감독실·라인업·일정·기록실·리그 정보 탭)
 // 친구 리그 기록실(SJ 2026-11-29): 경기 문서(pj: 시리즈 선수 기록)를 모아 주간·연도별 리그와 같은 기록실 L 모양으로
 let ONRL=null;
-function onRecL(L0){const me=ON.user&&ON.user.uid;if(!me||!L0)return null;if(ONRL&&ONRL.src===ON.games&&ONRL.lid===L0.id&&ONRL.tn===Object.keys(ON.teams||{}).length)return ONRL.L;
+function onRecL(L0){const me=ON.user&&ON.user.uid;if(!me||!L0)return null;if(ONRL&&ONRL.src===ON.sum&&ONRL.lid===L0.id)return ONRL.L;
  const us=[me,...(L0.members||[]).filter(u=>u!==me)],ix={};us.forEach((u,i)=>ix[u]=i);const COL=['#e07a45','#4f8fd8','#c8233a','#4fbf7d','#9b6bd6','#d9a441','#3bb3b3','#d06aa0','#8a8f98','#6b8e23'];
  const L={fr:1,teams:us.map((u,i)=>{const t=(ON.teams||{})[u];return {name:t?t.name+' ('+t.owner+')':(L0.memberNames||{})[u]||'?',color:COL[i%COL.length]}}),st:us.map(()=>({w:0,l:0,d:0,rs:0,ra:0})),ps:{}};
- const side=(x,ta,tb,sa,sb)=>{if(ta==null||tb==null)return;const A=L.st[ta],B=L.st[tb];A.rs+=sa;A.ra+=sb;B.rs+=sb;B.ra+=sa;if(sa>sb){A.w++;B.l++}else if(sb>sa){B.w++;A.l++}else{A.d++;B.d++}};
- for(const d of ON.games.slice().reverse()){const ta=ix[d.a],tb=ix[d.h];if(ta==null||tb==null)continue;
-  if(d.gl&&d.gl.length)for(const x of d.gl)side(0,ta,tb,x.sc[0],x.sc[1]);else if(d.sc)side(0,ta,tb,d.sc[0],d.sc[1]);
-  if(!d.pj)continue;let R;try{R=JSON.parse(d.pj)}catch(e){continue}
-  for(const r of R){const t=r.t===0?ta:tb,k=t+'|'+r.id,o=L.ps[k];if(!o){L.ps[k]={...r,t,pos:{...(r.pos||{})}};continue}
-   for(const f of ['ab','h','hr','rbi','bb','sb','outs','er','so','w','sv','e','a','run','bk','g','pg','gs','ph','pbb','phr','l'])if(r[f]!=null)o[f]=(o[f]||0)+r[f];
-   for(const p in r.pos||{})o.pos[p]=(o.pos[p]||0)+r.pos[p];
-   if(r.rb)o.rb=[...(o.rb||[]),...r.rb].slice(-5);if(r.rp)o.rp=[...(o.rp||[]),...r.rp].slice(-5);
-   if(r.g!=null){const run=(r.hs||0)===r.g?(o.hs||0)+r.hs:(r.hs||0);o.hs=run;o.hsx=Math.max(o.hsx||0,r.hsx||0,run)}}}
- ONRL={src:ON.games,lid:L0.id,tn:Object.keys(ON.teams||{}).length,L};return L}
+ for(const a in ON.sum||{}){const ta=ix[a];if(ta==null)continue;const Z=ON.sum[a];
+  for(const h in Z.vs||{}){const tb=ix[h],v=Z.vs[h];if(tb==null)continue;const A=L.st[ta],B=L.st[tb];A.w+=v.gw;A.l+=v.gl;A.d+=v.gd;B.w+=v.gl;B.l+=v.gw;B.d+=v.gd;A.rs+=v.rs;A.ra+=v.ra;B.rs+=v.ra;B.ra+=v.rs}
+  for(const k in Z.ps||{}){const i=k.indexOf('|'),t=ix[k.slice(0,i)];if(t==null)continue;const r=Z.ps[k];accPs(L.ps,t+'|'+r.id,{...r,t})}}
+ ONRL={src:ON.sum,lid:L0.id,L};return L}
 function vOnline(){useMode('on');
   const F=fb(),me=ON.user&&ON.user.uid,L=F&&ON.user?ON.leagues.find(l=>l.id===ON.cur):null,T=[['ofc','감독실'],['lu','라인업'],['sc','일정'],['st','기록실'],['lg','리그 정보']];
   const o=T.find(t=>t[0]===S.lgTab_on)||T[0],tb=`<div class="lgtabs2" role="tablist">${T.map(([k,n])=>`<button role="tab" aria-selected="${k===o[0]}" class="${k===o[0]?'on':''}" data-a="lgtab" data-g="on" data-k="${k}">${n}</button>`).join('')}</div>`;
@@ -225,6 +268,7 @@ function vOnline(){useMode('on');
   if(o[0]==='lg')return head+info;
   const noL=`<section class="band"><p class="note">참가한 리그 없음 · <button class="ghost" data-a="lgtab" data-g="on" data-k="lg">리그 정보</button>에서 만들기·참가</p></section>`;
   if(!L)return head+noL;
+  if(ON.loadedL!==L.id){ensureLeague();return head+`<section class="band"><p class="note">${esc(L.name)} 리그 불러오는 중…</p></section>`}
   const tname2=u=>{const t=ON.teams[u];return esc(t?t.name+' ('+t.owner+')':(L.memberNames||{})[u]||'?')};
   const chal=u=>`<button data-a="o-play" data-u="${esc(u)}" title="5판 3선승 · 마지막 경기 하이라이트">하이라이트</button><button class="ghost" data-a="o-quick" data-u="${esc(u)}" title="5판 3선승 결과만">결과만</button>`;
   const games=n=>ON.games.slice(0,n).map(g=>`<div class="${g.a===me||g.h===me?'me':''}"><span>${esc(g.an)}</span><b>${g.sw?`${g.sw[0]} : ${g.sw[1]} <small>(시리즈)</small>`:`${g.sc[0]} : ${g.sc[1]}`}</b><span>${esc(g.hn)}</span></div>`).join('')||'<p class="note">아직 경기 없음</p>';
@@ -234,7 +278,7 @@ function vOnline(){useMode('on');
   if(o[0]==='st'){const RL=onRecL(L);return head+recordsHTML(RL&&Object.keys(RL.ps).length?RL:null,()=>`<section class="band"><h3>최근 경기</h3><div class="res">${games(8)}</div></section>`+myTeamHTML(null,'on'))+(RL&&Object.keys(RL.ps).length?'':'<p class="note" style="margin:8px 4px">선수 기록은 이번 업데이트 이후 치른 친선전부터 쌓임</p>')}
   const mt=ON.teams[me],opp=tbl.filter(x=>x.u!==me&&ON.teams[x.u]);
   return head+`<section class="ofc"><div class="ofg">
-   <div class="ofp"><h3>내 팀</h3><table class="oft"><tr><td>순위</td><td><b>${rk||'-'}위</b> <small>${my.w||0}승 ${my.l||0}패${my.d?' '+my.d+'무':''}</small></td></tr><tr><td>등록 라인업</td><td>${mt?`평균 ${mt.ovr} · 코스트 ${mt.cost}`:'미등록'}${mt&&(()=>{try{return validateT(JSON.parse(mt.json)).length}catch(e){return 0}})()?' <b style="color:#ff8a7a">· 규칙이 바뀌어 재등록 필요</b>':''}</td></tr><tr><td>득실</td><td>${my.rs||0} / ${my.ra||0}</td></tr></table><div class="tools" style="margin-top:8px"><button class="playb" data-a="o-reg">내 라인업 등록/갱신</button></div></div>
+   <div class="ofp"><h3>내 팀</h3><table class="oft"><tr><td>순위</td><td><b>${rk||'-'}위</b> <small>${my.w||0}승 ${my.l||0}패${my.d?' '+my.d+'무':''}</small></td></tr><tr><td>등록 라인업</td><td>${mt?`평균 ${mt.ovr} · 코스트 ${mt.cost}`:'미등록'}${mt&&mt.lu&&(()=>{try{return validateT(JSON.parse(mt.lu)).length}catch(e){return 0}})()?' <b style="color:#ff8a7a">· 규칙이 바뀌어 재등록 필요</b>':''}</td></tr><tr><td>득실</td><td>${my.rs||0} / ${my.ra||0}</td></tr></table><div class="tools" style="margin-top:8px"><button class="playb" data-a="o-reg">내 라인업 등록/갱신</button></div></div>
    <div class="ofp"><h3>도전 상대 <small>5판 3선승</small></h3>${opp.length?`<table class="oft">${opp.slice(0,5).map(x=>`<tr><td>${tname2(x.u)} <small>${x.w}승 ${x.l}패</small></td><td><div class="btns">${chal(x.u)}</div></td></tr>`).join('')}</table>`:'<p class="note">라인업 등록한 상대 없음</p>'}</div>
    <div class="ofp"><h3>최근 경기</h3><div class="res">${games(5)}</div></div>
    <div class="ofp"><h3>순위</h3><table class="tbl ofst"><thead><tr><th></th><th class="l">구단</th><th>승</th><th>패</th><th>승률</th></tr></thead><tbody>${tbl.map((x,k)=>`<tr class="${x.u===me?'me':''}"><td>${k+1}</td><td class="l">${tname2(x.u)}</td><td>${x.w}</td><td>${x.l}</td><td>${f3(x.pct)}</td></tr>`).join('')}</tbody></table></div>
