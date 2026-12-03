@@ -2,7 +2,7 @@
 // ===== 프로호구 매니저 UI (시안 디자인 이식판) =====
 const $=s=>document.querySelector(s),vw=document.getElementById('view'),hdr=document.getElementById('hdr');
 const KEY='diamond-chronicle-v2';
-let S=null,G=null,packOut=null,flt={type:'',tier:'',line:'',year:'',q:'',sort:'ovr',all:false,lim:matchMedia('(max-width:700px)').matches?48:120};
+let S=null,G=null,packOut=null,flt={type:'',tier:'',v:'',line:'',year:'',q:'',sort:'ovr',all:false,lim:matchMedia('(max-width:700px)').matches?48:120};
 // 저장: 화면 전용 임시 값은 빼고 저장. 라인업은 S.team이 원본(S.lu 등은 화면용 사본)
 const TRANS=new Set(['lsFail','dkRen','bldNaming','dexBld','gaArm','gaRes','bauArm','tcPick','tcInfo','luTC','rcAll','rcP','cpOpen','glLim','synExOpen','bauOpen','bldMenu','bldFx','ofMore','dsRes','dsPred','reveal','luAna','phMsg','ntcView','cpPop','luLim','verMsg','ntcHide','dexFOpen','bldCode','bldImpMsg','msSub','msMsg','setbOpen','sel','modal','bmodal','bmslot','dexView','bldSel','bldClr','deckDel','deckName','mslot','mflip','msg','blkSel','synRes','recm','undo','cmpA','pkMsg','eqMore','eqSlot','cpMsg','toast','tdraw','ojoin','pkOut','lu','bench','rot','pen','abPick','ssel']);
 // 덱별 수정 시각(SJ 2026-11-29: PC에서 고친 덱이 폰에서 옛 내용으로 덮임) → 기기 간 합칠 때 더 최근에 고친 쪽이 이김(online.js mergeDecks)
@@ -868,6 +868,8 @@ function bldStrips(B){return `<div class="strip"><div class="sh">야수</div><di
  <div class="strip"><div class="sh">투수</div><div class="row scroll">${B.rot.map((x,i)=>(i?'<span class="arr" aria-hidden="true">›</span>':'')+boc('rot:'+i,'선발',{num:(i+1)+'번',cls:'sp'})).join('')}<span class="gap"></span>${PEN_RL.map((_,n)=>n+2).map((j,n)=>boc('pen:'+j,PEN_RL[n],{num:'중계'+(n+1),cls:'rp'})).join('')}<span class="gap"></span>${boc('pen:1','셋업',{cls:'su'})}${boc('pen:0','마무리',{cls:'cl'})}</div></div>`}
 // 가상덱 구단 목록은 계열 단위(SJ 2026-11-30): 연도를 바꿔도 선택 유지. 이름은 지금 구단(옛 이름들)
 const isPH=()=>matchMedia('(max-width:700px)').matches;
+// 컬렉션 구단 목록(SJ 2026-12-03: 과거 구단이 없음): 계보마다 지금 이름(옛 이름 전부). 한 번만 계산
+let LNF_=null;const LNFULL=()=>LNF_||(LNF_=LINES.map(l=>{const T={};for(const c of CARDS)if(c.line===l)T[c.team]=Math.max(T[c.team]||0,c.year);const ts=Object.entries(T).sort((x,y)=>y[1]-x[1]).map(x=>x[0]);return [l,ts.length>1?`${ts[0]}(${ts.slice(1).join('·')})`:(ts[0]||l)]}));
 let BLN_=null;const BLN=()=>{if(BLN_)return BLN_;const M={};for(const c of CARDS){if(!c.line)continue;const m=M[c.line]=M[c.line]||{};m[c.team]=Math.max(m[c.team]||0,c.year)}
  BLN_=Object.entries(M).map(([l,T])=>{const ts=Object.entries(T).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),cur=ts[0],old=ts.slice(1);return [l,old.length?`${cur}(${old.slice(0,3).join('·')}${old.length>3?' 등':''})`:cur]}).sort((a,b)=>a[1].localeCompare(b[1],'ko'));return BLN_};
 // 자리 추천(SJ 2026-11-30): 자리를 누르면 지금 필터 안에서 그 자리에 맞는 상위 카드(남은 코스트 안)
@@ -1281,12 +1283,12 @@ ABD.forEach(d=>{if(d[2]&&ABU[d[2]])d[6]=ABU[d[2]][1]});
 const cardHTML=(c,o={})=>card(c,{stats:1,pick:1,dim:o.dim});
 function fxHTML(T){const tc=teamColor(starters(T),T.fxsel,(T.bench||[]).map(id=>byId[id]).filter(Boolean));return tc.fx.length?`<span class="fxchips">${tc.fx.map(f=>`<span class="fxc fx-${f.g}" title="${f.g}등급 덱 효과"><i>${f.g}</i>${esc(f.name)} · ${esc(f.d)} <b>야수 +${f.b} / 투수 +${f.p}</b></span>`).join('')}</span>`:`덱 효과 없음 · 가장 많은 연도·구단 ${esc(tc.top.year?tc.top.year[0]:'-')} ${tc.top.year?tc.top.year[1]:0}명 (12명부터)`}
 function vCards(){const n=Object.keys(S.owned).length;
-  const q=flt.q.trim();let L=(flt.all?CARDS:own()).filter(c=>(!flt.type||c.type===flt.type)&&(!flt.tier||c.tier===flt.tier)&&(!flt.line||c.line===flt.line)&&(!flt.year||c.year===+flt.year)&&(!q||c.name.includes(q)));
+  const q=flt.q.trim();let L=(flt.all?CARDS:own()).filter(c=>(!flt.type||c.type===flt.type)&&(!flt.tier||c.tier===flt.tier)&&(!flt.v||(flt.v==='n'?!c.v:c.v===flt.v))&&(!flt.line||c.line===flt.line)&&(!flt.year||c.year===+flt.year)&&(!q||c.name.includes(q)));
   L=[...L].sort(flt.sort==='year'?(a,b)=>a.year-b.year||b.ovr-a.ovr:flt.sort==='cost'?(a,b)=>b.cost-a.cost||b.ovr-a.ovr:(a,b)=>b.ovr-a.ovr);
   const sl=(k,o,l)=>`<select data-f="${k}" aria-label="${l}">${o.map(([v,t])=>`<option value="${v}" ${String(flt[k])===String(v)?'selected':''}>${t}</option>`).join('')}</select>`;
   return `<section class="band"><div class="lhead"><h1>컬렉션 <small>${n.toLocaleString()} / ${CARDS.length.toLocaleString()}</small></h1></div>
-  <div class="filters"><input data-f="q" value="${esc(flt.q)}" placeholder="선수 이름" aria-label="선수 이름 검색">${sl('type',[['','타자+투수'],['B','타자'],['P','투수']],'유형')}${sl('tier',[['','모든 등급'],['N','노멀'],['S','스타'],['L','레전드']],'등급')}
-  ${sl('line',[['','모든 구단'],...LINES.map(l=>[l,l])],'구단')}${sl('year',[['','모든 연도'],...[...YEARS].reverse().map(y=>[y,y])],'연도')}${sl('sort',[['ovr','능력순'],['cost','코스트순'],['year','연도순']],'정렬')}
+  <div class="filters"><input data-f="q" value="${esc(flt.q)}" placeholder="선수 이름" aria-label="선수 이름 검색">${sl('type',[['','타자+투수'],['B','타자'],['P','투수']],'유형')}${sl('tier',[['','모든 등급'],['N','노멀'],['S','스타'],['L','레전드']],'등급')}${sl('v',[['','모든 종류'],['n','일반'],...Object.entries(VN)],'카드 종류')}
+  ${sl('line',[['','모든 구단'],...LNFULL()],'구단')}${sl('year',[['','모든 연도'],...[...YEARS].reverse().map(y=>[y,y])],'연도')}${sl('sort',[['ovr','능력순'],['cost','코스트순'],['year','연도순']],'정렬')}
   <label class="chk"><input type="checkbox" data-f="all" ${flt.all?'checked':''}> 미보유 카드도 보기</label></div>
   <p class="mini">${L.length.toLocaleString()}장</p><div class="grid">${L.slice(0,flt.lim).map(c=>cardHTML(c,{dim:!S.owned[c.id]})).join('')||'<p>해당 카드 없음.</p>'}</div>
   ${L.length>flt.lim?`<div class="btns" style="margin-top:16px"><button data-a="more">더 보기</button></div>`:''}</section>`}
