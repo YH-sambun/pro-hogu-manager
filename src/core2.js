@@ -65,7 +65,7 @@ const CH_WILD=1; // 커리어하이: 연도 무관으로 단일연도 인원에 
 const EX_MAX={B:1,P:1},exCount=ids=>{const n={B:0,P:0};for(const id of ids){const c=byId[baseId(id)];if(c&&c.v==='EX')n[c.type]++}return n},
   exErr=ids=>{const n=exCount(ids),e=[];if(n.B>EX_MAX.B)e.push(`EX 타자는 ${EX_MAX.B}명까지 가능(지금 ${n.B}명)`);if(n.P>EX_MAX.P)e.push(`EX 투수는 ${EX_MAX.P}명까지 가능(지금 ${n.P}명)`);return e},
   exTrim=cs=>{const keep=new Set();for(const t of ['B','P']){const x=cs.filter(c=>c&&c.v==='EX'&&c.type===t).sort((a,b)=>b.ovr-a.ovr).slice(0,EX_MAX[t]);x.forEach(c=>keep.add(c))}return cs.filter(c=>c&&(c.v!=='EX'||keep.has(c)))};
-const FILL_P=13,COST_CAP=150,ROSTER={bat:9,bench:3,sp:5,rp:8} // 2026-11-28 SJ: 벤치 3·불펜 8. 불펜: [마무리, 셋업, 중계1~6];
+const FILL_P=13,COST_CAP=150,ROSTER={bat:9,bench:4,sp:5,rp:7} // 2026-11-28 SJ: 벤치 3·불펜 8 → 2026-12-03 SJ: 투수를 생각보다 적게 써서 벤치 4·불펜 7. 불펜: [마무리, 셋업, 중계1~5];
 // 투구폼(SJ 2026-11-25): 언더핸드(U)·사이드암(S) 투수. 공개 기사·위키 명단 기준(스포츠경향·OSEN·위키백과 '사이드암'), 나머지는 오버·스리쿼터로 봄
 // [이름, U/S, 계보 제한, 시작 연도]. 동명이인은 계보·연도로 거름
 const ARM_LIST=[["이강철","U"],["박충식","U"],["박정현","U",["키움"]],["한희민","U"],["정대현","U",["SK","롯데"]],["김병현","U"],["박종훈","U",["SK"]],["고영표","U"],["우규민","U"],["이재곤","U"],["양현","U"],["김대우","U",["키움","삼성"],2011],["임창용","S"],["김현욱","S",["삼성","KIA"]],["조웅천","S"],["권오준","S"],["심창민","S"],["임경완","S"],["배장호","S"],["유동훈","S"],["손영민","S"],["마정길","S"],["나승현","S"],["조용훈","S"],["신정락","S"],["신승현","S"],["한현희","S"],["김성배","S"],["이재학","S"],["이태양","S",["NC"]],["임기영","S"],["서준원","S"],["최원준","S",["두산"],2017],["박민호","S"],["박준표","S"],["원종현","S"],["박치국","S"],["정우영","S"],["엄상백","S"],["강재민","S"],["신재영","S"],["오현택","S"],["신용운","S"],["임치영","S"],["김선규","S"],["정재원","S",["한화"]],["정대훈","S"],["김재영","S",["한화"]],["김기표","S"],["김동혁","S",["키움"]],["전우엽","S"],["변시원","S"],["박진태","S"],["박민석","S"],["이정호","S",["두산"]],["이강준","S"],["이영욱","S",["삼성","SK"]],["김대유","S"],["김창훈","S"],["임현준","S"]];
@@ -235,7 +235,7 @@ const yearKey=c=>(c.year<=1987?'1982-87':String(c.year))+' '+c.line;
 // 덱 효과(팀컬러): 계열마다 하나씩, 등급 S>A>B. Y=연도 계열, F=구단 계열, E=인연 계열(동문)
 const FX_FAM={Y:'연도',F:'구단',E:'인연'};
 // 2026-11-28 SJ: B 효과 조건 완화(연도 팀 덱 기준 약 30~70% 성립)하고 효과는 줄임. A 기준도 불펜 8명에 맞춤
-const BQ={reg:5,rl:3,sw:2,nat:4,sub:2,subA:4,lp:4,lpA:9,lb:4,hs:3,hsA:5,un:3};
+const BQ={reg:5,rl:3,sw:2,nat:4,sub:2,subA:4,lp:4,lpA:8,lb:4,hs:3,hsA:5,un:3}; // 2026-12-03 투수 13→12명: 좌완 왕국 A 9→8(비율 유지)
 function teamColor(cards,sel,bench){
   // 2026-11-26(SJ 확정): 팀컬러 기본은 벤치 포함 25명. 25명이 불가능한 올스타덱·골든글러브덱만 주전 20명(st).
   // 국가대표·이름 세트·좌완/좌타/잠수함·동문은 명단·보직 기준이라 주전(st)으로 셈. 코스트 보너스도 주전 기준 그대로
@@ -491,7 +491,7 @@ function simTeam(T,cond,fat){
     if(m!==1)c.r={...c.r,con:c.r.con*m,pow:c.r.pow*m,eye:c.r.eye*m};return {c,pos:x.pos}});
   const w=p=>p==='C'||p==='SS'||p==='CF'?1.3:1,fld=lu.filter(x=>x.pos!=='DH');
   const def=fld.reduce((s,x)=>s+defH(x.c,x.pos,2)*w(x.pos),0)/fld.reduce((s,x)=>s+w(x.pos),0)+(fx.def||0);
-  return {name:T.name,color:T.color,lu,bench:(T.bench||[]).map(id=>byId[id]).filter(Boolean).map(mod),sp:mod(byId[fatSP(T,fat)]),pen:T.pen.map(id=>mod(byId[id])),tired:fat?T.pen.filter(id=>(fat[id]||0)>=FAT.rpOut):[],def,tc,tac,fx,mgr:T.mgr||'',tcards:(T.tsel?[T.tsel]:(T.tcards||[])).slice(0,5),ctx:T.ctx||{}}}
+  return {name:T.name,color:T.color,lu,bench:(T.bench||[]).slice(0,ROSTER.bench).map(id=>byId[id]).filter(Boolean).map(mod),sp:mod(byId[fatSP(T,fat)]),pen:T.pen.slice(0,ROSTER.rp).map(id=>mod(byId[id])),tired:fat?T.pen.filter(id=>(fat[id]||0)>=FAT.rpOut):[],def,tc,tac,fx,mgr:T.mgr||'',tcards:(T.tsel?[T.tsel]:(T.tcards||[])).slice(0,5),ctx:T.ctx||{}}}
 
 function newPit(g,s,c,starter){if(starter&&g.ta[s].has('p1'))c={...c,r:{...c.r,sta:c.r.sta+10,stu:c.r.stu+3,kv:c.r.kv+3,hv:c.r.hv+3}};const T=g.t[s],tac=T.tac||TAC_DEF,fx=T.fx||{},cat=(T.lu.find(x=>x.pos==='C')||{}).c,bt=battery(c,cat);
   const L=starter?(16+c.r.sta*.16)*ERA_SP(c.year)*[1.2,1.1,1,.92,.85][tac.hook]*(fx.shook||1):(3+c.r.sta/20)*[1.2,1.1,1,.95,.9][tac.relief];
@@ -526,7 +526,7 @@ function manage(g,f){
   const sit=p.starter&&g.inn<=5?2:Math.abs(lead)>=5||lead<=-4?3:g.inn>=7&&lead>=0&&lead<=3?0:lead<0&&lead>=-3?4:Math.abs(lead)<=3?1:3,ord=[[0,1,4,2,3,5],[1,0,4,2,3,5],[2,3,4,1,0,5],[3,4,2,1,0,5],[4,1,2,3,0,5]][sit];
   const cand=ord.map(i=>T.pen[2+i]).filter(c=>c&&!g.used[f].has(c.id)),nx=cand.filter(c=>(c.fat||0)<30)[0]||cand[0]||(T.pen[1]&&!g.used[f].has(T.pen[1].id)?T.pen[1]:null)||(closer&&!g.used[f].has(closer.id)&&g.inn>=8?closer:null);
   if(nx){const ri=T.pen.indexOf(nx)-2;bring(g,f,nx,ri>=0&&ri===ord[0]?PEN_RL[ri]:'');if(ri===2&&sit===2)g.pit[f].L*=1.8}}
-const PEN_RL=['필승조','접전','롱릴리프','패전처리','추격조','전천후']; // 중계1~4 보직 이름
+const PEN_RL=['필승조','접전','롱릴리프','패전처리','추격조']; /* 2026-12-03 SJ: 불펜 7명, 전천후 칸 없앰 */ // 중계1~4 보직 이름
 function bring(g,f,c,role){g.pit[f]=newPit(g,f,c,false);say(g,`투수 교체: ${g.t[f].name} ${role?role+' ':''}${c.name}`,'c')}
 function score(g,r){g.sc[g.half]++;if(g.sc[g.half]===g.sc[1-g.half]+1){g.wrec=g.wrec||[null,null];g.wrec[g.half]=g.pit[g.half]} /* 2026-11-28 SJ: 승리 투수 = 마지막으로 리드를 잡을 때 그 팀 투수 */g.hr++;r.p.r++;g.bx[g.half][r.c.id].r++}
 function tCost(g,s){g.tc=g.tc||[];if(g.tc[s]==null){const T=g.t[s];g.tc[s]=[...T.lu.map(x=>x.c),...(T.bench||[]),T.sp,...(T.pen||[])].filter(Boolean).reduce((a,c)=>a+(c.cost||0),0)}return g.tc[s]}
