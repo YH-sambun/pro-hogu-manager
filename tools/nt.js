@@ -40,7 +40,7 @@ for(const c of D.cards){const n=c.n.replace(/#\d+$/,'');
 const base=D.cards.filter(c=>!c.v&&!c.tx),nm=c=>c.n.replace(/#\d+$/,'');
 const sortedO=base.map(c=>c.o).sort((a,b)=>a-b),pct=o=>{let lo=0,hi=sortedO.length;while(lo<hi){const m=(lo+hi)>>1;if(sortedO[m]<o)lo=m+1;else hi=m}return lo/sortedO.length};
 const CUT=[.25,.42,.56,.68,.78,.86,.92,.96,.985],costOf=o=>1+CUT.filter(x=>pct(o)>=x).length;
-const ovrOf=c=>{const r=c.r;return Math.round(c.k==='B'?r[0]*.28+r[1]*.27+r[2]*.13+r[4]*.1+r[5]*.14+r[6]*.05+r[3]*.03:(c.p==='SP'?(r[0]*.15+r[1]*.2+r[2]*.2+r[3]*.25+r[4]*.15+r[5]*.05):(r[0]*.2+r[1]*.25+r[2]*.2+r[3]*.25+r[5]*.1)))};
+const ovrOf=c=>{const r=c.r;return Math.round(c.k==='B'?(r[0]*.28+r[1]*.27+r[2]*.13+r[4]*.1+r[5]*.14+r[6]*.05)/.97 /* 2026-12-03 SJ: 타자 OVR 번트 제외 */:(c.p==='SP'?(r[0]*.15+r[1]*.2+r[2]*.2+r[3]*.25+r[4]*.15+r[5]*.05):(r[0]*.2+r[1]*.25+r[2]*.2+r[3]*.25+r[5]*.1)))};
 const KEEP=['ps','p','pt','hs','rg','b','un','no','h','img'],out=[],log=[];
 for(const [n,y,k,q={},st] of LIST){
   const L=base.filter(c=>nm(c)===n&&c.k===k&&(!q.t||c.t===q.t)&&(!q.b||c.b===q.b)).sort((a,b)=>Math.abs(a.y-y)-Math.abs(b.y-y)||b.o-a.o),src=L[0];

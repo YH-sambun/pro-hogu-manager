@@ -99,7 +99,7 @@ for(const y of Object.keys(raw).sort()){
 }
 function pick4(r){return ['2B','3B','SS','1B'][Math.floor(r()*4)]}
 // OVR, 코스트 (전체 분포의 백분위로)
-for(const c of cards){const r=c.r;c.o=Math.round(c.k==='B'?r[0]*.28+r[1]*.27+r[2]*.13+r[4]*.1+r[5]*.14+r[6]*.05+r[3]*.03:(c.p==='SP'?(r[0]*.15+r[1]*.2+r[2]*.2+r[3]*.25+r[4]*.15+r[5]*.05):(r[0]*.2+r[1]*.25+r[2]*.2+r[3]*.25+r[5]*.1)))}
+for(const c of cards){const r=c.r;c.o=Math.round(c.k==='B'?(r[0]*.28+r[1]*.27+r[2]*.13+r[4]*.1+r[5]*.14+r[6]*.05)/.97 /* 2026-12-03 SJ: 타자 OVR 번트 제외 */:(c.p==='SP'?(r[0]*.15+r[1]*.2+r[2]*.2+r[3]*.25+r[4]*.15+r[5]*.05):(r[0]*.2+r[1]*.25+r[2]*.2+r[3]*.25+r[5]*.1)))}
 // 코스트는 기존 기본 카드 분포 기준 백분위(새 카드가 분포를 바꾸지 않게)
 const J=JSON.parse(fs.readFileSync(outp));J.cards=J.cards.filter(c=>!c.tx);const base=J.cards.filter(c=>!c.v);
 const sorted=base.map(c=>c.o).sort((a,b)=>a-b),pct=o=>{let lo=0,hi=sorted.length;while(lo<hi){const m=(lo+hi)>>1;if(sorted[m]<o)lo=m+1;else hi=m}return lo/sorted.length};
@@ -118,7 +118,7 @@ for(const c of cards){if(!c.tx)continue;st.후보++;const n=nm(c),opp=idx[c.y+'|
   const act=x=>(ACT[c.y+'|'+n]||new Set()).has(x.by);
   const other=live.filter(x=>o.b?x.by!==o.b&&act(x):false);
   if(DUP.has(c.y+'|'+c.t+'|'+n+'|'+c.k)||(o.b&&other.length)||(!o.b&&live.filter(act).length>1)){st.동명이인++;homo.push(`${c.y} ${c.t} ${n}(${c.k}) 후보 ${live.map(x=>x.by+x.k+x.hs).join(',')}`);continue}
-  const r=c.r;c.o=Math.round(c.k==='B'?r[0]*.28+r[1]*.27+r[2]*.13+r[4]*.1+r[5]*.14+r[6]*.05+r[3]*.03:(c.p==='SP'?(r[0]*.15+r[1]*.2+r[2]*.2+r[3]*.25+r[4]*.15+r[5]*.05):(r[0]*.2+r[1]*.25+r[2]*.2+r[3]*.25+r[5]*.1)));
+  const r=c.r;c.o=Math.round(c.k==='B'?(r[0]*.28+r[1]*.27+r[2]*.13+r[4]*.1+r[5]*.14+r[6]*.05)/.97 /* 2026-12-03 SJ: 타자 OVR 번트 제외 */:(c.p==='SP'?(r[0]*.15+r[1]*.2+r[2]*.2+r[3]*.25+r[4]*.15+r[5]*.05):(r[0]*.2+r[1]*.25+r[2]*.2+r[3]*.25+r[5]*.1)));
   c.c=1+CUT.filter(x=>pct(c.o)>=x).length;c.l=o.l;for(const f of ['b','un','hs','rg','img'])if(o[f]!=null)c[f]=o[f];
   // 이름 접미사: 같은 팀·연도 안에서 겹치지 않게
   const used=new Set(J.cards.filter(x=>x.y===c.y&&x.t===c.t).map(x=>x.n));let nn=n,i=1;while(used.has(nn))nn=n+'#'+(++i);c.n=nn;

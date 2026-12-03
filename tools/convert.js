@@ -93,7 +93,7 @@ for(const y of Object.keys(raw).sort()){
 }
 function pick4(r){return ['2B','3B','SS','1B'][Math.floor(r()*4)]}
 // OVR, 코스트 (전체 분포의 백분위로)
-for(const c of cards){const r=c.r;c.o=Math.round(c.k==='B'?r[0]*.28+r[1]*.27+r[2]*.13+r[4]*.1+r[5]*.14+r[6]*.05+r[3]*.03:(c.p==='SP'?(r[0]*.15+r[1]*.2+r[2]*.2+r[3]*.25+r[4]*.15+r[5]*.05):(r[0]*.2+r[1]*.25+r[2]*.2+r[3]*.25+r[5]*.1)))}
+for(const c of cards){const r=c.r;c.o=Math.round(c.k==='B'?(r[0]*.28+r[1]*.27+r[2]*.13+r[4]*.1+r[5]*.14+r[6]*.05)/.97 /* 2026-12-03 SJ: 타자 OVR 번트 제외 */:(c.p==='SP'?(r[0]*.15+r[1]*.2+r[2]*.2+r[3]*.25+r[4]*.15+r[5]*.05):(r[0]*.2+r[1]*.25+r[2]*.2+r[3]*.25+r[5]*.1)))}
 const sorted=cards.map(c=>c.o).sort((a,b)=>a-b),pct=o=>{let lo=0,hi=sorted.length;while(lo<hi){const m=(lo+hi)>>1;if(sorted[m]<o)lo=m+1;else hi=m}return lo/sorted.length};
 const CUT=[.25,.42,.56,.68,.78,.86,.92,.96,.985]; // 1~10 코스트 경계
 for(const c of cards){const q=pct(c.o);c.c=1+CUT.filter(x=>q>=x).length}

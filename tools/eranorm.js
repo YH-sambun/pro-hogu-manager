@@ -6,7 +6,7 @@
 // 사용: node tools/eranorm.js data/cards.json   (adv.js 다음에 실행)
 const fs=require('fs');const cp=process.argv[2];const D=JSON.parse(fs.readFileSync(cp));
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-const OV=c=>{const r=c.r;return Math.round(c.k==='B'?r[0]*.28+r[1]*.27+r[2]*.13+r[4]*.1+r[5]*.14+r[6]*.05+r[3]*.03:(c.p==='SP'?(r[0]*.15+r[1]*.2+r[2]*.2+r[3]*.25+r[4]*.15+r[5]*.05):(r[0]*.2+r[1]*.25+r[2]*.2+r[3]*.25+r[5]*.1)))};
+const OV=c=>{const r=c.r;return Math.round(c.k==='B'?(r[0]*.28+r[1]*.27+r[2]*.13+r[4]*.1+r[5]*.14+r[6]*.05)/.97 /* 2026-12-03 SJ: 타자 OVR 번트 제외 */:(c.p==='SP'?(r[0]*.15+r[1]*.2+r[2]*.2+r[3]*.25+r[4]*.15+r[5]*.05):(r[0]*.2+r[1]*.25+r[2]*.2+r[3]*.25+r[5]*.1)))};
 // 1) 이전 보정 되돌리기
 for(const c of D.cards)if(c.rn){const o0=OV(c);c.r=c.r.map((v,i)=>v-(c.rn[i]||0));if(c.r0)c.r0=c.r0.map((v,i)=>v-(c.rn[i]||0));c.o+=OV(c)-o0;if(c.o0!=null)c.o0+=OV(c)-o0;delete c.rn}
 const KEYS={B:[0,1,2,4,5,6],P:[0,1,2,3,5]},REF=[2015,2026],WIN=2;

@@ -19,7 +19,7 @@ for(const y in raw){const B={pa:0,ab:0,h:0,d:0,t:0,hr:0,bb:0,hbp:0,so:0},Q={tbf:
   LG[y]={babip:(B.h-B.hr)/(B.ab-B.so-B.hr),obp,woba:w,scale:obp/w,rpa:Q.r/B.pa,era,whip:(Q.h+Q.bb)/Q.ip,cfip:era-(13*Q.hr+3*(Q.bb+Q.hbp)-2*Q.so)/Q.ip,
     lob:(Q.h+Q.bb+Q.hbp-Q.r)/(Q.h+Q.bb+Q.hbp-1.4*Q.hr),pbab:(Q.h-Q.hr)/(Q.tbf-Q.so-Q.bb-Q.hbp-Q.hr)}}
 const nm=c=>c.n.replace(/#\d+$/,''),key=c=>c.y+'|'+c.t+'|'+c.n+'|'+c.k;
-const OV=c=>{const r=c.r;return Math.round(c.k==='B'?r[0]*.28+r[1]*.27+r[2]*.13+r[4]*.1+r[5]*.14+r[6]*.05+r[3]*.03:(c.p==='SP'?(r[0]*.15+r[1]*.2+r[2]*.2+r[3]*.25+r[4]*.15+r[5]*.05):(r[0]*.2+r[1]*.25+r[2]*.2+r[3]*.25+r[5]*.1)))};
+const OV=c=>{const r=c.r;return Math.round(c.k==='B'?(r[0]*.28+r[1]*.27+r[2]*.13+r[4]*.1+r[5]*.14+r[6]*.05)/.97 /* 2026-12-03 SJ: 타자 OVR 번트 제외 */:(c.p==='SP'?(r[0]*.15+r[1]*.2+r[2]*.2+r[3]*.25+r[4]*.15+r[5]*.05):(r[0]*.2+r[1]*.25+r[2]*.2+r[3]*.25+r[5]*.1)))};
 // 원래 능력치 복원(재실행 대비)
 for(const c of D.cards){if(c.r0){c.r=c.r0.slice();delete c.r0}delete c.sx;if(c.o0!=null){c.o=c.o0;delete c.o0}}
 // 반영 강도(SJ 2026-11-26: 세게). 능력치당 최대 ±CAP

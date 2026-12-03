@@ -9,7 +9,7 @@
 const fs=require('fs'),[,,cp,rp]=process.argv,D=JSON.parse(fs.readFileSync(cp)),raw=JSON.parse(fs.readFileSync(rp));
 const num=v=>{if(v==null||v==='-'||v==='')return 0;v=String(v).replace(/,/g,'');const m=v.match(/^(\d+)\s+(\d)\/3$/);if(m)return +m[1]+m[2]/3;const f=v.match(/^(\d)\/3$/);if(f)return f[1]/3;return +v||0};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-const OV=c=>{const r=c.r;return Math.round(c.k==='B'?r[0]*.28+r[1]*.27+r[2]*.13+r[4]*.1+r[5]*.14+r[6]*.05+r[3]*.03:(c.p==='SP'?(r[0]*.15+r[1]*.2+r[2]*.2+r[3]*.25+r[4]*.15+r[5]*.05):(r[0]*.2+r[1]*.25+r[2]*.2+r[3]*.25+r[5]*.1)))};
+const OV=c=>{const r=c.r;return Math.round(c.k==='B'?(r[0]*.28+r[1]*.27+r[2]*.13+r[4]*.1+r[5]*.14+r[6]*.05)/.97 /* 2026-12-03 SJ: 타자 OVR 번트 제외 */:(c.p==='SP'?(r[0]*.15+r[1]*.2+r[2]*.2+r[3]*.25+r[4]*.15+r[5]*.05):(r[0]*.2+r[1]*.25+r[2]*.2+r[3]*.25+r[5]*.1)))};
 const LG={};
 for(const y in raw){const B={pa:0,ab:0,h:0,d:0,t:0,hr:0,bb:0},Q={tbf:0,h:0,hr:0,bb:0,so:0};
   for(const t in raw[y]){for(const r of raw[y][t].H||[]){B.pa+=num(r[4]);B.ab+=num(r[5]);B.h+=num(r[6]);B.d+=num(r[7]);B.t+=num(r[8]);B.hr+=num(r[9]);B.bb+=num(r[13])}

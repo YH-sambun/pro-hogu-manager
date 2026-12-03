@@ -9,7 +9,7 @@ const MVP=new Set('박철순1982 이만수1983 최동원1984 김성한1985 선�
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)), X=v=>(v-70)/30;
 let MEN_K=.4;const MEN_B=85,MEN_P=77; // 승부처(득점권·7회 이후 2점 차 이내) 정신력 계수(2026-11-27 SJ: .2→.4, 평균 정신력(타 85·투 77) 기준 차이만 2배라 리그 평균 득점은 그대로). 1루에만 주자면 절반
 let rnd=Math.random;const pick=a=>a[Math.floor(rnd()*a.length)];
-let CARDS=[],byId={},TEAMYEARS={};
+let CARDS=[],byId={},TEAMYEARS={};const SCALE_F={B:[],P:[]}; // 능력치별 보이는 값 배율(loadCards에서 계산)
 const TIER={N:'노멀',S:'스타',L:'레전드'};
 const GRADE=v=>v>=115?'SS+':v>=110?'SS':v>=100?'S+':v>=90?'S':v>=80?'A':v>=70?'B':v>=60?'C':'D';
 const COND=[null,{n:'최악',m:-.2},{n:'나쁨',m:-.1},{n:'보통',m:0},{n:'좋음',m:.04},{n:'최상',m:.08}];
@@ -85,12 +85,29 @@ function loadCards(json){
   {const PN={},BASE={};for(const c of json.cards){if(c.v||c.tx)continue;const k=c.y+'|'+c.t;BASE[k]=BASE[k]||c;if(c.k==='P')PN[k]=(PN[k]||0)+1}
    const SN=['김','이','박','최','정','강','조','윤','장'],add=[];for(const k in BASE){const n=PN[k]||0,b=BASE[k];if(b.y<=1987)continue; /* 1982~87은 단일연도를 한 묶음(yearKey)으로 세서 투수가 충분 */for(let i=0;i<FILL_P-n;i++)add.push({n:SN[i]+b.t,y:b.y,t:b.t,l:b.l,k:'P',p:'RP',r:[40,35,35,35,30,40],s:[9,0,0,0,0,0,0,0],o:35,c:1,h:'a',v:'FL'})}
    json={...json,cards:[...json.cards,...add]}}
+  const KMH0={};for(const c of json.cards)if(!c.v&&c.k==='P')KMH0[c.y+'|'+c.t+'|'+c.n]=c.r[0]; // 2026-12-03 SJ: km/h 같은 실제 수치는 특별 카드도 같은 연도·구단·이름 일반 카드 구속으로
+  // 2026-12-04 SJ: 보이는 능력치 재조정(능력치별 배율)
+  //  능력치마다 '특수 카드까지 포함한 최고 카드 + 덱 효과(단일연도 S·단일구단 A: 투수 +6, 타자 +8) = 100'이 되게 배율 F를 잡음
+  //  일반 카드 = (99 상한 없는 실제 값 c.r+c.uo, tools/uncap.js) × F. 특수 카드 = 그 위에 고정 보너스만(EX·RN +5, AS·CH +3, GG +2). MVP +3(체력 제외)
+  //  경기 엔진도 이 숫자를 씀. 다만 엔진의 '리그 평균 = 70' 기준점을 능력치마다 70×F로 옮김(ri = 보이는 값 + 70×(1-F)). 1점당 효과는 그대로라 덱 효과·육성·스킬·장비 +N은 보이는 그대로 반영
+  //  OVR = 재조정한 능력치로 다시 계산(타자 번트 제외). 코스트·구속(km/h)은 그대로(일반 카드 실제 기록 기준)
+  const NB={};for(const c of json.cards)if(!c.v)NB[c.y+'|'+c.t+'|'+c.n]=c;
+  const NOM={EX:5,RN:5,AS:3,CH:3},GGI={B:[0,1,5],P:[1,2,3]},DECKV={B:8,P:6},TRU=c=>c.r.map((v,i)=>v+((c.uo||[])[i]||0)),
+    NBO=c=>{const x=NB[c.y+'|'+c.t+'|'+c.n];return x&&x.k===c.k?x:c},
+    DIF=(c,nb)=>c===nb?c.r.map(()=>0):NOM[c.v]!=null?c.r.map((v,i)=>{const d=v-nb.r[i];return d>=0?Math.min(NOM[c.v],d):d}):c.v==='GG'?c.r.map((v,i)=>c.gb&&GGI[c.k==='B'?'B':'P'].includes(i)?Math.min(2,Math.max(0,v-nb.r[i])):0):c.r.map((v,i)=>Math.max(0,v-nb.r[i]-((nb.uo||[])[i]||0))),
+    MVA=(c,keys,i)=>MK.has(c.y+'|'+c.t+'|'+c.n)&&keys[i]!=='sta'?3:0;
+  for(const T of ['B','P'])SCALE_F[T]=[];
+  for(const c of json.cards){const T=c.k==='B'?'B':'P',keys=T==='B'?BK:PKEY,nb=NBO(c),t=TRU(nb),d=DIF(c,nb);keys.forEach((k,i)=>{if(t[i]>0){const f=(100-DECKV[T]-d[i]-MVA(c,keys,i))/t[i];if(SCALE_F[T][i]==null||f<SCALE_F[T][i])SCALE_F[T][i]=f}})}
+  const OVF=(k,p,r)=>Math.round(k==='B'?(r.con*.28+r.pow*.27+r.eye*.13+r.spd*.1+r.def*.14+r.men*.05)/.97:(p==='SP'?(r.vel*.15+r.stu*.2+r.brk*.2+r.ctl*.25+r.sta*.15+r.men*.05):(r.vel*.2+r.stu*.25+r.brk*.2+r.ctl*.25+r.men*.1))),
+    SHV=(T,keys)=>Object.fromEntries(keys.map((k,i)=>[k,Math.round(70*(1-SCALE_F[T][i]))]));
   CARDS=json.cards.map(c=>{
-    const RT=rates(c.x),name=c.n.replace(/#\d+$/,''),r={},keys=c.k==='B'?BK:PKEY;keys.forEach((k,i)=>r[k]=c.r[i]);
-    const mvp=MK.has(c.y+'|'+c.t+'|'+c.n);if(mvp)for(const k in r)if(k!=='sta')r[k]=Math.min(99,r[k]+3);
+    const RT=rates(c.x),name=c.n.replace(/#\d+$/,''),r={},rd={},keys=c.k==='B'?BK:PKEY,nb=NBO(c),TT=c.k==='B'?'B':'P',F=SCALE_F[TT],tr=TRU(nb),dd=DIF(c,nb),KS=F[5],SH=SHV(TT,keys);
+    keys.forEach((k,i)=>{r[k]=c.r[i];rd[k]=Math.round(F[i]*tr[i])+dd[i]});
+    const mvp=MK.has(c.y+'|'+c.t+'|'+c.n);if(mvp)for(const k in r)if(k!=='sta'){r[k]=Math.min(120,r[k]+3);rd[k]+=3}const ovd=OVF(c.k,c.p,rd),ri=Object.fromEntries(keys.map(k=>[k,rd[k]+SH[k]]));
+    const psd=c.ps?Object.fromEntries(Object.entries(c.ps).map(([p,v])=>[p,v==null?v:Math.round(KS*((nb.ps&&nb.ps[p]!=null)?nb.ps[p]:v)+(v-((nb.ps&&nb.ps[p]!=null)?nb.ps[p]:v)))])):null;
     const cost=Math.min(10,c.c+(mvp?1:0));
-    return {id:c.y+'-'+c.t+'-'+c.n+(c.v?'·'+c.v:''),v:c.v||null,gg:c.gg||null,name,year:c.y,team:c.t,line:c.l,type:c.k,pos:c.p,ps:c.ps||null,r,pt:c.pt||null,pu:c.pu||null,pe:c.pe||null,s:c.s,cost,ovr:c.o+(mvp?2:0),mvp,
-      tier:cost>=9?'L':cost>=6?'S':'N',kmh:c.k==='P'?Math.round(128+c.r[0]*.27):null,img:c.img||null,hs:c.hs||null,reg:RGRP[c.rg]||c.rg||null,rg0:c.rg||null,pat:c.pat!=null?c.pat:null,b:c.b||null,un:c.un||null,mx:c.mx?1:null,sx:c.sx||null,pz:c.pz||0,h:c.h||null,ph:c.h?('def'.includes(c.h)?'L':'R'):null,bh:c.h?({a:'R',b:'L',c:'S',d:'R',e:'L',f:'S'})[c.h]:null,tw:c.tw?1:0,fg:c.fg?1:0,pq:c.pq||null,bq:c.bq||null,aq:c.aq?1:0,gm:c.gm||null,sm:c.sm||null,dh:c.dh||null,st:RT,xb:c.k==='B'?xbhOf(c.x,c.y):null,bo:c.k==='B'?boOf(r,RT):null}});
+    return {id:c.y+'-'+c.t+'-'+c.n+(c.v?'·'+c.v:''),v:c.v||null,gg:c.gg||null,name,year:c.y,team:c.t,line:c.l,type:c.k,pos:c.p,ps:psd,psi:psd?Object.fromEntries(Object.entries(psd).map(([p,v])=>[p,v==null?v:v+SH.def])):null,r:rd,ri,pt:c.pt||null,pu:c.pu||null,pe:c.pe||null,s:c.s,cost,ovr:ovd,mvp,
+      tier:cost>=9?'L':cost>=6?'S':'N',kmh:c.k==='P'?Math.round(128+(KMH0[c.y+'|'+c.t+'|'+c.n]!=null?KMH0[c.y+'|'+c.t+'|'+c.n]:c.r[0])*.27):null,img:c.img||null,hs:c.hs||null,reg:RGRP[c.rg]||c.rg||null,rg0:c.rg||null,pat:c.pat!=null?c.pat:null,b:c.b||null,un:c.un||null,mx:c.mx?1:null,sx:c.sx||null,pz:c.pz||0,h:c.h||null,ph:c.h?('def'.includes(c.h)?'L':'R'):null,bh:c.h?({a:'R',b:'L',c:'S',d:'R',e:'L',f:'S'})[c.h]:null,tw:c.tw?1:0,fg:c.fg?1:0,pq:c.pq||null,bq:c.bq||null,aq:c.aq?1:0,gm:c.gm||null,sm:c.sm||null,dh:c.dh||null,st:RT,xb:c.k==='B'?xbhOf(c.x,c.y):null,bo:c.k==='B'?boOf(rd,RT):null}});
   // 선수 단위 키: 이름+출신고. 1군 중복 검사는 pkt(c)=pk+유형으로 함(투타 겸업 선수는 타자 1장+투수 1장 가능). 출신고가 없으면 같은 이름·같은 유형 카드에 출신고가 하나뿐일 때 그 값을, 아니면 유형을 씀
   const HS={};for(const c of CARDS)if(c.hs){const k=c.name+'|'+c.type;(HS[k]=HS[k]||new Set()).add(c.hs)}
   for(const c of CARDS){const h=HS[c.name+'|'+c.type];c.pk=c.name+'|'+(c.hs||(h&&h.size===1?[...h][0]:c.type))}
@@ -155,9 +172,9 @@ const muKey=(pc,bh)=>{const ph=pc.ph||'R',b=bh==='S'?(ph==='R'?'L':'R'):(bh||'R'
 const SABC=[[0,1,0],[0,1,0],[0,1,0],[0,1,0]],SAB=(q,i)=>SABC[i][0]+SABC[i][1]*(q-SABC[i][2]);
 const RTDC={};function RTD(key){if(RTDC[key])return RTDC[key];const o=RTDC[key]={B:{},P:{}};if(!TEAMYEARS[key])return o;let T;try{T=simTeam(teamYear(key))}catch(e){return o}
   const acc=(m,a,b)=>{for(const k in a)if(typeof a[k]==='number'&&typeof b[k]==='number'){m[k]=m[k]||[0,0];m[k][0]+=a[k]-b[k];m[k][1]++}};const mB={},mP={};
-  for(const x of T.lu||[])if(x.c)acc(mB,x.c.r,byId[x.c.id].r);for(const c of [...(T.sp?[].concat(T.sp):[]),...(T.rot||[]),...(T.pen||[])])if(c&&c.r&&byId[c.id])acc(mP,c.r,simR(byId[c.id]));
+  for(const x of T.lu||[])if(x.c)acc(mB,x.c.r,byId[x.c.id].ri||byId[x.c.id].r);for(const c of [...(T.sp?[].concat(T.sp):[]),...(T.rot||[]),...(T.pen||[])])if(c&&c.r&&byId[c.id])acc(mP,c.r,simR(byId[c.id]));
   for(const k in mB)o.B[k]=mB[k][0]/mB[k][1];for(const k in mP)o.P[k]=mP[k][0]/mP[k][1];return o}
-const baseR=c=>{const r={...c.r};if(c.mvp)for(const k in r)if(k!=='sta'&&typeof r[k]==='number')r[k]-=3;return r};
+const baseR=c=>{const r={...(c.ri||c.r)};if(c.mvp)for(const k in r)if(k!=='sta'&&typeof r[k]==='number')r[k]-=3;return r};
 function qRaw(q){const r=q.r,kv=r.kv!=null?r.kv:r.stu,hv=r.hv!=null?r.hv:r.stu,bk=r.bk!=null?r.bk:70,ctl=r.ctl,v=[0,0,0,0];
   for(const [bh,w] of [['R',.6],['L',.4]]){const AR=arsOf(q,bh);v[0]+=w*cl(LG.k+(kv-70)*.011+.01*RTIER(kv)+AR.k,.04,.45);v[1]+=w*cl(LG.bb-(ctl-70)*.0045-.004*RTIER(ctl),.015,.22);v[2]+=w*cl(LG.hr-(hv-70)*.0005-(ctl-PW_C)*PW_CH-.0015*RTIER(hv),.008,.05)*AR.hr;
     v[3]+=w*cl(LG.babip-(hv-70)*PW_HB-(bk-PW_C)*PW_BB-(ctl-PW_C)*PW_CB-.0025*RTIER(hv),.24,.36)*AR.ba}return v}
@@ -175,7 +192,7 @@ function arsOf(pc,bh){const key=muKey(pc,bh);pc._ar=pc._ar||{};if(pc._ar[key])re
   for(const f of ['F','B']){const L=fam[f],W=L.reduce((s,p)=>s+p.u,0)||1,tot=fam.B.length?(f==='B'?fB:1-fB):f==='F'?1:0;
     for(const p of L){const sh=tot*p.u/W;k+=sh*p.x[1]*p.e*(p.v-PT_C)*PT_KC;gb+=sh*p.x[0]*(p.x[0]>0?p.e*Math.max(.3,p.v/78):1);hr+=sh*p.x[2]*Math.max(0,72-p.v)/10;if(PTBA[p.t])ba+=sh*(PTBA[p.t][mi]-1);if(p.t==='너클볼')wp+=sh*1.6}}
   return pc._ar[key]={k,gb:cl(gb,.3,.66),hr:hr*PT_HR0,wp,ba}}
-function simR(c,r){r=r||c.r;return c.type==='B'?{con:r.con,pow:r.pow,eye:r.eye,spd:r.spd,def:r.def,men:r.men,bun:r.bun}:{stu:r.vel*.3+r.stu*.35+r.brk*.35,kv:r.vel*.55+r.brk*.45,ars:ptGrades(c,r.brk,r.vel),pu:c.pu||null,pe:c.pe||null,hv:r.stu,bk:r.brk,gb:gbOf(c,r),ctl:r.ctl,sta:r.sta,men:r.men,ptT:ptTier(c,r)}}
+function simR(c,r){r=r||c.ri||c.r;return c.type==='B'?{con:r.con,pow:r.pow,eye:r.eye,spd:r.spd,def:r.def,men:r.men,bun:r.bun}:{stu:r.vel*.3+r.stu*.35+r.brk*.35,kv:r.vel*.55+r.brk*.45,ars:ptGrades(c,r.brk,r.vel),pu:c.pu||null,pe:c.pe||null,hv:r.stu,bk:r.brk,gb:gbOf(c,r),ctl:r.ctl,sta:r.sta,men:r.men,ptT:ptTier(c,r)}}
 // 타순 적성: T 테이블세터(1·2번), C 클린업(3~6번), L 하위 타선(7~9번, 누구나 가능). 적성 밖 타순이면 교타·장타·선구 -10%
 // 실제 기록 기준: 100타석 이상에서 출루율 .330 이상 → 테이블세터, OPS .700 이상 → 클린업(둘 다 가능). 기록이 없으면 능력치로 추정
 const pkt=c=>c.pk+'|'+c.type;
@@ -236,6 +253,53 @@ const yearKey=c=>(c.year<=1987?'1982-87':String(c.year))+' '+c.line;
 const FX_FAM={Y:'연도',F:'구단',E:'인연'};
 // 2026-11-28 SJ: B 효과 조건 완화(연도 팀 덱 기준 약 30~70% 성립)하고 효과는 줄임. A 기준도 불펜 8명에 맞춤
 const BQ={reg:5,rl:3,sw:2,nat:4,sub:2,subA:4,lp:4,lpA:8,lb:4,hs:3,hsA:5,un:3}; // 2026-12-03 투수 13→12명: 좌완 왕국 A 9→8(비율 유지)
+// 덱 효과 계열(SJ 2026-12-03): 타자·투수 능력치를 성격별로 묶음. 계열 보너스는 그 능력치만 오름
+const FXG={ctl:{n:'컨트롤',B:['con'],P:['ctl']},pow:{n:'파워',B:['pow'],P:['stu']},spd:{n:'스피드',B:['spd'],P:['vel']},tec:{n:'테크닉',B:['eye'],P:['brk']},men:{n:'멘탈',B:['men'],P:['men']},fnd:{n:'기본기',B:['def','bun'],P:['sta']}};
+const fxSg=v=>v>=0?'+'+v:String(v);
+// 효과 한 덩어리(part): gx=계열 보너스, side='B'|'P'(그쪽만), who='SP'|'RP'(투수 보직), only=해당 선수 키. 일반 효과는 part 하나(x.gx·x.side)
+const fxParts=x=>x.parts||[{gx:x.gx||{},side:x.side,who:x.who,only:x.only}];
+function fxMap(L,side,role){const m={},K=side==='B'?BK:PKEY;for(const x of L){if(x.sit)continue;if(!x.only){if(x.side!==(side==='B'?'P':'B')){const a=side==='B'?x.b:x.p;if(a)for(const k of K)if(k!=='sta')m[k]=(m[k]||0)+a}}
+  for(const pt of fxParts(x)){if(pt.only||(pt.side&&pt.side!==side)||(pt.who&&role&&pt.who!==role))continue;for(const g in pt.gx||{})for(const k of FXG[g][side])m[k]=(m[k]||0)+pt.gx[g]}}return m}
+const FX_WHO={SP:'선발',RP:'불펜'};
+function fxPartText(pt){const t=Object.keys(pt.gx||{}).map(g=>`${FXG[g].n} ${fxSg(pt.gx[g])}`).join(' · ');if(!t)return '';return (pt.only?'해당 선수 ':pt.who?FX_WHO[pt.who]+' ':pt.side==='B'?'야수 ':pt.side==='P'?'투수 ':'')+t}
+function fxText(x){const t=[];if(x.b||x.p)t.push(x.b===x.p&&!x.side?`전체 +${x.b}`:x.side==='P'?`투수 전체 +${x.p}`:x.side==='B'?`야수 전체 +${x.b}`:`야수 전체 +${x.b} · 투수 전체 +${x.p}`);
+  if(x.parts)for(const pt of x.parts){const s=fxPartText(pt);if(s)t.push(s)}else{const s=Object.keys(x.gx||{}).map(g=>`${FXG[g].n} ${fxSg(x.gx[g])}`).join(' · ');if(s)t.push((x.b||x.p)?s:((x.side==='B'?'야수 ':x.side==='P'?'투수 ':'')+s))}
+  const s=t.join(' · ')||'없음';return x.lab?`${x.lab}: ${s}`:s}
+function fxSum(fx){const L=fx.filter(x=>!x.only&&!x.sit&&!x.parts),O=fx.filter(x=>x.only||x.sit||x.parts).map(x=>`${x.name}(${x.txt})`);const gx={};let b=0,p=0;for(const x of L){if(x.side!=='P')b+=x.b;if(x.side!=='B')p+=x.p;for(const g in x.gx||{})if(!x.side)gx[g]=(gx[g]||0)+x.gx[g]}
+  const o=L.filter(x=>x.side).map(x=>x.txt);return [L.length?fxText({b,p,gx}):'',...o,...O].filter(t=>t&&t!=='없음').join(' / ')||'없음'}
+function fxScore(x){let s=(x.b||0)*6+(x.p||0)*5;for(const pt of fxParts(x))for(const g in pt.gx||{})s+=pt.gx[g]*((pt.side==='P'?0:g==='fnd'?1:FXG[g].B.length)+(pt.side==='B'?0:FXG[g].P.length))*(pt.only?.4:pt.who?.5:1);return s*(x.sit?.5:1)}
+function fxHit(k,c){return k==='RL'?c.type==='B'&&c.ph==='R'&&c.bh==='L':k==='SW'?c.type==='B'&&c.bh==='S':k==='posC'?c.type==='B'&&c.pos==='C':k.startsWith('reg:')?c.reg===k.slice(4):k.startsWith('hs:')?c.hs===k.slice(3):k.startsWith('un:')?c.un===k.slice(3):false}
+// 카드 c의 능력치 k에 붙는 덱 효과(전 능력치 + 계열 + 해당 선수 전용). tc=teamColor 결과, role='SP'|'RP'(투수 보직, 없으면 카드 포지션)
+function fxK(tc,c,k,role){if(!tc)return 0;const side=c.type==='B'?'B':'P';role=role||(c.pos==='SP'?'SP':'RP');let v=(side==='B'?tc.gb:((role==='SP'?tc.gpSP:tc.gpRP)||tc.gp)||{})[k]||0;if(!tc.gb&&k!=='sta')v+=side==='B'?(tc.bat||0):(tc.pit||0);for(const o of tc.only||[])if((!o.side||o.side===side)&&fxHit(o.k,c))v+=(fxMap([{gx:o.gx,side:o.side}],side)[k]||0);return v}
+// ── B 칸(SJ 2026-12-03): 경기마다 상대를 보고 바꿔 끼우는 칸. 조건형(덱 구성 → 상황에서만 켜짐, sit) + 스타일형(누구나, 장단점) ──
+// ok(st) → {ok, d(설명), k(부족 인원), only}. 조건 수치는 화면에 보이는 능력치(c.r, 2026-12-03 재조정 후) 기준, 구속은 km/h(c.kmh) sit: pa()에서 상황 판정(FX_SIT). 수치는 계열(FXG) 기준
+const BFX_B=c=>c.type==='B',BFX_P=c=>c.type==='P';
+const B_FX=[
+ {n:'좌타 군단',cond:'좌타(스위치 포함) 4명',lab:'상대 선발 우투일 때',sit:'vsRSP',side:'B',gx:{ctl:3,tec:2},need:st=>4-st.filter(c=>BFX_B(c)&&(c.bh==='L'||c.bh==='S')).length},
+ {n:'우타 군단',cond:'우타 6명',lab:'상대 선발 좌투일 때',sit:'vsLSP',side:'B',gx:{pow:3,ctl:2},need:st=>6-st.filter(c=>BFX_B(c)&&c.bh==='R').length},
+ {n:'발야구',cond:'주력 61 이상 3명',lab:'7회부터',sit:'late',side:'B',gx:{spd:3,fnd:2},need:st=>3-st.filter(c=>BFX_B(c)&&c.r.spd>=61).length},
+ {n:'홈런 군단',cond:'장타 57 이상 4명',lab:'주자 없을 때',sit:'empty',side:'B',gx:{pow:3,men:1},need:st=>4-st.filter(c=>BFX_B(c)&&c.r.pow>=57).length},
+ {n:'테이블세터',cond:'1·2번 타자 선구 60 이상',lab:'1·2번 타석에서',sit:'top2',side:'B',gx:{tec:3,spd:2},need:st=>{const b=st.filter(BFX_B).slice(0,2);return 2-b.filter(c=>c.r.eye>=60).length}},
+ {n:'강견 포수',cond:'주전 포수 수비 81 이상',parts:[{gx:{fnd:4},side:'B',only:'posC'},{gx:{men:2},side:'P'}],need:st=>st.some(c=>BFX_B(c)&&c.pos==='C'&&c.r.def>=81)?0:1},
+ {n:'파이어볼러 불펜',cond:'구속 147km 이상 불펜 3명',lab:'7회부터 불펜',sit:'lateRP',side:'P',gx:{pow:3,ctl:2},need:st=>3-st.filter(c=>BFX_P(c)&&c.pos!=='SP'&&(c.kmh||0)>=147).length},
+ {n:'잠수함',cond:'언더·사이드 투수 2명',lab:'언더·사이드 투수가 같은 손 타자 상대 때',sit:'subSame',side:'P',gx:{tec:3,ctl:2},need:st=>2-st.filter(c=>BFX_P(c)&&c.arm).length},
+ {n:'좌완 스페셜리스트',cond:'좌투 불펜 2명',lab:'좌완 불펜이 좌타자 상대 때',sit:'lhpL',side:'P',gx:{ctl:3,pow:2},need:st=>2-st.filter(c=>BFX_P(c)&&c.pos!=='SP'&&c.ph==='L').length},
+ {n:'동문',cond:'같은 고교나 대학 3명',parts:[{gx:{men:3,fnd:2}}],dyn:'school',need:()=>99},
+ {n:'출신 지역',cond:'같은 출신 지역 5명',parts:[{gx:{men:2,spd:2}}],dyn:'reg',need:()=>99},
+ {n:'스몰볼',cond:'누구나',side:'B',gx:{ctl:3,spd:3,pow:-2}},
+ {n:'빅볼',cond:'누구나',side:'B',gx:{pow:3,ctl:-2}},
+ {n:'투수전',cond:'누구나',parts:[{gx:{ctl:3,tec:2},side:'P'},{gx:{pow:-2},side:'B'}]},
+ {n:'난타전',cond:'누구나',parts:[{gx:{pow:2,ctl:2},side:'B'},{gx:{fnd:-2},side:'P'}]},
+ {n:'불펜 야구',cond:'누구나',parts:[{gx:{pow:3,ctl:1},side:'P',who:'RP'},{gx:{fnd:-3},side:'P',who:'SP'}]},
+ {n:'에이스 의존',cond:'누구나',parts:[{gx:{pow:2,ctl:2},side:'P',who:'SP'},{gx:{men:-2},side:'P',who:'RP'}]},
+ {n:'수비 야구',cond:'누구나',parts:[{gx:{fnd:3,pow:-2},side:'B'},{gx:{men:1},side:'P'}]},
+ {n:'출루 야구',cond:'누구나',side:'B',gx:{tec:4,spd:-2}},
+ {n:'정면 승부',cond:'누구나',side:'P',gx:{pow:3,ctl:-2}},
+ {n:'신중한 피칭',cond:'누구나',side:'P',gx:{ctl:3,tec:1,pow:-2}}];
+// 상황 판정: o={g,bat,P,pc,b,B}
+const FX_SIT={vsRSP:o=>o.P.starter&&o.pc.ph==='R',vsLSP:o=>o.P.starter&&o.pc.ph==='L',late:o=>o.g.inn>=7,empty:o=>!o.B[0]&&!o.B[1]&&!o.B[2],top2:o=>o.g.idx[o.bat]<=1,
+ lateRP:o=>o.g.inn>=7&&!o.P.starter,subSame:o=>!!o.pc.arm&&o.pc.ph===o.b.bh,lhpL:o=>!o.P.starter&&o.pc.ph==='L'&&o.b.bh==='L'};
+function bfxMk(d,dd){const x={fam:'E',g:'B',name:d.n,d:dd||d.cond,b:0,p:0,gx:d.parts?{}:{...d.gx},side:d.parts?null:(d.side||null),parts:d.parts?d.parts.map(p=>({...p})):null,sit:d.sit||null,lab:d.lab||null};x.key=x.name+'|'+x.d;x.n=`${x.name} B (${x.d})`;x.txt=fxText(x);x.sc=fxScore(x);return x}
 function teamColor(cards,sel,bench){
   // 2026-11-26(SJ 확정): 팀컬러 기본은 벤치 포함 25명. 25명이 불가능한 올스타덱·골든글러브덱만 주전 20명(st).
   // 국가대표·이름 세트·좌완/좌타/잠수함·동문은 명단·보직 기준이라 주전(st)으로 셈. 코스트 보너스도 주전 기준 그대로
@@ -255,50 +319,51 @@ function teamColor(cards,sel,bench){
   const tname=k=>{const [yr,l]=k.split(' '),m={};for(const c of cards)if(c.line===l&&yearKey(c).startsWith(yr+' '))m[c.team]=(m[c.team]||0)+1;
     return yr+' '+(Object.entries(m).sort((a,b)=>b[1]-a[1])[0]||[l])[0]};
   const lname=l=>{const m={};for(const c of cards)if(c.line===l)m[c.team]=(m[c.team]||0)+1;return (Object.entries(m).sort((a,b)=>b[1]-a[1])[0]||[l])[0]};
-  const mk=(fam,g,name,d,b,p)=>(b=Math.round(b/2),p=Math.round(p/2),{fam,g,name,d,b,p, /* 2026-12-01 SJ: 덱 효과 절반(반올림). 덱 구성보다 카드 힘이 더 중요하게, 모드 사이 난이도 절벽 완화 */key:name+'|'+d,n:`${name} ${g} (${d})`});
+  // 2026-12-03 SJ: 등급별 일률 수치 대신 효과마다 특성에 맞게. b·p=전 능력치(체력 제외), gx={계열:값}(FXG), side='B'|'P'면 그쪽만. 절반 반올림 없음(최종값 그대로)
+  const mk=(fam,g,name,d,b,p,gx,side)=>{gx=gx||{};const x={fam,g,name,d,b:side==='P'?0:b,p:side==='B'?0:p,gx,side:side||null,key:name+'|'+d,n:`${name} ${g} (${d})`};x.txt=fxText(x);x.sc=fxScore(x);return x};
   // 2026-11-25(SJ): 덱 효과는 1군 주전 20명(타순 9·선발 5·불펜 6) 기준. 계열 구분 없이 달성한 효과(all) 중 등급(S·A·B)별로 하나씩, 최대 3개(sel=고른 key, 없으면 그 등급 최고 자동)
   const byLine={};for(const [k,n] of yk){const l=k.split(' ')[1];(byLine[l]=byLine[l]||[]).push([k,n])}
   const [l1,m1]=ln[0]||[],lc=Object.fromEntries(ln);
   const uniq=f=>{const m={};for(const c of st){const k=f(c);if(!k)continue;(m[k]=m[k]||new Set()).add(c.pk)}return Object.entries(m).map(([k,v])=>[k,v.size]).sort((a,b)=>b[1]-a[1])};
   const hs=uniq(c=>c.hs),un=uniq(c=>c.un),nv=v=>st.filter(c=>c.v===v).length;
   const all=[];const add=x=>{if(x&&!all.some(y=>y.key===x.key))all.push(x)};
-  {const yy=yk[0];if(yy){const n=yy[1];if(n>=25)add(mk('Y','S','단일연도',tname(yy[0]),8,6));else if(n>=20)add(mk('Y','A','단일연도',tname(yy[0]),5,4));else if(n>=12)add(mk('Y','B','단일연도',tname(yy[0]),3,2))}}
-  for(const l in byLine){const a=byLine[l];if(a.length>=2&&a[0][1]>=9&&a[1][1]>=9&&a[0][1]+a[1][1]>=25)add(mk('Y','A','연도 듀얼',`${a[0][0].split(' ')[0]}+${a[1][0].split(' ')[0]} ${lname(l)}`,5,4))}
-  if(m1>=25)add(mk('F','A','단일구단',lname(l1),5+(cost>=125?2:0),3+(cost>=125?2:0)));else if(m1>=15)add(mk('F','B','단일구단',lname(l1),3,2));
+  {const yy=yk[0];if(yy){const n=yy[1];if(n>=25)add(mk('Y','S','단일연도',tname(yy[0]),5,4));else if(n>=20)add(mk('Y','A','단일연도',tname(yy[0]),4,3));else if(n>=12)add(mk('Y','B','단일연도',tname(yy[0]),0,0,{ctl:2,men:2}))}}
+  for(const l in byLine){const a=byLine[l];if(a.length>=2&&a[0][1]>=9&&a[1][1]>=9&&a[0][1]+a[1][1]>=25)add(mk('Y','A','연도 듀얼',`${a[0][0].split(' ')[0]}+${a[1][0].split(' ')[0]} ${lname(l)}`,3,3,{men:2}))}
+  if(m1>=25)add(mk('F','A','단일구단',lname(l1),3,cost>=125?3:2));else if(m1>=15)add(mk('F','B','단일구단',lname(l1),0,0,{fnd:2,men:2}));
   // 이름 붙은 라이벌(A): 두 구단 각 8명 이상, 합계 20명 이상. 그 외 두 구단 조합은 일반 라이벌 듀얼(B)
-  {const nm=new Set(cards.map(c=>c.name));for(const [p,a,b] of FA_LINKS)if(nm.has(p)&&(lc[a]||0)>=10&&(lc[b]||0)>=10&&lc[a]+lc[b]>=25)add(mk('F','A','FA 이적: '+p,`${lname(a)}+${lname(b)}`,5,4))}
-  for(const [a,b,n] of RIVALS)if((lc[a]||0)>=10&&(lc[b]||0)>=10&&lc[a]+lc[b]>=25)add(mk('F','A',n,`${lname(a)}+${lname(b)}`,5,4));
-  if(ln.length>=2&&ln[0][1]>=10&&ln[1][1]>=10&&ln[0][1]+ln[1][1]>=25&&!all.some(x=>x.fam==='F'&&x.g==='A'&&x.name!=='단일구단'))add(mk('F','B','라이벌 듀얼',`${lname(ln[0][0])}+${lname(ln[1][0])}`,3,2));
+  {const nm=new Set(cards.map(c=>c.name));for(const [p,a,b] of FA_LINKS)if(nm.has(p)&&(lc[a]||0)>=10&&(lc[b]||0)>=10&&lc[a]+lc[b]>=25)add(mk('F','A','FA 이적: '+p,`${lname(a)}+${lname(b)}`,3,3,{men:2}))}
+  for(const [a,b,n] of RIVALS)if((lc[a]||0)>=10&&(lc[b]||0)>=10&&lc[a]+lc[b]>=25)add(mk('F','A',n,`${lname(a)}+${lname(b)}`,3,3,{men:2}));
+  if(ln.length>=2&&ln[0][1]>=10&&ln[1][1]>=10&&ln[0][1]+ln[1][1]>=25&&!all.some(x=>x.fam==='F'&&x.g==='A'&&x.name!=='단일구단'))add(mk('F','B','라이벌 듀얼',`${lname(ln[0][0])}+${lname(ln[1][0])}`,0,0,{pow:2,men:2}));
   // 2026-11-27(SJ): 지역 효과는 구단 연고지가 아니라 선수 출신 지역(c.reg, 고교 기준). 1군 25명 중 같은 출신 6명 이상이면 B, 보너스는 그 출신 선수에게만
   {const m={};for(const c of cards)if(c.reg){(m[c.reg]=m[c.reg]||new Set()).add(c.pk)}const r=Object.entries(m).map(([k,v])=>[k,v.size]).sort((a,b)=>b[1]-a[1])[0];
-   if(r&&r[1]>=BQ.reg){const x=mk('E','B','출신 지역',`${r[0]} 출신 ${r[1]}명 · 해당 선수만`,3,2);x.only='reg:'+r[0];add(x)}}
+   if(r&&r[1]>=BQ.reg){const x=mk('E','B','출신 지역',`${r[0]} 출신 ${r[1]}명 · 해당 선수만`,0,0,{men:2,spd:2});x.only='reg:'+r[0];add(x)}}
   // 투타 조합(SJ 2026-11-27, 시뮬로 크기 맞춤): 타순 9명 중 우투좌타 6명 이상 B, 스위치히터 4명 이상 B(+ 투수 손 상관없이 플래툰 유리). 보너스는 해당 선수만 야수 +3
   {const B=st.filter(c=>c.type==='B'),rl=B.filter(c=>c.ph==='R'&&c.bh==='L').length,sw=B.filter(c=>c.bh==='S').length;
-   if(rl>=BQ.rl){const x=mk('E','B','우투좌타',`우투좌타 ${rl}명 · 해당 선수만`,2,0);x.only='RL';add(x)}
-   if(sw>=BQ.sw){const x=mk('E','B','스위치히터',`스위치 ${sw}명 · 해당 선수만 · 투수 손 무관 유리`,3,0);x.only='SW';add(x)}}
+   if(rl>=BQ.rl){const x=mk('E','B','우투좌타',`우투좌타 ${rl}명 · 해당 선수만`,0,0,{ctl:2,spd:2},'B');x.only='RL';add(x)}
+   if(sw>=BQ.sw){const x=mk('E','B','스위치히터',`스위치 ${sw}명 · 해당 선수만 · 투수 손 무관 유리`,0,0,{tec:2,ctl:2},'B');x.only='SW';add(x)}}
   // 묶음 계보(A): 여러 계보를 합쳐 20명 이상(각 계보 1명 이상)
-  for(const [n,ls,mn,lb] of LINE_UNIONS){const t=ls.reduce((x,l)=>x+(lc[l]||0),0);if(t>=25&&ls.every(l=>(lc[l]||0)>=(mn||1)))add(mk('F','A',n,lb||ls.map(lname).join('+'),5,4))}
+  for(const [n,ls,mn,lb] of LINE_UNIONS){const t=ls.reduce((x,l)=>x+(lc[l]||0),0);if(t>=25&&ls.every(l=>(lc[l]||0)>=(mn||1)))add(mk('F','A',n,lb||ls.map(lname).join('+'),3,3,{fnd:1}))}
   // 시대 세트는 S 칸(SJ 2026-11-25): 같은 구단이라 A 칸의 단일구단과 함께 켤 수 있게
-  for(const [n,l,y0,y1,need,lb,men] of ERA_SETS){const k=cards.filter(c=>c&&(any(c)||c.line===l&&(chW.has(c)||c.year>=y0&&c.year<=y1))).length;if(k>=need){const x=mk('Y','S',n,`${y0}~${y1} ${lb||lname(l)} ${k}명${men?` · 정신력 +${men}`:''}`,5,4);if(men)x.men=men;add(x)}}
+  for(const [n,l,y0,y1,need,lb,men] of ERA_SETS){const k=cards.filter(c=>c&&(any(c)||c.line===l&&(chW.has(c)||c.year>=y0&&c.year<=y1))).length;if(k>=need){const x=mk('Y','S',n,`${y0}~${y1} ${lb||lname(l)} ${k}명${men?` · 정신력 +${men}`:''}`,3,3);if(men)x.men=men;add(x)}}
   // Again 우승년도 덱: 해마다 최대 7명 + 같은 계열 와일드 2장 = 23명
-  for(const a of AGAIN_SETS){const k=againCount(a,cards);if(k>=AGAIN_NEED)add(mk('Y','S',againName(a[0],a[2]),`우승년도 ${k}명`,5,4))}
+  for(const a of AGAIN_SETS){const k=againCount(a,cards);if(k>=AGAIN_NEED)add(mk('Y','S',againName(a[0],a[2]),`우승년도 ${k}명`,4,3))}
   // 올스타덱·골든글러브덱: 연도·구단이 섞여도 특별 카드 장수로
   // 2026-11-25(SJ): 주전 20명을 다 채우면 최고 등급(S). EX·영구결번도 와일드카드로 셈
   {const w=nv('RN'); // 2026-11-27(SJ): EX는 계보 덱 전용이라 올스타·골든글러브덱 와일드에서 뺌
-  {const n=nv('AS')+w;if(n>=20)add(mk('E','S','올스타덱',`올스타 ${n}명`,8,6));else if(n>=12)add(mk('E','A','올스타덱',`올스타 ${n}명`,5,4));else if(n>=8)add(mk('E','B','올스타덱',`올스타 ${n}명`,3,2))}
-  {const n=nv('GG')+w;if(n>=20)add(mk('E','S','골든글러브덱',`골든글러브 ${n}명`,8,6));else if(n>=8)add(mk('E','A','골든글러브덱',`골든글러브 ${n}명`,5,4));else if(n>=5)add(mk('E','B','골든글러브덱',`골든글러브 ${n}명`,3,2))}}
+  {const n=nv('AS')+w;if(n>=20)add(mk('E','S','올스타덱',`올스타 ${n}명`,4,3,{spd:1}));else if(n>=12)add(mk('E','A','올스타덱',`올스타 ${n}명`,3,3,{pow:1}));else if(n>=8)add(mk('E','B','올스타덱',`올스타 ${n}명`,0,0,{pow:2,spd:2}))}
+  {const n=nv('GG')+w;if(n>=20)add(mk('E','S','골든글러브덱',`골든글러브 ${n}명`,3,2,{pow:2,ctl:2}));else if(n>=8)add(mk('E','A','골든글러브덱',`골든글러브 ${n}명`,2,2,{pow:3,ctl:3}));else if(n>=5)add(mk('E','B','골든글러브덱',`골든글러브 ${n}명`,0,0,{pow:2,ctl:2}))}}
   // 이름 세트: 지정 선수들을 계보 안에서 모으기
-  for(const [n,l,names,na,ns,nb] of NAME_SETS){const k=new Set(st.filter(c=>(!l||c.line===l)&&names.some(e=>nsHit(c,e))).map(c=>c.name)).size;if(k>=ns)add(mk('E','S',n,`${k}/${names.length}명`,6,5));else if(k>=na)add(mk('E','A',n,`${k}/${names.length}명`,4,3));else if(nb&&k>=nb)add(mk('E','B',n,`${k}/${names.length}명`,2,1))}
+  for(const [n,l,names,na,ns,nb] of NAME_SETS){const k=new Set(st.filter(c=>(!l||c.line===l)&&names.some(e=>nsHit(c,e))).map(c=>c.name)).size;if(k>=ns)add(mk('E','S',n,`${k}/${names.length}명`,3,2));else if(k>=na)add(mk('E','A',n,`${k}/${names.length}명`,3,3,{men:1}));else if(nb&&k>=nb)add(mk('E','B',n,`${k}/${names.length}명`,0,0,{men:2,ctl:1}))}
   // 국가대표 우승: 15명 S · 10명 A · 6명 B
-  for(const [n,y,ls] of NAT_SETS){const L=ls.split(' '),k=new Set(st.filter(c=>L.some(x=>natHit(c,y,x))).map(c=>c.pk)).size;if(k>=15)add(mk('E','S',n,`국가대표 ${k}명`,6,5));else if(k>=10)add(mk('E','A',n,`국가대표 ${k}명`,4,3));else if(k>=BQ.nat)add(mk('E','B',n,`국가대표 ${k}명`,1,1))}
+  for(const [n,y,ls] of NAT_SETS){const L=ls.split(' '),k=new Set(st.filter(c=>L.some(x=>natHit(c,y,x))).map(c=>c.pk)).size;if(k>=15)add(mk('E','S',n,`국가대표 ${k}명`,3,3,{men:2}));else if(k>=10)add(mk('E','A',n,`국가대표 ${k}명`,3,3,{men:2}));else if(k>=BQ.nat)add(mk('E','B',n,`국가대표 ${k}명`,0,0,{men:2,spd:1}))}
   // 잠수함 군단(SJ 2026-11-25): 투수 중 언더·사이드 수
-  {const n=st.filter(c=>c.type==='P'&&c.arm).length;if(n>=BQ.subA)add(mk('E','A','잠수함 군단',`언더·사이드 ${n}명`,1,4));else if(n>=BQ.sub)add(mk('E','B','잠수함 군단',`언더·사이드 ${n}명`,0,2))}
+  {const n=st.filter(c=>c.type==='P'&&c.arm).length;if(n>=BQ.subA)add(mk('E','A','잠수함 군단',`언더·사이드 ${n}명`,0,2,{tec:3,ctl:3},'P'));else if(n>=BQ.sub)add(mk('E','B','잠수함 군단',`언더·사이드 ${n}명`,0,0,{tec:2,ctl:1},'P'))}
   // 좌완 왕국·좌타 라인업(SJ 2026-11-25): 투수 11명·타자 9명 중 왼손 수. 스위치히터는 좌타로 셈
   {const P=st.filter(c=>c.type==='P'),B=st.filter(c=>c.type==='B'),lp=P.filter(c=>c.ph==='L').length,lb=B.filter(c=>c.bh==='L'||c.bh==='S').length;
-   if(lp>=BQ.lpA)add(mk('E','A','좌완 왕국',`좌투수 ${lp}명`,1,6));else if(lp>=BQ.lp)add(mk('E','B','좌완 왕국',`좌투수 ${lp}명`,0,2));
-   if(B.length>=9&&lb===B.length)add(mk('E','A','좌타 라인업',`좌타자 ${lb}명`,7,1));else if(lb>=BQ.lb)add(mk('E','B','좌타 라인업',`좌타자 ${lb}명`,2,0))}
-  if(hs[0]&&hs[0][1]>=BQ.hsA)add(mk('E','A','고교 동문',hs[0][0],3,2));else if(hs[0]&&hs[0][1]>=BQ.hs)add(mk('E','B','고교 동문',hs[0][0],1,1));
-  if(un[0]&&un[0][1]>=BQ.un)add(mk('E','B','대학 동문',un[0][0],1,1));
+   if(lp>=BQ.lpA)add(mk('E','A','좌완 왕국',`좌투수 ${lp}명`,0,2,{ctl:3,pow:3},'P'));else if(lp>=BQ.lp)add(mk('E','B','좌완 왕국',`좌투수 ${lp}명`,0,0,{ctl:2,tec:1},'P'));
+   if(B.length>=9&&lb===B.length)add(mk('E','A','좌타 라인업',`좌타자 ${lb}명`,2,0,{ctl:4,pow:3},'B'));else if(lb>=BQ.lb)add(mk('E','B','좌타 라인업',`좌타자 ${lb}명`,0,0,{ctl:2,tec:1},'B'))}
+  if(hs[0]&&hs[0][1]>=BQ.hsA)add(mk('E','A','고교 동문',hs[0][0],2,2,{men:3,fnd:2}));else if(hs[0]&&hs[0][1]>=BQ.hs)add(mk('E','B','고교 동문',hs[0][0],0,0,{men:2,fnd:1}));
+  if(un[0]&&un[0][1]>=BQ.un)add(mk('E','B','대학 동문',un[0][0],0,0,{men:1,tec:2}));
   // 2026-11-28(SJ): 못 채운 효과도 보여주기. near=[{g,name,d,k(부족 인원)}], 같은 이름이 그 등급에 이미 달성됐으면 뺌
   const near=[],nr=(g,name,d,k)=>{if(k>0&&!all.some(x=>x.g===g&&x.name===name))near.push({g,name,d,k})},sh=(a,b,ma,mb,tot)=>Math.max(Math.max(0,ma-a)+Math.max(0,mb-b),tot-a-b),best=(arr)=>arr.filter(x=>x.p!==0).sort((x,y)=>x.k-y.k)[0]; // p: 지금 해당 인원(0이면 아직 시작도 안 한 세트라 안 보여줌)
   {const yy=yk[0];if(yy){const n=yy[1],d=tname(yy[0]);nr('S','단일연도',d,25-n);nr('A','단일연도',d,20-n);nr('B','단일연도',d,12-n)}}
@@ -317,9 +382,14 @@ function teamColor(cards,sel,bench){
   if(hs[0]){nr('A','고교 동문',hs[0][0],BQ.hsA-hs[0][1]);nr('B','고교 동문',hs[0][0],BQ.hs-hs[0][1])}if(un[0])nr('B','대학 동문',un[0][0],BQ.un-un[0][1]);
   {const r=best(NAT_SETS.map(([n,y,ls])=>{const L=ls.split(' ');return {n,k:new Set(st.filter(c=>L.some(x=>natHit(c,y,x))).map(c=>c.pk)).size}}).map(x=>({...x,k0:x.k,p:x.k,k:15-x.k})));if(r){nr('S',r.n,'국가대표',15-r.k0);nr('A',r.n,'국가대표',10-r.k0);nr('B',r.n,'국가대표',BQ.nat-r.k0)}}
   {const r=best(NAME_SETS.map(([n,l,names,na,ns])=>{const k=new Set(st.filter(c=>(!l||c.line===l)&&names.some(e=>nsHit(c,e))).map(c=>c.name)).size;return {n,k0:k,p:k,na,ns,k:ns-k}}));if(r){nr('S',r.n,'지정 선수',r.ns-r.k0);nr('A',r.n,'지정 선수',r.na-r.k0)}}
+  // B 칸 새 구성(SJ 2026-12-03): 예전 B(단일연도 12명 등)는 빼고 B_FX만
+  for(let i=all.length-1;i>=0;i--)if(all[i].g==='B')all.splice(i,1);for(let i=near.length-1;i>=0;i--)if(near[i].g==='B')near.splice(i,1);
+  for(const d of B_FX){if(d.dyn==='school'){const h=[...hs,...un].sort((a,b)=>b[1]-a[1])[0];if(h&&h[1]>=3){const x=bfxMk(d,`${h[0]} ${h[1]}명 · 해당 선수만`);x.parts=x.parts.map(p=>({...p,only:(hs.some(z=>z[0]===h[0])?'hs:':'un:')+h[0]}));x.txt=fxText(x);x.sc=fxScore(x);add(x)}else if(h)near.push({g:'B',name:d.n,d:h[0],k:3-h[1]});continue}
+    if(d.dyn==='reg'){const m={};for(const c of cards)if(c.reg)(m[c.reg]=m[c.reg]||new Set()).add(c.pk);const r=Object.entries(m).map(([k,v])=>[k,v.size]).sort((a,b)=>b[1]-a[1])[0];if(r&&r[1]>=5){const x=bfxMk(d,`${r[0]} 출신 ${r[1]}명 · 해당 선수만`);x.parts=x.parts.map(p=>({...p,only:'reg:'+r[0]}));x.txt=fxText(x);x.sc=fxScore(x);add(x)}else if(r)near.push({g:'B',name:d.n,d:r[0]+' 출신',k:5-r[1]});continue}
+    const k=d.need?d.need(st):0;if(k<=0)add(bfxMk(d));else if(k<99)near.push({g:'B',name:d.n,d:d.cond,k})}
   near.sort((a,b)=>a.k-b.k);
-  const S2=new Set(sel||[]);for(const g of ['S','A','B']){const c=all.filter(x=>x.g===g);if(!c.length)continue;fx.push(c.find(x=>S2.has(x.key))||c.sort((a,b)=>(b.b+b.p)-(a.b+a.p))[0])}
-  const only=fx.filter(x=>x.only).map(x=>({k:x.only,b:x.b,p:x.p}));return {fx,all,near,only,bat:fx.reduce((s,x)=>s+(x.only?0:x.b),0),pit:fx.reduce((s,x)=>s+(x.only?0:x.p),0),men:fx.reduce((s,x)=>s+(x.men||0),0),top:{year:yk[0]&&[tname(yk[0][0]),yk[0][1]],line:ln[0]},cost}}
+  const S2=new Set(sel||[]);for(const g of ['S','A','B']){const c=all.filter(x=>x.g===g);if(!c.length)continue;fx.push(c.find(x=>S2.has(x.key))||c.sort((a,b)=>b.sc-a.sc)[0])}
+  const only=[];for(const x of fx)for(const pt of fxParts(x))if(pt.only&&!x.sit)only.push({k:pt.only,gx:pt.gx,side:pt.side});const gb=fxMap(fx,'B'),gp=fxMap(fx,'P'),gpSP=fxMap(fx,'P','SP'),gpRP=fxMap(fx,'P','RP'),sit=fx.filter(x=>x.sit).map(x=>({s:x.sit,gx:x.gx,side:x.side}));return {fx,all,near,only,gb,gp,gpSP,gpRP,sit,sum:fxSum(fx),pw:Math.round(fx.reduce((t,x)=>t+(x.sc||0)*(x.only?.4:1),0)/5.5),bat:fx.reduce((s,x)=>s+(x.only?0:x.b),0),pit:fx.reduce((s,x)=>s+(x.only?0:x.p),0),men:fx.reduce((s,x)=>s+(x.men||0),0),top:{year:yk[0]&&[tname(yk[0][0]),yk[0][1]],line:ln[0]},cost}}
 // ===== 스킬 블록 =====
 const SHAPES={I2:[[0,0],[0,1]],I3:[[0,0],[0,1],[0,2]],V3:[[0,0],[1,0],[1,1]],O:[[0,0],[0,1],[1,0],[1,1]],I4:[[0,0],[0,1],[0,2],[0,3]],T:[[0,0],[0,1],[0,2],[1,1]],L:[[0,0],[1,0],[2,0],[2,1]],J:[[0,1],[1,1],[2,1],[2,0]],S:[[0,1],[0,2],[1,0],[1,1]],Z:[[0,0],[0,1],[1,1],[1,2]]};
 const GRADES={C:{m:.75,w:50},B:{m:1,w:30},A:{m:1.25,w:15},S:{m:1.5,w:5}};
@@ -483,15 +553,15 @@ function simTeam(T,cond,fat){
   const all=[...T.lineup.map(x=>x.id),...(T.bench||[]),...T.rot,...T.pen].map(id=>byId[id]).filter(Boolean);
   const M=mgrOf(T),tac=M?{...M.t}:{...TAC_DEF},fx=M?M.fx:{};
   const SP={};for(const x of (T.sup||[]).filter(x=>x.left>0&&SUP_BY[x.id]).slice(0,SUP_MAX))SP[x.cid]=SUP_BY[x.id][5];
-  const AS=T.abSt||{},tc=teamColor([...T.lineup.map(x=>x.id),...T.rot,...T.pen].map(id=>byId[id]).filter(Boolean),T.fxsel,(T.bench||[]).map(id=>byId[id]).filter(Boolean)),mod=c=>{const raw={...c.r};for(const k in AS[c.id]||{})if(raw[k]!=null)raw[k]=Math.min(120,raw[k]+AS[c.id][k]);sk=skillOf(c.id,T.blocks);const onlyHit=k=>k==='RL'?c.type==='B'&&c.ph==='R'&&c.bh==='L':k==='SW'?c.type==='B'&&c.bh==='S':k.startsWith('reg:')&&c.reg===k.slice(4),bon=(c.type==='B'?tc.bat:tc.pit)+(tc.only||[]).reduce((s,o)=>s+(onlyHit(o.k)?(c.type==='B'?o.b:o.p):0),0);const spx=SP[c.id]||{},eqx=(T.eq||{})[c.id]||{};for(const k in eqx)if(raw[k]!=null)raw[k]=Math.min(120,raw[k]+eqx[k]);for(const k in raw){if(k!=='sta')raw[k]+=bon;if(k==='men'&&tc.men)raw[k]+=tc.men;if(spx[k])raw[k]+=spx[k];if(c.type==='B'&&fx[k]&&k!=='def'&&k!=='men')raw[k]+=fx[k];raw[k]=Math.min(120,raw[k]+(sk[k]||0)) /* 2026-11-26: 화면 상한(120)과 통일 */}
+  const AS=T.abSt||{},tc=teamColor([...T.lineup.map(x=>x.id),...T.rot,...T.pen].map(id=>byId[id]).filter(Boolean),T.fxsel,(T.bench||[]).map(id=>byId[id]).filter(Boolean)),mod=c=>{const raw={...(c.ri||c.r)};for(const k in AS[c.id]||{})if(raw[k]!=null)raw[k]=Math.min(120,raw[k]+AS[c.id][k]);sk=skillOf(c.id,T.blocks);const role=c.type==='P'?((T.rot||[]).includes(c.id)?'SP':'RP'):null,bon=k=>fxK(tc,c,k,role);const spx=SP[c.id]||{},eqx=(T.eq||{})[c.id]||{};for(const k in eqx)if(raw[k]!=null)raw[k]=Math.min(120,raw[k]+eqx[k]);for(const k in raw){raw[k]+=bon(k);if(k==='men'&&tc.men)raw[k]+=tc.men;if(spx[k])raw[k]+=spx[k];if(c.type==='B'&&fx[k]&&k!=='def'&&k!=='men')raw[k]+=fx[k];raw[k]=Math.min(120,raw[k]+(sk[k]||0)) /* 2026-11-26: 화면 상한(120)과 통일 */}
     const c5=(T.tcards||[]).includes('c5')&&((T.ctx||{}).streak||0)<=-2?1:0,r=simR(c,raw),m=COND[Math.min(5,(l=>l<3?l+(fx.cond||0):l)(Math.max(condMin(c.id),(cond&&cond[c.id])||3))+c5+((SP[c.id]||{}).cond||0))].m;if(c.type==='B'){r.con*=1+m;r.eye*=1+m/2}else{r.ctl*=1+m;r.stu*=1+m/2;r.kv*=1+m/2;r.hv*=1+m/2}
-    const ps=c.ps?Object.fromEntries(Object.entries(c.ps).map(([p,v])=>[p,v+(raw.def!=null&&c.r.def!=null?raw.def-c.r.def:bon+(sk.def||0))])):null /* 2026-11-26: 유학·장비·특훈 수비 상승도 포지션 수비에 반영(전에는 덱 보너스·스킬만) */;if(c.type==='P'&&fx.ssta&&c.pos==='SP')r.sta+=fx.ssta;const fv=fat&&fat[c.id]||0,p0=c.pos==='SP'?0:FAT.pen0;if(c.type==='P'&&fv>p0){const fm=1-Math.min(FAT.penMax,(fv-p0)/80*FAT.penMax);r.stu*=fm;r.ctl*=fm;r.kv*=fm;r.hv*=fm;r.sta*=1-fv/250}return {...c,r,ps,rawr:raw,fat:fv,swx:c.bh==='S'&&(tc.only||[]).some(o=>o.k==='SW')?1:0}};
+    const ps=(c.psi||c.ps)?Object.fromEntries(Object.entries(c.psi||c.ps).map(([p,v])=>[p,v+(raw.def!=null&&(c.ri||c.r).def!=null?raw.def-(c.ri||c.r).def:bon('def')+(sk.def||0))])):null /* 2026-11-26: 유학·장비·특훈 수비 상승도 포지션 수비에 반영(전에는 덱 보너스·스킬만) */;if(c.type==='P'&&fx.ssta&&c.pos==='SP')r.sta+=fx.ssta;const fv=fat&&fat[c.id]||0,p0=c.pos==='SP'?0:FAT.pen0;if(c.type==='P'&&fv>p0){const fm=1-Math.min(FAT.penMax,(fv-p0)/80*FAT.penMax);r.stu*=fm;r.ctl*=fm;r.kv*=fm;r.hv*=fm;r.sta*=1-fv/250}return {...c,r,ps,rawr:raw,fat:fv,swx:c.bh==='S'&&(tc.only||[]).some(o=>o.k==='SW')?1:0}};
   const LC=T.lineup.map(x=>byId[x.id]);
   const lu=T.lineup.map((x,i)=>{const c=mod(byId[x.id]);let m=1;if(!boOk(c,i)){m*=BO_PEN;c.boBad=1}const a=adjBonus(LC,i);if(a){m*=1+a*ADJ_PCT/100;c.adj=a}
     if(m!==1)c.r={...c.r,con:c.r.con*m,pow:c.r.pow*m,eye:c.r.eye*m};return {c,pos:x.pos}});
   const w=p=>p==='C'||p==='SS'||p==='CF'?1.3:1,fld=lu.filter(x=>x.pos!=='DH');
   const def=fld.reduce((s,x)=>s+defH(x.c,x.pos,2)*w(x.pos),0)/fld.reduce((s,x)=>s+w(x.pos),0)+(fx.def||0);
-  return {name:T.name,color:T.color,lu,bench:(T.bench||[]).slice(0,ROSTER.bench).map(id=>byId[id]).filter(Boolean).map(mod),sp:mod(byId[fatSP(T,fat)]),pen:T.pen.slice(0,ROSTER.rp).map(id=>mod(byId[id])),tired:fat?T.pen.filter(id=>(fat[id]||0)>=FAT.rpOut):[],def,tc,tac,fx,mgr:T.mgr||'',tcards:(T.tsel?[T.tsel]:(T.tcards||[])).slice(0,5),ctx:T.ctx||{}}}
+  return {name:T.name,color:T.color,bsit:tc.sit||[],lu,bench:(T.bench||[]).slice(0,ROSTER.bench).map(id=>byId[id]).filter(Boolean).map(mod),sp:mod(byId[fatSP(T,fat)]),pen:T.pen.slice(0,ROSTER.rp).map(id=>mod(byId[id])),tired:fat?T.pen.filter(id=>(fat[id]||0)>=FAT.rpOut):[],def,tc,tac,fx,mgr:T.mgr||'',tcards:(T.tsel?[T.tsel]:(T.tcards||[])).slice(0,5),ctx:T.ctx||{}}}
 
 function newPit(g,s,c,starter){if(starter&&g.ta[s].has('p1'))c={...c,r:{...c.r,sta:c.r.sta+10,stu:c.r.stu+3,kv:c.r.kv+3,hv:c.r.hv+3}};const T=g.t[s],tac=T.tac||TAC_DEF,fx=T.fx||{},cat=(T.lu.find(x=>x.pos==='C')||{}).c,bt=battery(c,cat);
   const L=starter?(16+c.r.sta*.16)*ERA_SP(c.year)*[1.2,1.1,1,.92,.85][tac.hook]*(fx.shook||1):(3+c.r.sta/20)*[1.2,1.1,1,.95,.9][tac.relief];
@@ -606,10 +676,12 @@ function pa(g,manual){
   const onB=!!(B[0]||B[1]||B[2]);
   const clutch=(g.inn>=7&&Math.abs(g.sc[0]-g.sc[1])<=2)||!!B[1]||!!B[2],press=clutch?1:onB?.5:0,L=lim(P),fat=cl((P.bf-L*.7)/(L*.6),0,1),pmen=pc.r.men+(P.starter?(dfx.smen||0):0)+(DA.has('c1')&&f===1?5:0)+(DA.has('c6')&&f===0?5:0)+(DA.has('p4')&&(B[1]||B[2])?8:0);
   const close1=Math.abs(g.sc[0]-g.sc[1])<=1,dc2=(DA.has('c2')&&close1?2:0)+(DA.has('c7')&&tCost(g,bat)>tCost(g,f)?2:0)+(DA.has('c8')&&ageOf(pc)!=null&&ageOf(pc)<=25?3:0)+(DA.has('c9')&&ageOf(pc)>=34?3:0),dc3=DA.has('c3')&&(DT.ctx||{}).rematch?3:0,svs=g.inn>=9&&P.c.id===(DT.pen[0]||{}).id&&g.sc[f]-g.sc[bat]>=1&&g.sc[f]-g.sc[bat]<=3;
-  const p5=DA.has('p5')&&P.starter&&g.inn===1?6:0,stu=pc.r.stu-14*fat+(P.starter?0:(dfx.rstu||0)+(DA.has('p2')&&g.inn>=7?5:0))+P.badj*.6+p5+dc2+(DA.has('p6')&&svs?6:0)-(OA.has('b8')&&g.idx[bat]===3?6:0),ctl=pc.r.ctl-10*fat-(P.starter&&OA.has('b4')&&g.inn<=3?5:0)+(.2*(MEN_P-70)+MEN_K*(pmen-MEN_P))*press+P.badj+(P.lead||0)+p5+dc2+dc3+(DA.has('p3')&&b.bh==='L'?6:0),risp=!!(B[1]||B[2]);const vsSP=P.starter,home=bat===1;
+  const SO={g,bat,P,pc,b,B},PS={stu:0,ctl:0};for(const x of DT.bsit||[])if(FX_SIT[x.s]&&FX_SIT[x.s](SO))for(const gk in x.gx){const v=x.gx[gk];if(gk==='ctl')PS.ctl+=v;else if(gk==='pow')PS.stu+=v*.35;else if(gk==='spd')PS.stu+=v*.3;else if(gk==='tec')PS.stu+=v*.35} // B 칸 상황 효과(투수)
+  const p5=DA.has('p5')&&P.starter&&g.inn===1?6:0,stu=pc.r.stu-14*fat+PS.stu+(P.starter?0:(dfx.rstu||0)+(DA.has('p2')&&g.inn>=7?5:0))+P.badj*.6+p5+dc2+(DA.has('p6')&&svs?6:0)-(OA.has('b8')&&g.idx[bat]===3?6:0),ctl=pc.r.ctl+PS.ctl-10*fat-(P.starter&&OA.has('b4')&&g.inn<=3?5:0)+(.2*(MEN_P-70)+MEN_K*(pmen-MEN_P))*press+P.badj+(P.lead||0)+p5+dc2+dc3+(DA.has('p3')&&b.bh==='L'?6:0),risp=!!(B[1]||B[2]);const vsSP=P.starter,home=bat===1;
   let b0=b.r;{const m={},ad=(k,v)=>{m[k]=(m[k]||0)+v},oc2=OA.has('c2')&&close1;
    if(vsSP&&OA.has('b1')&&pc.cost>=6)ad('con',5);if(OA.has('b2')&&risp)ad('con',6);if(OA.has('b3')&&pc.ph==='L')ad('pow',5);if(OA.has('b5')&&g.inn>=8&&g.sc[bat]<g.sc[f]){ad('con',6);ad('pow',6)}
    if(OA.has('b7')&&g.inn>=6){if(g.phNow===b.id)ad('con',10);else if(g.phPrev===g.idx[bat])ad('eye',5)}if(OA.has('c1')&&home)ad('men',5);if(OA.has('c6')&&!home)ad('men',5);if(oc2){ad('con',2);ad('pow',2);ad('eye',2)}{const ab=ageOf(b),u=(OA.has('c7')&&tCost(g,f)>tCost(g,bat)?2:0)+(OA.has('c8')&&ab!=null&&ab<=25?3:0)+(OA.has('c9')&&ab>=34?3:0);if(u){ad('con',u);ad('pow',u);ad('eye',u)}}
+   for(const x of OT.bsit||[])if(FX_SIT[x.s]&&FX_SIT[x.s](SO))for(const gk in x.gx)for(const k of FXG[gk].B)if(k!=='def')ad(k,x.gx[gk]); // B 칸 상황 효과(타자)
    if(OA.has('c3')&&(OT.ctx||{}).rematch)ad('eye',3);if(DA.has('p7')&&!(DA.has('p6')&&svs&&false))ad('con',-4);
    if(Object.keys(m).length){b0={...b0};for(const k in m)b0[k]+=m[k]}}
   let br=press?{...b0,con:b0.con+(.2*(MEN_B-70)+MEN_K*(b0.men-MEN_B))*press+(risp?(ofx.clutch||0):0),pow:b0.pow+(risp?MEN_K*(b0.men-MEN_B)*.5:0)} /* 득점권: 정신력이 장타에도 절반 반영(원작 설명 참고) */:b0;if(ofx.ace&&pc.ovr>=75)br={...br,con:br.con+ofx.ace};
@@ -685,4 +757,4 @@ function teamYear(key){const [y,t]=key.split(' '),ids=TEAMYEARS[key],c=byId[ids[
   return {name:`${y} ${t}`,full:`${y} ${t}`,key,color:LINE_COLOR[c.line]||'#555',...tyFill(key,bestLineup(ids)),rotIdx:0}}
 function teamOvr(T){const cs=[...T.lineup.map(x=>x.id),...(T.bench||[]),...T.rot,...T.pen].map(id=>byId[id]).filter(Boolean);return Math.round(cs.reduce((s,c)=>s+c.ovr,0)/Math.max(1,cs.length))}
 function rr(n){const t=[...Array(n).keys()],R=[];for(let r=0;r<n-1;r++){const pr=[];for(let i=0;i<n/2;i++){const a=t[i],b=t[n-1-i];pr.push(r%2?[a,b]:[b,a])}R.push(pr);t.splice(1,0,t.pop())}return R}
-if(typeof module!=='undefined'&&typeof window==='undefined')module.exports={envOf,KCAL,setMEN:v=>{MEN_K=v},PEN_RL,setPW,AGAIN_SETS,againCount,againName,CHAMPS,isChamp,RTIER,DTIER,TIER_FX,ptTier,potMul,abCapC,NAT_SETS,natHit,ARM_N,armOf,ptGrades,ptLetter,FAT,fatAdd,fatRest,fatSP,FX_TARGETS,FX_T_BY,FA_LINKS,ERA_SETS,LINE_UNIONS,RIVALS,CH_WILD,AB_MUL,abMul,abGain,abCap,EX_MAX,exCount,exErr,exTrim,SYN_EX_MAX,baseId,condMin,sameTY,FX_FAM,pkt,ADJ,ADJ_PCT,adjPair,adjBonus,ABD,AB_BY,AB_CAP,ABG,ageOf,abAge,abRoll,SK_MUL,BO_PEN,BO_TH,BO_PA,BO_OBP,BO_OPS,rates,boKey,boScore,boOf,slotBo,boOk,PAT,patOf,openCount,isOpen,TCARDS,TC_BY,SUPS,SUP_BY,synth,clash,battery,TAC_DEF,MANAGERS,tactic,loadCards,get CARDS(){return CARDS},get byId(){return byId},get TEAMYEARS(){return TEAMYEARS},simTeam,mkGame,pa,simAll,teamYear,bestLineup,teamOvr,rr,teamColor,mkBlock,cellsOf,canPlace,skillOf,setRnd:f=>{rnd=f}};
+if(typeof module!=='undefined'&&typeof window==='undefined')module.exports={SCALE_F,envOf,KCAL,setMEN:v=>{MEN_K=v},PEN_RL,setPW,AGAIN_SETS,againCount,againName,CHAMPS,isChamp,RTIER,DTIER,TIER_FX,ptTier,potMul,abCapC,NAT_SETS,natHit,ARM_N,armOf,ptGrades,ptLetter,FAT,fatAdd,fatRest,fatSP,FX_TARGETS,FX_T_BY,FA_LINKS,ERA_SETS,LINE_UNIONS,RIVALS,CH_WILD,AB_MUL,abMul,abGain,abCap,EX_MAX,exCount,exErr,exTrim,SYN_EX_MAX,baseId,condMin,sameTY,FX_FAM,pkt,ADJ,ADJ_PCT,adjPair,adjBonus,ABD,AB_BY,AB_CAP,ABG,ageOf,abAge,abRoll,SK_MUL,BO_PEN,BO_TH,BO_PA,BO_OBP,BO_OPS,rates,boKey,boScore,boOf,slotBo,boOk,PAT,patOf,openCount,isOpen,TCARDS,TC_BY,SUPS,SUP_BY,synth,clash,battery,TAC_DEF,MANAGERS,tactic,loadCards,get CARDS(){return CARDS},get byId(){return byId},get TEAMYEARS(){return TEAMYEARS},simTeam,mkGame,pa,simAll,teamYear,bestLineup,teamOvr,rr,teamColor,fxK,FXG,mkBlock,cellsOf,canPlace,skillOf,setRnd:f=>{rnd=f}};
