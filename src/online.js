@@ -23,24 +23,36 @@ const stripS=()=>{const o={...S};for(const k of LOCALK)delete o[k];return o}; //
 // 나머지 저장(rest)이 Firestore 문서 한도(1MB)를 넘으면 조각으로 나눠 save/rest(j·n) + save/rest_1..n-1에 저장(SJ 2026-11-30: 블록 3만 개 → 저장 실패 invalid-argument)
 const REST_CH=300000,restSplit=str=>{const A=[];for(let i=0;i<str.length;i+=REST_CH)A.push(str.slice(i,i+REST_CH));return A.length?A:['']};
 async function restGet(F,ref,r){if(!r||!r.exists())return null;const d=r.data(),n=d.n|0;if(n<=1)return d.j;const P=await Promise.all(Array.from({length:n-1},(_,i)=>F.getDoc(ref('save','rest_'+(i+1)))));return d.j+P.map(x=>x.exists()?x.data().j:'').join('')}
+// 동기화 한 줄 세우기(SJ 2026-12-04 제보: 팩을 안 샀는데 포인트가 −81,000, −83,000씩 줄고 직전 팩 공개 연출이 다시 뜸).
+// 원인: 올리기(cloudPush)와 받기(cloudPull)가 동시에 돌 수 있었음. 예) 창을 잠깐 숨겼다 보이면 숨길 때 올리기가 시작되고 보일 때 받기가 시작됨.
+// 받기가 올리기 전의 클라우드·기준점을 읽은 채로 합치면 이 기기 변경분이 두 번 빠지거나(합치기) 클라우드 옛 값으로 되돌아감(콘솔 값 반영 판정).
+// → 받기·올리기는 SYNCQ에서 하나씩만 돎. 올리기 안의 '먼저 받기'는 이미 줄 안이라 cloudPull0을 바로 부름
+let SYNCQ=Promise.resolve();const syncLock=f=>{const p=SYNCQ.then(f,f);SYNCQ=p.catch(()=>{});return p};
 let pushT=null;ON.last=ON.last||null; // 이 기기가 마지막으로 올린 하위 문서 내용(같으면 다시 안 씀)
 // 동기화 수정(SJ 2026-11-26: PC에 있던 김광현 EX가 폰 접속 후 사라짐). 원인: 로그인 직후 클라우드를 읽기 전에 이 기기가 먼저 저장하거나(출석 보상 등),
 // 이 기기 저장 시각이 더 늦으면 클라우드(다른 기기 진행분)를 통째로 덮어씀. → ① 클라우드를 한 번 읽어 맞추기 전에는 올리지 않음(ON.synced)
 // ② 마지막으로 맞춘 시점의 보유량(기준점, 기기별 localStorage)을 기억해 두고, 양쪽이 다 바뀌었으면 '기준점 대비 증감'을 합침(mergeSave)
 function cloudPush(now){const F=fb();if(!F||!ON.user||ON.synced!==ON.user.uid)return;if(!now&&pushT)return;clearTimeout(pushT); // 쓰기 한도(SJ 2026-11-30 일일 한도 초과): 저장마다 2.5초 뒤 올리던 것을 30초에 한 번으로 묶고, 창을 숨길 때 바로 올림
-  pushT=setTimeout(async()=>{pushT=null;try{if(ON.synced!==ON.user.uid)return;const uid=ON.user.uid,ref=(...p)=>F.doc(F.db,'users',uid,...p);
+  pushT=setTimeout(()=>{pushT=null;syncLock(pushRun)},now?0:30000)}
+async function pushRun(){const F=fb();if(!F||!ON.user)return;try{if(ON.synced!==ON.user.uid)return;const uid=ON.user.uid,ref=(...p)=>F.doc(F.db,'users',uid,...p);
     // 덮어쓰기 방지(SJ 2026-11-30: 오래 열어 둔 창이 옛 상태로 클라우드를 덮어 EX 여러 장이 사라짐): 올리기 전에 요약 문서 ts를 보고, 이 기기가 마지막으로 맞춘 뒤 다른 기기가 저장했으면 올리지 않고 먼저 받아 합침
-    {const B0=getBase(uid),top=await F.getDoc(ref());if(top.exists()&&(!B0||(top.data().ts||0)>B0.ts)){ON.synced=null;ON.sync='다른 기기 저장 확인 · 합치는 중';await cloudPull();if(S)softRender();return}}S.uid=uid;const ts=S.ts||Date.now(),snap=cbSnap(S),P=packSave(),L=ON.last||{};let n=0;
-    if(F.writeBatch){try{const b=F.writeBatch(F.db);
-      if(L.os!==P.os){b.set(ref('save','owned'),{c:P.owned});n++}
-      if(L.team!==P.team){b.set(ref('save','team'),{j:P.team});n++}
-      if(L.rest!==P.rest||(P.blk&&!L.blk)){const C=restSplit(P.rest);b.set(ref('save','rest'),P.blk?{j:C[0],n:C.length,bk:BLK_N}:{j:C[0],n:C.length});for(let i=1;i<C.length;i++)b.set(ref('save','rest_'+i),{j:C[i]});n++}
-      if(P.blk)for(let i=0;i<BLK_N;i++)if(!L.blk||L.blk[i]!==P.blk[i]){b.set(ref('save','blk_'+i),{j:P.blk[i]});n++}
-      b.set(ref(),{v:2,ts,name:ON.user.displayName||'',cards:Object.keys(P.owned).length,...P.top});await b.commit();
+    // 2026-12-04: 확인과 쓰기를 트랜잭션 하나로(확인한 뒤 쓰기 전에 다른 기기가 저장하면 그걸 덮어쓰던 틈을 막음). 트랜잭션이 없으면 예전처럼 확인 후 일괄 쓰기
+    const B0=getBase(uid),stale=t=>t.exists()&&(!B0||(t.data().ts||0)>B0.ts);
+    const toPull=async()=>{ON.synced=null;ON.sync='다른 기기 저장 확인 · 합치는 중';await cloudPull0();if(S)softRender()};
+    if(!F.runTransaction&&stale(await F.getDoc(ref()))){await toPull();return}
+    S.uid=uid;const ts=S.ts||Date.now(),snap=cbSnap(S),P=packSave(),L=ON.last||{};let n=0;
+    if(F.writeBatch){try{const W=[];const set=(r,v)=>W.push([r,v]);
+      if(L.os!==P.os){set(ref('save','owned'),{c:P.owned});n++}
+      if(L.team!==P.team){set(ref('save','team'),{j:P.team});n++}
+      if(L.rest!==P.rest||(P.blk&&!L.blk)){const C=restSplit(P.rest);set(ref('save','rest'),P.blk?{j:C[0],n:C.length,bk:BLK_N}:{j:C[0],n:C.length});for(let i=1;i<C.length;i++)set(ref('save','rest_'+i),{j:C[i]});n++}
+      if(P.blk)for(let i=0;i<BLK_N;i++)if(!L.blk||L.blk[i]!==P.blk[i]){set(ref('save','blk_'+i),{j:P.blk[i]});n++}
+      set(ref(),{v:2,ts,name:ON.user.displayName||'',cards:Object.keys(P.owned).length,...P.top});
+      if(F.runTransaction){const st=await F.runTransaction(F.db,async tx=>{if(stale(await tx.get(ref())))return 1;for(const [r,v] of W)tx.set(r,v);return 0});if(st){await toPull();return}}
+      else{const b=F.writeBatch(F.db);for(const [r,v] of W)b.set(r,v);await b.commit()}
       ON.last={os:P.os,team:P.team,rest:P.rest,blk:P.blk};S.cl=canon(P.top);setBase(uid,ts,snap);n=-1}
      catch(e){if(e.code!=='permission-denied')throw e;ON.v1=1}} // 규칙을 아직 안 바꿨으면 예전 형식으로
     if(n!==-1){await F.setDoc(ref(),{json:JSON.stringify(stripS()),ts,name:ON.user.displayName||''});setBase(uid,ts,snap)}
-    try{await photoSync()}catch(e){ON.sync='사진 연동 실패: '+e.code}ON.sync=ON.sync&&ON.sync.startsWith('사진')?ON.sync:'클라우드 저장됨 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+(ON.v1?' (예전 형식: 보안 규칙 게시 필요)':'');if(view()==='online')render()}catch(e){ON.sync='클라우드 저장 실패: '+e.code}},now?0:30000)}
+    try{await photoSync()}catch(e){ON.sync='사진 연동 실패: '+e.code}ON.sync=ON.sync&&ON.sync.startsWith('사진')?ON.sync:'클라우드 저장됨 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+(ON.v1?' (예전 형식: 보안 규칙 게시 필요)':'');if(view()==='online')render()}catch(e){ON.sync='클라우드 저장 실패: '+e.code}}
 // 직접 올린 사진(S.photos) 기기 간 연동: users/{uid}/photos/{cardId} = {d: dataURL, ts}. 본문 문서(1MB 한도)와 분리.
 // S.photoTs[id]=올린 시각, S.phPull=마지막으로 클라우드 사진을 받은 시각. ON.ph=클라우드에 있다고 아는 사진(id→dataURL)
 ON.ph=ON.ph||null;
@@ -110,15 +122,18 @@ function mergeSave(L,C,B){const lw=(L.ts||0)>(C.ts||0),N=lw?L:C,O=lw?C:L,m=JSON.
    if(m.decks===(C.decks)||canon(m.decks)===canon(C.decks)){mergeDecks(m,L)}else mergeDecks(m,O)}
   return m}
 const backupLocal=()=>{try{const o={...S};delete o.photos;delete o.photoTs;localStorage.setItem(KEY+'-bak',JSON.stringify(o,function(k,v){return this===o&&TRANS.has(k)?undefined:v}))}catch(e){}}; // 덮어쓰기 전 이 기기 저장 사본(만일을 위해)
-async function cloudPull(){const F=fb(),u=ON.user,ref=(...p)=>F.doc(F.db,'users',u.uid,...p);let push=0;try{
+function cloudPull(){return syncLock(cloudPull0)}
+async function cloudPull0(){if(!ON.user||!S)return;const F=fb(),u=ON.user,ref=(...p)=>F.doc(F.db,'users',u.uid,...p);let push=0;try{
   const d=await F.getDoc(ref());
-  if(d.exists()){const c=d.data(),mine=S.uid===u.uid,B=mine?getBase(u.uid):null,bts=B?B.ts:0,
+  if(d.exists()){const c=d.data(),mine=S.uid===u.uid,B=mine?getBase(u.uid):null,bts=B?B.ts:0;let 
       cNew=!mine||(c.ts||0)>bts, // 이 기기가 마지막으로 맞춘 뒤 다른 기기가 클라우드에 저장함(기준점 없으면 늘 참)
       lNew=mine&&(S.ts||0)>bts;  // 이 기기도 그 뒤에 저장함
     if(c.v===2&&cNew){const [o,t,r]=await Promise.all([F.getDoc(ref('save','owned')),F.getDoc(ref('save','team')),F.getDoc(ref('save','rest'))]);
       const rj=await restGet(F,ref,r);let x=rj?JSON.parse(rj):{},bj=null;if(r.exists()&&r.data().bk){const g=await blkGet(F,ref);x.blocks=g.blocks;bj=g.js}x.team=t.exists()?JSON.parse(t.data().j):S.team;x.owned=o.exists()?(o.data().c||{}):{};Object.assign(x,topOf(c));x.ts=c.ts||0;
       const cloudSnap=cbSnap(x);
+      if(!lNew&&mine&&(S.ts||0)>bts)lNew=true; // 받는 동안 이 기기에서 바뀐 것(팩 열기 등)도 합침(2026-12-04)
       if(lNew){backupLocal();const cx=JSON.parse(JSON.stringify({owned:x.owned,tix:x.tix,tq:x.tq,sq:x.sq,pt:x.pt,exShard:x.exShard}));x=mergeSave(S,x,B);{const lg=[];if(deflate(x,cx,lg)){x.olog=[...(x.olog||[]),{t:Date.now(),l:['deflate',...lg.slice(0,40)]}].slice(-30);ON.sync='불어난 확정권·카드 수를 클라우드 값으로 되돌림'}}x.ts=Math.max(Date.now(),(c.ts||0)+1,(S.ts||0)+1); // 양쪽 다 바뀜 → 합쳐서 다시 올림
+        for(const k of TRANS)if(k in x)delete x[k];for(const k of ['pkOut','reveal'])if(S[k])x[k]=S[k]; // 화면 상태는 복사본 대신 원래 것을 그대로(복사본이면 팩 공개 연출이 다시 뜸)
         adoptCloud(x,u.uid);setBase(u.uid,c.ts||0,cloudSnap);S.cl=canon(topOf(c));ON.last=null;ON.sync='다른 기기 저장과 합침';push=1}
       else{if(S.decks&&S.decks.length&&(!S.uid||mine))mergeDecks(x,S);if(mine)backupLocal();
         if(mine){const G=goneOf(S,x),lg=[];for(const id in S.owned||{})if((S.owned[id]|0)>0&&!((x.owned[id]|0)>0)&&!G[id]&&!(B&&B.owned&&!((B.owned[id]|0)>0))){x.owned[id]=S.owned[id];lg.push('keep:'+id)}x.gone=G;if(lg.length){x.olog=[...(x.olog||[]),{t:Date.now(),l:lg.slice(0,60)}].slice(-30);push=1}} // 클라우드에서 기록 없이 사라진 카드는 이 기기 것을 남기고 다시 올림
