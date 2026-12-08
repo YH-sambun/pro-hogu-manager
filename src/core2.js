@@ -5,7 +5,7 @@ const PK={C:'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수'
 const PS={C:'포',  '1B':'1루','2B':'2루','3B':'3루',SS:'유격',LF:'좌',CF:'중',RF:'우',DH:'지명'};
 const BK=['con','pow','eye','bun','spd','def','men'],PKEY=['vel','stu','brk','ctl','sta','men'];
 const SKN={con:'교타',pow:'장타',eye:'선구',bun:'번트',spd:'주력',def:'수비',men:'정신',vel:'구속',stu:'구위',brk:'변화',ctl:'제구',sta:'체력'};
-const MVP=new Set('박철순1982 이만수1983 최동원1984 김성한1985 선동열1986 장효조1987 김성한1988 선동열1989 선동열1990 장종훈1991 장종훈1992 김성래1993 이종범1994 김상호1995 구대성1996 이승엽1997 우즈1998 이승엽1999 박경완2000 이승엽2001 이승엽2002 이승엽2003 배영수2004 손민한2005 류현진2006 리오스2007 김광현2008 김상현2009 이대호2010 윤석민2011 박병호2012 박병호2013 서건창2014 테임즈2015 니퍼트2016 양현종2017 김재환2018 린드블럼2019 로하스2020 미란다2021 이정후2022 페디2023 김도영2024'.split(' '));
+const MVP=new Set('박철순1982 이만수1983 최동원1984 김성한1985 선동열1986 장효조1987 김성한1988 선동열1989 선동열1990 장종훈1991 장종훈1992 김성래1993 이종범1994 김상호1995 구대성1996 이승엽1997 우즈1998 이승엽1999 박경완2000 이승엽2001 이승엽2002 이승엽2003 배영수2004 손민한2005 류현진2006 리오스2007 김광현2008 김상현2009 이대호2010 윤석민2011 박병호2012 박병호2013 서건창2014 테임즈2015 니퍼트2016 양현종2017 김재환2018 린드블럼2019 로하스2020 미란다2021 이정후2022 페디2023 김도영2024 폰세2025 김도영2026'.split(' '));
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)), X=v=>(v-70)/30;
 let MEN_K=.4;const MEN_B=85,MEN_P=77; // 승부처(득점권·7회 이후 2점 차 이내) 정신력 계수(2026-11-27 SJ: .2→.4, 평균 정신력(타 85·투 77) 기준 차이만 2배라 리그 평균 득점은 그대로). 1루에만 주자면 절반
 let rnd=Math.random;const pick=a=>a[Math.floor(rnd()*a.length)];
@@ -92,7 +92,7 @@ function loadCards(json){
   //  경기 엔진도 이 숫자를 씀. 다만 엔진의 '리그 평균 = 70' 기준점을 능력치마다 70×F로 옮김(ri = 보이는 값 + 70×(1-F)). 1점당 효과는 그대로라 덱 효과·육성·스킬·장비 +N은 보이는 그대로 반영
   //  OVR = 재조정한 능력치로 다시 계산(타자 번트 제외). 코스트·구속(km/h)은 그대로(일반 카드 실제 기록 기준)
   const NB={};for(const c of json.cards)if(!c.v)NB[c.y+'|'+c.t+'|'+c.n]=c;
-  const NOM={EX:5,RN:5,AS:3,CH:3},GGI={B:[0,1,5],P:[1,2,3]},DECKV={B:8,P:6},TRU=c=>c.r.map((v,i)=>v+((c.uo||[])[i]||0)),
+  const NOM={EX:5,RN:5,MV:4,AS:3,CH:3},GGI={B:[0,1,5],P:[1,2,3]},DECKV={B:8,P:6},TRU=c=>c.r.map((v,i)=>v+((c.uo||[])[i]||0)),
     NBO=c=>{const x=NB[c.y+'|'+c.t+'|'+c.n];return x&&x.k===c.k?x:c},
     DIF=(c,nb)=>c===nb?c.r.map(()=>0):NOM[c.v]!=null?c.r.map((v,i)=>{const d=v-nb.r[i];return d>=0?Math.min(NOM[c.v],d):d}):c.v==='GG'?c.r.map((v,i)=>c.gb&&GGI[c.k==='B'?'B':'P'].includes(i)?Math.min(2,Math.max(0,v-nb.r[i])):0):c.r.map((v,i)=>Math.max(0,v-nb.r[i]-((nb.uo||[])[i]||0))),
     MVA=(c,keys,i)=>MK.has(c.y+'|'+c.t+'|'+c.n)&&keys[i]!=='sta'?3:0;
@@ -417,7 +417,8 @@ const openCount=()=>16; // 스킬 칸은 처음부터 16칸 모두 열림
 const isOpen=(c,gp,r,q)=>{const n=openCount(c,gp),seq=PAT[patOf(c)][2];for(let i=0;i<n;i++)if(seq[i][0]===r&&seq[i][1]===q)return true;return false};
 function canPlace(card,gp,blocks,b,r0,q0){for(const [r,q] of cellsOf(b)){const R=r+r0,Q=q+q0;if(R<0||Q<0||R>=GRID||Q>=GRID||!isOpen(card,gp,R,Q))return false;
   if(blocks.some(o=>o.on===card.id&&o.u!==b.u&&cellsOf(o).some(([a,d])=>a+o.at[0]===R&&d+o.at[1]===Q)))return false}return true}
-const SK_MUL={GG:1.25,EX:1.25,RN:1.25,IR:1.5}; // 골든글러브·EX ×1.25, 철인 ×1.5 스킬 블록 효과 (올스타는 능력치 +3만, 골글은 타자 교·장·수/투수 구위·변화·제구 +2: tools/ggboost.js)
+const SK_MUL={GG:1.25,EX:1.25,RN:1.25,MV:1.25,IR:1.5}; // MV(MVP 카드, 2026-12-08): 능력치 +4·스킬 ×1.25 (tools/mvp.js)
+ // 골든글러브·EX ×1.25, 철인 ×1.5 스킬 블록 효과 (올스타는 능력치 +3만, 골글은 타자 교·장·수/투수 구위·변화·제구 +2: tools/ggboost.js)
 function skillOf(id,blocks){const s={},m=(byId[id]&&SK_MUL[byId[id].v])||1;for(const b of blocks||[])if(b.on===id&&!b.pend)for(const k in b.st)s[k]=(s[k]||0)+b.st[k];if(m!==1)for(const k in s)s[k]=Math.round(s[k]*m*10)/10;return s}
 // ===== 시뮬레이션 팀 =====
 // T={name,color,lineup:[{id,pos}],rot:[id],pen:[id],rotIdx,blocks?}, cond: id->1..5
@@ -491,8 +492,8 @@ function synthRules(cs){const all=f=>cs.length===3&&cs.every(f),same=k=>all(c=>c
   if(TY&&same('cost')){up=[.40,.40,.20];L.push({n:'같은 팀·같은 코스트 3장 → +2 이상 확률 60%'})}
   else if(TY){up=[.55,.35,.10];L.push({n:'같은 연도·같은 팀 3장 → +2 이상 확률 45%'})}
   else if(same('cost')){up=[.55,.35,.10];L.push({n:'같은 코스트 3장 → +2 이상 확률 45%'})}
-  {const n=cs.filter(c=>c.v==='EX').length,s=cs.filter(c=>c.v==='GG'||c.v==='AS').length;if(n===3)L.unshift({n:'EX 3장 → EX 1장 확정 (평균 코스트 이상'+(cs.every(c=>c.line===cs[0].line)?', 같은 구단':'')+')'});else if(n===2)L.unshift({n:'EX 2장 → EX 50%'});else if(n===1&&s===2)L.unshift({n:'EX 1장 + 특별 2장 → EX 25%, 실패해도 골든글러브판'})}
-  if(all(c=>c.v==='GG'||c.v==='EX'||c.v==='AS'||c.v==='CH')){gg=true;L.push({n:'특별 카드 3장(골글·올스타·커하·EX) → 특별판 25% (골글판, 없으면 커하판)'})}
+  {const n=cs.filter(c=>c.v==='EX').length,s=cs.filter(c=>c.v==='GG'||c.v==='AS'||c.v==='MV').length;if(n===3)L.unshift({n:'EX 3장 → EX 1장 확정 (평균 코스트 이상'+(cs.every(c=>c.line===cs[0].line)?', 같은 구단':'')+')'});else if(n===2)L.unshift({n:'EX 2장 → EX 50%'});else if(n===1&&s===2)L.unshift({n:'EX 1장 + 특별 2장 → EX 25%, 실패해도 골든글러브판'})}
+  if(all(c=>c.v==='GG'||c.v==='EX'||c.v==='AS'||c.v==='CH'||c.v==='MV')){gg=true;L.push({n:'특별 카드 3장(골글·올스타·커하·MVP·EX) → 특별판 25% (골글판, 없으면 커하판)'})}
   const player=L.some(x=>x.player)?c=>c.pk===cs[0].pk&&!cs.some(m=>m.year===c.year):null;return {list:L,up,gg,player}}
 const L3same=cs=>cs.every(c=>c.line===cs[0].line);
 // opt.ex: 결과에서 뺄 구단 계보(line) 목록, 최대 SYN_EX_MAX개. 걸러서 후보가 없으면 제외를 무시
@@ -504,7 +505,7 @@ function synth(kind,mats,locks,opt){
     const EXL=new Set(((opt&&opt.ex)||[]).slice(0,SYN_EX_MAX)),okL=c=>!EXL.has(c.line),exf=P=>{const Q=P.filter(okL);return Q.length?Q:P},exN=EXL.size?`제외: ${[...EXL].join(', ')}`:'';
     const R=synthRules(cs),a=Math.round(cs.reduce((s,c)=>s+c.cost,0)/3),u=rnd(),up=R.up;
     // EX 합성(사용자 확정): EX 3장 → 평균 코스트 이상 EX 확정(같은 구단 3장이면 그 구단) · EX 2장+아무 1장 → EX 50% · EX 1장+골글/올스타 2장 → EX 25%, 실패 시 골글판 이상 확정
-    {const nEX=cs.filter(c=>c.v==='EX').length,nSP=cs.filter(c=>c.v==='GG'||c.v==='AS').length,EXS=exf(CARDS.filter(c=>c.v==='EX'&&!c.mx)); // 미션 전용 EX(mx)는 합성으로 안 나옴
+    {const nEX=cs.filter(c=>c.v==='EX').length,nSP=cs.filter(c=>c.v==='GG'||c.v==='AS'||c.v==='MV').length,EXS=exf(CARDS.filter(c=>c.v==='EX'&&!c.mx)); // 미션 전용 EX(mx)는 합성으로 안 나옴
     
      const exOut=(lineOnly)=>{let P=EXS.filter(c=>c.cost>=Math.min(a,10));const L=cs.filter(c=>c.v==='EX').map(c=>c.line);
        if(lineOnly){const Q=P.filter(c=>c.line===L[0]);if(Q.length)P=Q}if(!P.length)P=EXS;return pick(P)};
