@@ -92,12 +92,12 @@ function loadCards(json){
   //  경기 엔진도 이 숫자를 씀. 다만 엔진의 '리그 평균 = 70' 기준점을 능력치마다 70×F로 옮김(ri = 보이는 값 + 70×(1-F)). 1점당 효과는 그대로라 덱 효과·육성·스킬·장비 +N은 보이는 그대로 반영
   //  OVR = 재조정한 능력치로 다시 계산(타자 번트 제외). 코스트·구속(km/h)은 그대로(일반 카드 실제 기록 기준)
   const NB={};for(const c of json.cards)if(!c.v)NB[c.y+'|'+c.t+'|'+c.n]=c;
-  const NOM={EX:5,RN:5,MV:4,AS:3,CH:3},GGI={B:[0,1,5],P:[1,2,3]},DECKV={B:8,P:6},TRU=c=>c.r.map((v,i)=>v+((c.uo||[])[i]||0)),
+  const NOM={EX:5,RN:5,MV:4,AS:3,CH:3},GGI={B:[0,1,5],P:[1,2,3]},DFB={B:[2,0,0,0,1,5,0],P:[0,0,0,3,0,2]} /* 2026-12-09 SJ: 수비상(DF) 야수 교타+2·주력+1·수비+5, 투수 제구+3·멘탈+2 */,DECKV={B:8,P:6},TRU=c=>c.r.map((v,i)=>v+((c.uo||[])[i]||0)),
     NBO=c=>{const x=NB[c.y+'|'+c.t+'|'+c.n];return x&&x.k===c.k?x:c},
-    DIF=(c,nb)=>c===nb?c.r.map(()=>0):NOM[c.v]!=null?c.r.map((v,i)=>{const d=v-nb.r[i];return d>=0?Math.min(NOM[c.v],d):d}):c.v==='GG'?c.r.map((v,i)=>c.gb&&GGI[c.k==='B'?'B':'P'].includes(i)?Math.min(2,Math.max(0,v-nb.r[i])):0):c.r.map((v,i)=>Math.max(0,v-nb.r[i]-((nb.uo||[])[i]||0))),
+    DIF=(c,nb)=>c===nb?c.r.map(()=>0):NOM[c.v]!=null?c.r.map((v,i)=>{const d=v-nb.r[i];return d>=0?Math.min(NOM[c.v],d):d}):c.v==='DF'?c.r.map((v,i)=>Math.min(DFB[c.k==='B'?'B':'P'][i]||0,Math.max(0,v-nb.r[i]))):c.v==='GG'?c.r.map((v,i)=>c.gb&&GGI[c.k==='B'?'B':'P'].includes(i)?Math.min(2,Math.max(0,v-nb.r[i])):0):c.r.map((v,i)=>Math.max(0,v-nb.r[i]-((nb.uo||[])[i]||0))),
     MVA=(c,keys,i)=>MK.has(c.y+'|'+c.t+'|'+c.n)&&keys[i]!=='sta'?3:0;
   for(const T of ['B','P'])SCALE_F[T]=[];
-  for(const c of json.cards){const T=c.k==='B'?'B':'P',keys=T==='B'?BK:PKEY,nb=NBO(c),t=TRU(nb),d=DIF(c,nb);keys.forEach((k,i)=>{if(t[i]>0){const f=(100-DECKV[T]-d[i]-MVA(c,keys,i))/t[i];if(SCALE_F[T][i]==null||f<SCALE_F[T][i])SCALE_F[T][i]=f}})}
+  for(const c of json.cards){if(c.v==='DF')continue; /* 수비상은 배율 계산에서 뺌(전체 스케일 유지) */const T=c.k==='B'?'B':'P',keys=T==='B'?BK:PKEY,nb=NBO(c),t=TRU(nb),d=DIF(c,nb);keys.forEach((k,i)=>{if(t[i]>0){const f=(100-DECKV[T]-d[i]-MVA(c,keys,i))/t[i];if(SCALE_F[T][i]==null||f<SCALE_F[T][i])SCALE_F[T][i]=f}})}
   const OVF=(k,p,r)=>Math.round(k==='B'?(r.con*.28+r.pow*.27+r.eye*.13+r.spd*.1+r.def*.14+r.men*.05)/.97:(p==='SP'?(r.vel*.15+r.stu*.2+r.brk*.2+r.ctl*.25+r.sta*.15+r.men*.05):(r.vel*.2+r.stu*.25+r.brk*.2+r.ctl*.25+r.men*.1))),
     SHV=(T,keys)=>Object.fromEntries(keys.map((k,i)=>[k,Math.round(70*(1-SCALE_F[T][i]))]));
   CARDS=json.cards.map(c=>{
@@ -417,7 +417,7 @@ const openCount=()=>16; // 스킬 칸은 처음부터 16칸 모두 열림
 const isOpen=(c,gp,r,q)=>{const n=openCount(c,gp),seq=PAT[patOf(c)][2];for(let i=0;i<n;i++)if(seq[i][0]===r&&seq[i][1]===q)return true;return false};
 function canPlace(card,gp,blocks,b,r0,q0){for(const [r,q] of cellsOf(b)){const R=r+r0,Q=q+q0;if(R<0||Q<0||R>=GRID||Q>=GRID||!isOpen(card,gp,R,Q))return false;
   if(blocks.some(o=>o.on===card.id&&o.u!==b.u&&cellsOf(o).some(([a,d])=>a+o.at[0]===R&&d+o.at[1]===Q)))return false}return true}
-const SK_MUL={GG:1.25,EX:1.25,RN:1.25,MV:1.25,IR:1.5}; // MV(MVP 카드, 2026-12-08): 능력치 +4·스킬 ×1.25 (tools/mvp.js)
+const SK_MUL={GG:1.25,EX:1.25,RN:1.25,MV:1.25,DF:1.25,IR:1.5}; // MV(MVP 카드, 2026-12-08): 능력치 +4·스킬 ×1.25 (tools/mvp.js)
  // 골든글러브·EX ×1.25, 철인 ×1.5 스킬 블록 효과 (올스타는 능력치 +3만, 골글은 타자 교·장·수/투수 구위·변화·제구 +2: tools/ggboost.js)
 function skillOf(id,blocks){const s={},m=(byId[id]&&SK_MUL[byId[id].v])||1;for(const b of blocks||[])if(b.on===id&&!b.pend)for(const k in b.st)s[k]=(s[k]||0)+b.st[k];if(m!==1)for(const k in s)s[k]=Math.round(s[k]*m*10)/10;return s}
 // ===== 시뮬레이션 팀 =====
@@ -492,8 +492,8 @@ function synthRules(cs){const all=f=>cs.length===3&&cs.every(f),same=k=>all(c=>c
   if(TY&&same('cost')){up=[.40,.40,.20];L.push({n:'같은 팀·같은 코스트 3장 → +2 이상 확률 60%'})}
   else if(TY){up=[.55,.35,.10];L.push({n:'같은 연도·같은 팀 3장 → +2 이상 확률 45%'})}
   else if(same('cost')){up=[.55,.35,.10];L.push({n:'같은 코스트 3장 → +2 이상 확률 45%'})}
-  {const n=cs.filter(c=>c.v==='EX').length,s=cs.filter(c=>c.v==='GG'||c.v==='AS'||c.v==='MV').length;if(n===3)L.unshift({n:'EX 3장 → EX 1장 확정 (평균 코스트 이상'+(cs.every(c=>c.line===cs[0].line)?', 같은 구단':'')+')'});else if(n===2)L.unshift({n:'EX 2장 → EX 50%'});else if(n===1&&s===2)L.unshift({n:'EX 1장 + 특별 2장 → EX 25%, 실패해도 골든글러브판'})}
-  if(all(c=>c.v==='GG'||c.v==='EX'||c.v==='AS'||c.v==='CH'||c.v==='MV')){gg=true;L.push({n:'특별 카드 3장(골글·올스타·커하·MVP·EX) → 특별판 25% (골글판, 없으면 커하판)'})}
+  {const n=cs.filter(c=>c.v==='EX').length,s=cs.filter(c=>c.v==='GG'||c.v==='AS'||c.v==='MV'||c.v==='DF').length;if(n===3)L.unshift({n:'EX 3장 → EX 1장 확정 (평균 코스트 이상'+(cs.every(c=>c.line===cs[0].line)?', 같은 구단':'')+')'});else if(n===2)L.unshift({n:'EX 2장 → EX 50%'});else if(n===1&&s===2)L.unshift({n:'EX 1장 + 특별 2장 → EX 25%, 실패해도 골든글러브판'})}
+  if(all(c=>c.v==='GG'||c.v==='EX'||c.v==='AS'||c.v==='CH'||c.v==='MV'||c.v==='DF')){gg=true;L.push({n:'특별 카드 3장(골글·수비상·올스타·커하·MVP·EX) → 특별판 25% (골글판, 없으면 커하판)'})}
   const player=L.some(x=>x.player)?c=>c.pk===cs[0].pk&&!cs.some(m=>m.year===c.year):null;return {list:L,up,gg,player}}
 const L3same=cs=>cs.every(c=>c.line===cs[0].line);
 // opt.ex: 결과에서 뺄 구단 계보(line) 목록, 최대 SYN_EX_MAX개. 걸러서 후보가 없으면 제외를 무시
@@ -505,7 +505,7 @@ function synth(kind,mats,locks,opt){
     const EXL=new Set(((opt&&opt.ex)||[]).slice(0,SYN_EX_MAX)),okL=c=>!EXL.has(c.line),exf=P=>{const Q=P.filter(okL);return Q.length?Q:P},exN=EXL.size?`제외: ${[...EXL].join(', ')}`:'';
     const R=synthRules(cs),a=Math.round(cs.reduce((s,c)=>s+c.cost,0)/3),u=rnd(),up=R.up;
     // EX 합성(사용자 확정): EX 3장 → 평균 코스트 이상 EX 확정(같은 구단 3장이면 그 구단) · EX 2장+아무 1장 → EX 50% · EX 1장+골글/올스타 2장 → EX 25%, 실패 시 골글판 이상 확정
-    {const nEX=cs.filter(c=>c.v==='EX').length,nSP=cs.filter(c=>c.v==='GG'||c.v==='AS'||c.v==='MV').length,EXS=exf(CARDS.filter(c=>c.v==='EX'&&!c.mx)); // 미션 전용 EX(mx)는 합성으로 안 나옴
+    {const nEX=cs.filter(c=>c.v==='EX').length,nSP=cs.filter(c=>c.v==='GG'||c.v==='AS'||c.v==='MV'||c.v==='DF').length,EXS=exf(CARDS.filter(c=>c.v==='EX'&&!c.mx)); // 미션 전용 EX(mx)는 합성으로 안 나옴
     
      const exOut=(lineOnly)=>{let P=EXS.filter(c=>c.cost>=Math.min(a,10));const L=cs.filter(c=>c.v==='EX').map(c=>c.line);
        if(lineOnly){const Q=P.filter(c=>c.line===L[0]);if(Q.length)P=Q}if(!P.length)P=EXS;return pick(P)};
@@ -608,10 +608,12 @@ const DIR=['좌','중','우'];
 //  hr: 홈런 확률 배수(2.7%→2.1%) · ba: 인플레이 타구 안타 확률 가산(BABIP .276→.305) · x2/x3: 안타 중 2·3루타 비율 배수(.23→.17, .024→.019)
 //  dp: 병살 기본 확률(병살 경기당 .37→.78) · e: 실책 기본 확률(경기당 .45→.67) · hbp: 몸에 맞는 공(0.7%→1.3%) · st/st3: AI 도루 시도(경기당 .23→.85, 성공률 68%)
 const KCAL={hr:0.78,ba:0.028,x2:0.82,x3:0.9,dp:0.46,e:0.031,hbp:0.013,st:0.043,st3:0.15};
+/* 2026-12-09 SJ: 수비상 투수 견제 = 마운드에 있을 때 상대 도루 시도 -30%, 성공률 ×0.9 */
+const DFP=(g,f)=>{const p=g.pit&&g.pit[f]&&g.pit[f].c;return !!(p&&p.v==='DF')};
 function aiOff(g,bat){const T=g.t[bat],tac=T.tac||TAC_DEF,B=g.bases,b=T.lu[g.idx[bat]].c,d=g.sc[bat]-g.sc[1-bat],late=g.inn>=7;
   if(late&&Math.abs(d)<=2&&(B[1]||B[2])&&T.bench.length&&!(g.ta[1-bat].has('p6')&&g.inn>=9)){const best=T.bench.reduce((a,c)=>batVal(c)>batVal(a)?c:a);if(batVal(best)-batVal(b)>[999,12,5,1,-3][tac.ph])return {kind:'ph',arg:best.id}}
   if((B[0]||B[1])&&!B[2]&&g.outs<2&&d>=-2&&d<=1&&((b.r.bun||50)>=b.r.pow-5||b.r.pow<65)&&!(g.idx[bat]>=2&&g.idx[bat]<=4)&&rnd()<[0,.04,.1,.2,.35][tac.bunt]*(b.r.pow<65?1.5:1)*(late?1.5:1))return {kind:'bunt'};
-  {const fr=B[0]&&!B[1]?0:B[1]&&!B[2]&&g.outs<2?1:-1;if(fr>=0&&Math.abs(d)<=4){const sp=B[fr].c.r.spd,ps=fr?KCAL.st3:1;if(rnd()<(g.env||ENV0).sb*KCAL.st*ps*[0,.5,1,1.5,2.2][tac.steal]*cl(Math.exp((sp-70)/8),.08,6))return {kind:'steal'}}} // 2026-12-01: AI 도루 시도(빠를수록·감독 도루 성향이 높을수록 자주)
+  {const fr=B[0]&&!B[1]?0:B[1]&&!B[2]&&g.outs<2?1:-1;if(fr>=0&&Math.abs(d)<=4){const sp=B[fr].c.r.spd,ps=fr?KCAL.st3:1;if(rnd()<(g.env||ENV0).sb*KCAL.st*ps*[0,.5,1,1.5,2.2][tac.steal]*cl(Math.exp((sp-70)/8),.08,6)*(DFP(g,1-bat)?.7:1))return {kind:'steal'}}} // 2026-12-01: AI 도루 시도(빠를수록·감독 도루 성향이 높을수록 자주)
   if(B[0]&&!B[1]&&g.outs<2&&rnd()<[0,.03,.07,.12,.2][tac.steal]*(tac.power>=3?.6:1))g.hnr=true;return null}
 function aiDef(g,f){const T=g.t[f],tac=T.tac||TAC_DEF,B=g.bases,b=g.t[1-f].lu[g.idx[1-f]].c,close=Math.abs(g.sc[0]-g.sc[1])<=2;
   if(B[2]&&g.outs<2&&close&&g.inn>=[99,9,7,5,1][tac.shift])g.inf=true;
@@ -649,8 +651,8 @@ function pa(g,manual){
   const DX=d=>(d-90)/10,OFP={'좌':'LF','중':'CF','우':'RF'},CAT=fld('C'),cArm=CAT?DX(CAT.a):0; // 포지션 수비값은 대개 80~100, 90이 보통
   // 보살: 추가 진루를 노린 주자를 외야 송구로 잡을 확률(외야 수비↑, 주자 주력↓). 포수 수비는 도루 성공률을 낮춤
   const armOut=(F,s,base)=>F&&rnd()<cl(base+.02*DX(F.a)-.03*X(s.c.r.spd),.005,.15);
-  const pVel=()=>{const p=g.pit[f]&&g.pit[f].c;const r=p&&(p.rawr||p.r);return r&&r.vel!=null?r.vel:70}; // 2026-11-27 SJ: 구속 빠른 투수는 도루 저지에 유리
-  const stealP=s=>cl((.6+.25*X(s.c.r.spd)+.03*RTIER(s.c.r.spd)+(ofx.steal||0)-.04*po-.04*cArm-.05*X(pVel()))*(OA.has('b6')?1.2:1)*(DA.has('c4')?.8:1),.05,.95);
+  const pDF=()=>DFP(g,f),pVel=()=>{const p=g.pit[f]&&g.pit[f].c;const r=p&&(p.rawr||p.r);return r&&r.vel!=null?r.vel:70}; // 2026-11-27 SJ: 구속 빠른 투수는 도루 저지에 유리
+  const stealP=s=>cl((.6+.25*X(s.c.r.spd)+.03*RTIER(s.c.r.spd)+(ofx.steal||0)-.04*po-.04*cArm-.05*X(pVel()))*(OA.has('b6')?1.2:1)*(DA.has('c4')?.8:1)*(pDF()?.9:1),.05,.95);
   if(tk&&tk.kind==='ph'){const T0=g.t[bat],i=T0.bench.findIndex(x=>x.id===tk.arg);if(i>=0){const nb=T0.bench.splice(i,1)[0],slot=T0.lu[g.idx[bat]];
     say(g,`대타: ${slot.c.name} → ${nb.name}`,'c');g.phNow=nb.id;g.phPrev=(g.idx[bat]+1)%9;T0.lu[g.idx[bat]]={c:nb,pos:slot.pos};reDef(T0);g.bx[bat][nb.id]={c:nb,pos:slot.pos,ab:0,h:0,hr:0,rbi:0,bb:0,k:0,sb:0,r:0,e:0,a:0}}}
   const T=g.t[bat],b=T.lu[g.idx[bat]].c,P=g.pit[f],pc=P.c,B=g.bases,bs=g.bx[bat][b.id],run={c:b,p:P};
@@ -665,7 +667,7 @@ function pa(g,manual){
     g.idx[bat]=(g.idx[bat]+1)%9;if(g.outs>=3)endHalf(g);return}
   if(DA.has('c4')&&B[0]&&rnd()<.012){const s=B[0];B[0]=null;out(g,1);say(g,`견제사: ${s.c.name}`);if(g.outs>=3){endHalf(g);return}}
   // 도루
-  if(!mine(bat)&&!g.hnr&&B[0]&&!B[1]&&g.outs<2&&B[0].c.r.spd>=[200,88,80,72,64][otac.steal]&&rnd()<(.03+.12*X(B[0].c.r.spd))*cl(1-.25*cArm,.6,1.4)*[0,.5,1,1.6,2.4][otac.steal]*(ofx.stry||1)){
+  if(!mine(bat)&&!g.hnr&&B[0]&&!B[1]&&g.outs<2&&B[0].c.r.spd>=[200,88,80,72,64][otac.steal]&&rnd()<(.03+.12*X(B[0].c.r.spd))*cl(1-.25*cArm,.6,1.4)*[0,.5,1,1.6,2.4][otac.steal]*(ofx.stry||1)*(pDF()?.7:1)){
     const s=B[0];if(rnd()<stealP(s)+.02){B[1]=s;B[0]=null;g.bx[bat][s.c.id].sb++;say(g,`${s.c.name} 2루 도루 성공`)}
     else{B[0]=null;out(g,1);if(CAT)cr(CAT);say(g,`${s.c.name} 2루 도루 실패${CAT?` (포수 ${CAT.c.name} 저지)`:''}`);if(g.outs>=3){endHalf(g);return}}}
   // 폭투·포일(2026-11-27 SJ): 주자 있을 때 원바운드 공 → 포수 블로킹 실패 → 주자는 주력·정신력으로 진루 판단. 제구 낮고 변화구 많을수록 잦고, 포수 수비가 막아 줌
