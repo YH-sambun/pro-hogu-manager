@@ -87,9 +87,9 @@ const FLOOR={n:3,t:3,y:3,tl:3,p:7};
 function blockGrades(n){n=n||3;const g=()=>{const u=rnd();return u<.05?'S':u<.2?'A':u<.5?'B':'C'};const o=[];for(let i=0;i<n;i++)o.push(g());if(o.every(x=>x==='C')){const u=rnd();o[n-1]=u<.1?'S':u<.4?'A':'B'}return o}  // 프리미엄 팩 연속 20팩 동안 레전드가 없으면 그 팩 마지막 장은 레전드
 // 확정권: 뽑기 한 번을 공짜로/확정으로
 const TIX={ch:'커리어하이 카드 1장(연도 지정 가능)',prem:'프리미엄 팩 1개',block:'블록 팩 1개(1장 이상 A급)',blkA:'A급 스킬 블록 1개',star:'6코스트 이상 카드 1장',gg:'골든글러브 카드 1장(연도 지정 가능)',
-  ex:'EX 카드 1장(구단 지정 가능)',exr:'EX 카드 1장(구단 무작위)',legend:'9코스트 이상 카드 1장',abr:'유학 초기화권',pick:'9코스트 선택권(원하는 9코스트 이상 카드 1장)'};
+  ex:'EX 카드 1장(구단 지정 가능)',exr:'EX 카드 1장(구단 무작위)',legend:'9코스트 이상 카드 1장',abr:'유학 초기화권',mv:'MVP 카드 1장(연도 지정 가능)',df:'수비상 카드 1장(연도 지정 가능)',pick:'9코스트 선택권(원하는 9코스트 이상 카드 1장)'};
 for(const p of PACKS)TIX['pk_'+p.k]=p.n+' 1개'; // 공지 보상용 팩 개봉권(SJ 2026-11-26)
-const tixPool={ch:c=>c.v==='CH',star:c=>c.cost>=6&&!c.mx,gg:c=>c.v==='GG',ex:c=>c.v==='EX'&&!c.mx,exr:c=>c.v==='EX'&&!c.mx,legend:c=>c.cost>=9&&!c.mx};
+const tixPool={mv:c=>c.v==='MV',df:c=>c.v==='DF',ch:c=>c.v==='CH',star:c=>c.cost>=6&&!c.mx,gg:c=>c.v==='GG',ex:c=>c.v==='EX'&&!c.mx,exr:c=>c.v==='EX'&&!c.mx,legend:c=>c.cost>=9&&!c.mx};
 // 중복 분해: 남는 카드 1장 → 코스트×30P (합성·유학 재료로 쓰지 않을 때)
 const DISMANTLE=30;
 
@@ -121,7 +121,7 @@ function buyCards(S,CARDS,k,opt){const pk=PACKS.find(p=>p.k===k);if(!pk||!['n','
 // arg: pick→카드 id, gg→연도(선택), ex→구단 계보(선택)
 function useTicket(S,CARDS,k,arg){const pickId=arg;if(!(S.tix&&S.tix[k]>0))return {err:'확정권 없음'};let c;
   if(k==='pick'){c=CARDS.find(x=>x.id===pickId&&x.cost>=9&&!x.mx);if(!c)return {err:'9코스트 이상 카드 선택'}}
-  else if(tixPool[k]){const all=CARDS.filter(c=>tixPool[k](c)&&(arg==null||(k==='gg'&&c.year===+arg)||(k==='ex'&&c.line===arg)||(k==='ch'&&c.year===+arg)||!['gg','ex','ch'].includes(k))),nw=all.filter(x=>!dexHas(S,x.id));c=wpick(nw.length?nw:all)} // 도감에 없는 카드 우선
+  else if(tixPool[k]){const all=CARDS.filter(c=>tixPool[k](c)&&(arg==null||(k==='gg'&&c.year===+arg)||(k==='ex'&&c.line===arg)||(k==='ch'&&c.year===+arg)||((k==='mv'||k==='df')&&c.year===+arg)||!['gg','ex','ch','mv','df'].includes(k))),nw=all.filter(x=>!dexHas(S,x.id));c=wpick(nw.length?nw:all)} // 도감에 없는 카드 우선
   else return {err:'팩형 확정권은 팩 화면에서 사용'};
   if(!c)return {err:'조건에 맞는 카드 없음'};S.tix[k]--;return {cards:[c],dex:gain(S,[c.id])}}
 function dismantle(S,byId,id,n){n=n||1;const have=S.owned[id]|0;if(have-n<1)return {err:'1장은 남겨야 함'};
@@ -270,7 +270,7 @@ function msDone(S,ch,mid,out){S.ms=S.ms||{};const st=S.ms[ch.id]=S.ms[ch.id]||{}
     const fin=CHAPTERS.filter(c=>S.msFin[c.id]).length;S.msMeta=S.msMeta||{};
     for(const [k,name,r] of MS_META){const need=k==='all'?CHAPTERS.length:k;if(fin>=need&&!S.msMeta[k]){S.msMeta[k]=Date.now();grant(S,r);out.push({ch:'',what:name,rw:r})}}}}
 // 보유·도감 조건 미션 자동 확인(카드 얻은 뒤, 화면 열 때 호출). 새로 깬 미션 목록 반환
-function missionCheck(S){const out=[];for(const ch of CHAPTERS)for(const mid of ['m1','m2','m5']){const p=msProg(S,ch,mid);if(!p.done&&p.have>=p.need)msDone(S,ch,mid,out)}return out.concat(natCheck(S))}
+function missionCheck(S){const out=[];for(const ch of CHAPTERS)for(const mid of ['m1','m2','m5']){const p=msProg(S,ch,mid);if(!p.done&&p.have>=p.need)msDone(S,ch,mid,out)}return out.concat(natCheck(S),spmCheck(S))}
 // 제출(★3): ids = 낼 카드 id 배열(중복 허용). 그 구단 7코+만. 기본은 중복만, S.opt.submitLast면 마지막 장도
 function missionSubmit(S,line,ids){const ch=CHAPTERS.find(c=>c.line===line);if(!ch)return {err:'없는 챕터'};S.ms=S.ms||{};const st=S.ms[ch.id]=S.ms[ch.id]||{};
   if(st.m3)return {err:'이미 완료한 미션'};const last=S.opt&&S.opt.submitLast,use={};
@@ -294,6 +294,12 @@ function buildNat(CARDS,sets,hit){const BY={},NTC=[];for(const c of CARDS){if(c.
 function natProg(S,n){if(S.nat&&S.nat[n.id])return {done:true,have:n.mem.length,need:n.mem.length};return {have:n.mem.filter(m=>m.ids.some(id=>(S.owned[id]|0)>0)).length,need:n.mem.length}}
 function natCheck(S){const out=[];S.nat=S.nat||{};for(const n of NATS){if(S.nat[n.id])continue;const p=natProg(S,n);if(p.have>=p.need&&p.need){S.nat[n.id]=Date.now();grant(S,n.rw);if(n.nt.length)gain(S,n.nt);
   out.push({ch:'국가대표',what:n.name+' 완료',rw:n.rw,cards:n.nt})}}return out}
+// ── 특별 카드 수집 미션(SJ 2026-12-09: 새로 나온 MVP·수비상 카드) ─────────────
+// 그 종류 카드를 서로 다른 장수로 N장 보유하면 단계별 보상 1번씩. 기록 S.spm[id]
+const SPM=[['mv3','MV','MVP 카드',3,{pt:3000,tix:{pk_p:2}}],['mv10','MV','MVP 카드',10,{pt:8000,tix:{mv:1}}],['mv25','MV','MVP 카드',25,{pt:20000,tix:{legend:1}}],['mv45','MV','MVP 카드',45,{pt:50000,tix:{ex:1}}],
+  ['df5','DF','수비상 카드',5,{pt:3000,tix:{df:1}}],['df15','DF','수비상 카드',15,{pt:8000,tix:{gg:1}}],['df38','DF','수비상 카드',38,{pt:30000,tix:{legend:1}}]];
+function spmProg(S,m){if(S.spm&&S.spm[m[0]])return {done:true,have:m[3],need:m[3]};const n=(CARDS_||[]).filter(c=>c.v===m[1]&&(S.owned[c.id]|0)>0).length;return {have:Math.min(n,m[3]),need:m[3]}}
+function spmCheck(S){const out=[];S.spm=S.spm||{};for(const m of SPM){if(S.spm[m[0]])continue;const p=spmProg(S,m);if(p.have>=p.need){S.spm[m[0]]=Date.now();grant(S,m[4]);out.push({ch:m[2],what:`${m[2]} ${m[3]}장 모으기 완료`,rw:m[4]})}}return out}
 const isMissionOnly=c=>!!(c&&c.mx);
 // ── 4. 공통 ──────────────────────────────────────────────────
 function grant(S,rw){if(!rw)return S;S.pt=(S.pt||0)+(rw.pt||0);S.tix=S.tix||{};for(const k in rw.tix||{})S.tix[k]=(S.tix[k]|0)+rw.tix[k];return S}
@@ -306,6 +312,6 @@ function migrate(S){if(S.pt==null){S.pt=S.coins|0;delete S.coins}S.tix=S.tix||{}
   S.dexDone=S.dexDone||{};return S}
 
 const ECON={tierMul,LEAGUE,WIN,POST,leagueGame,leagueEnd,leaguePost,CHAL,challenge,TITLES,TITLE_PT,MVP_PT,titleBonus,AWARD_PT,seasonAwards,PRED,predOffer,predSettle,yearGame,yearLeague,W,PACKS,PITY,FLOOR,pityTick,blockGrades,tcGrades,TIX,DISMANTLE,buyCards,useTicket,dismantle,wpick,
-  DEX,buildSets,get SETS(){return SETS},get SET_BY(){return SET_BY},setsOf:id=>IN_SETS[id]||[],setProgress,dexHas,gain,grant,rwText,migrate,DAILY,login,mission,CAP,capped,PRED_CAP,predCapped,redeem,MS_DEF,MS_META,buildMissions,get CHAPTERS(){return CHAPTERS},msProg,msText,msReq,msCyc,missionCheck,missionSubmit,missionLeague,isMissionOnly,buildNat,get NATS(){return NATS},natProg,natCheck,EQ_KIND,EQ_SLOTS,EQ_G,EQ_BASE,mkEquip,eqName,eqBonus,equip,unequip,cardEq,STUDY,STUDY_BY,RUSH,studyFee,studyRoll,studyOdds,canStudy,abResetFee,rushFee,pay,setRnd:f=>{rnd=f}};
+  DEX,buildSets,get SETS(){return SETS},get SET_BY(){return SET_BY},setsOf:id=>IN_SETS[id]||[],setProgress,dexHas,gain,grant,rwText,migrate,DAILY,login,mission,CAP,capped,PRED_CAP,predCapped,redeem,MS_DEF,MS_META,buildMissions,get CHAPTERS(){return CHAPTERS},msProg,msText,msReq,msCyc,missionCheck,missionSubmit,missionLeague,isMissionOnly,buildNat,get NATS(){return NATS},natProg,natCheck,SPM,spmProg,spmCheck,EQ_KIND,EQ_SLOTS,EQ_G,EQ_BASE,mkEquip,eqName,eqBonus,equip,unequip,cardEq,STUDY,STUDY_BY,RUSH,studyFee,studyRoll,studyOdds,canStudy,abResetFee,rushFee,pay,setRnd:f=>{rnd=f}};
 if(typeof module!=='undefined'&&module.exports)module.exports=ECON;else root.ECON=ECON;
 })(typeof window!=='undefined'?window:globalThis);
