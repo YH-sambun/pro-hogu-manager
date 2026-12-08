@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><head><link rel="preload" href="cards.fd863a1249.json" as="fetch" crossorigin="anonymous"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="ko"><head><link rel="preload" href="cards.28fea55142.json" as="fetch" crossorigin="anonymous"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>프로호구 매니저</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#06160e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="프로호구">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1057,6 +1057,7 @@ body:has(.ofnav):has(.subnav2){padding-bottom:calc(196px + env(safe-area-inset-b
 @media(min-width:601px) and (max-width:1023px){.strip:not(.tcr)>.row,.strip:not(.tcr)>.row.scroll{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 3px;overflow:visible}.strip:not(.tcr) .gap,.strip:not(.tcr) .arr{display:none}}@media(min-width:1024px){.strip:not(.tcr)>.row,.strip:not(.tcr)>.row.scroll{display:flex;flex-wrap:nowrap;overflow:visible;gap:4px}.strip:not(.tcr) .row>.oc{flex:1 1 0;min-width:0;max-width:96px}.strip:not(.tcr) .row>.gap{flex:0 0 10px;display:block}}
 /* 박스스코어 원정/홈 탭 */.bxt{margin:6px 0 4px;flex-wrap:nowrap}.bxt label{flex:0 1 auto;min-width:0}.bxt label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bxt label{display:inline-flex;align-items:center;cursor:pointer;min-height:36px;padding:6px 14px;border-radius:5px;background:rgba(0,0,0,.2);color:var(--ink);font-weight:700;font-size:13px;white-space:nowrap}.bxt label:has(.bxr:checked){background:var(--clay);color:#fff}.bxt .bxr{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}.bxt label:has(.bxr:focus-visible){outline:2px solid var(--gold)}
 .bxw:has(.bxr[value="0"]:checked) .bx1,.bxw:has(.bxr[value="1"]:checked) .bx0{display:none}
+.bf select[data-bf="v"]{max-width:162px} /* 영구결번/구단레전드가 안 잘리게(SJ 2026-12-08) */
 </style></head><body>
 <div class="bgl" aria-hidden="true"></div>
 <div id="app"><header class="top" id="hdr"></header>
@@ -1129,7 +1130,7 @@ const CH_WILD=1; // 커리어하이: 연도 무관으로 단일연도 인원에 
 const EX_MAX={B:1,P:1},exCount=ids=>{const n={B:0,P:0};for(const id of ids){const c=byId[baseId(id)];if(c&&c.v==='EX')n[c.type]++}return n},
   exErr=ids=>{const n=exCount(ids),e=[];if(n.B>EX_MAX.B)e.push(`EX 타자는 ${EX_MAX.B}명까지 가능(지금 ${n.B}명)`);if(n.P>EX_MAX.P)e.push(`EX 투수는 ${EX_MAX.P}명까지 가능(지금 ${n.P}명)`);return e},
   exTrim=cs=>{const keep=new Set();for(const t of ['B','P']){const x=cs.filter(c=>c&&c.v==='EX'&&c.type===t).sort((a,b)=>b.ovr-a.ovr).slice(0,EX_MAX[t]);x.forEach(c=>keep.add(c))}return cs.filter(c=>c&&(c.v!=='EX'||keep.has(c)))};
-const FILL_P=13,COST_CAP=150,ROSTER={bat:9,bench:4,sp:5,rp:7} // 2026-11-28 SJ: 벤치 3·불펜 8 → 2026-12-03 SJ: 투수를 생각보다 적게 써서 벤치 4·불펜 7. 불펜: [마무리, 셋업, 중계1~5];
+const FILL_P=13,COST_CAP=160,ROSTER={bat:9,bench:4,sp:5,rp:7} // 2026-11-28 SJ: 벤치 3·불펜 8 → 2026-12-03 SJ: 투수를 생각보다 적게 써서 벤치 4·불펜 7. 불펜: [마무리, 셋업, 중계1~5]; /* 2026-12-09 SJ: 코스트 상한 150 → 160 (섞은 덱이 늘 상한에 걸림) */
 // 투구폼(SJ 2026-11-25): 언더핸드(U)·사이드암(S) 투수. 공개 기사·위키 명단 기준(스포츠경향·OSEN·위키백과 '사이드암'), 나머지는 오버·스리쿼터로 봄
 // [이름, U/S, 계보 제한, 시작 연도]. 동명이인은 계보·연도로 거름
 const ARM_LIST=[["이강철","U"],["박충식","U"],["박정현","U",["키움"]],["한희민","U"],["정대현","U",["SK","롯데"]],["김병현","U"],["박종훈","U",["SK"]],["고영표","U"],["우규민","U"],["이재곤","U"],["양현","U"],["김대우","U",["키움","삼성"],2011],["임창용","S"],["김현욱","S",["삼성","KIA"]],["조웅천","S"],["권오준","S"],["심창민","S"],["임경완","S"],["배장호","S"],["유동훈","S"],["손영민","S"],["마정길","S"],["나승현","S"],["조용훈","S"],["신정락","S"],["신승현","S"],["한현희","S"],["김성배","S"],["이재학","S"],["이태양","S",["NC"]],["임기영","S"],["서준원","S"],["최원준","S",["두산"],2017],["박민호","S"],["박준표","S"],["원종현","S"],["박치국","S"],["정우영","S"],["엄상백","S"],["강재민","S"],["신재영","S"],["오현택","S"],["신용운","S"],["임치영","S"],["김선규","S"],["정재원","S",["한화"]],["정대훈","S"],["김재영","S",["한화"]],["김기표","S"],["김동혁","S",["키움"]],["전우엽","S"],["변시원","S"],["박진태","S"],["박민석","S"],["이정호","S",["두산"]],["이강준","S"],["이영욱","S",["삼성","SK"]],["김대유","S"],["김창훈","S"],["임현준","S"]];
@@ -2504,7 +2505,7 @@ const LNAME={키움:'삼미~현대·키움',SK:'쌍방울·SK·SSG',KIA:'해태�
 const HAND={a:'우투우타',b:'우투좌타',c:'우투양타',d:'좌투우타',e:'좌투좌타',f:'좌투양타'};
 // 영구결번이 없는 키움·NC·KT의 상징 선수(이정후·테임즈·강백호)는 RN 규칙 그대로, 이름만 '구단 레전드'(SJ 2026-11-26)
 const RNL=new Set(['키움','NC','KT']),rnName=line=>RNL.has(line)?'구단 레전드':'영구결번',vnm=c=>c&&c.v==='RN'?rnName(c.line):VN[c&&c.v];
-const VN={FL:'연습생',AS:'올스타',GG:'골든글러브',EX:'EX',IR:'철인',RY:'신인왕',CH:'커리어하이',RN:'영구결번',MV:'MVP'},SKB={GG:1.25,EX:1.25,RN:1.25,MV:1.25,IR:1.5};
+const VN={FL:'연습생',AS:'올스타',GG:'골든글러브',EX:'EX',IR:'철인',RY:'신인왕',CH:'커리어하이',RN:'영구결번/구단레전드',MV:'MVP'},SKB={GG:1.25,EX:1.25,RN:1.25,MV:1.25,IR:1.5};
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
 const XY={C:[50,90],'1B':[73,58],'2B':[63,40],'3B':[27,58],SS:[37,40],LF:[17,22],CF:[50,12],RF:[83,22],DH:[87,88]};
@@ -2875,7 +2876,7 @@ function recFill(r){const f=S.recF||RF0;if(REC_ALL||f.year==='all'||f.team==='al
  return top()>=25&&recCost(x)<=COST_CAP?x:r}
 function recommend0(mode){let r=recommend1(mode,0);if(recCost(r)<=COST_CAP)return r;let lo=0,hi=recFx()&&recFx().must?40:12,best=recommend1(mode,hi);for(let i=0;i<14;i++){const m=(lo+hi)/2,x=recommend1(mode,m);if(recCost(x)<=COST_CAP){hi=m;best=x}else lo=m}return best}
 // 2026-11-28 SJ: 추천에 EX·커하·영결 포함 여부 체크(nx: 뺄 종류), 타자 특수카드는 벤치로(bb), 투수 특수카드는 선발 우선, 아래 목록 필터 연동(lf)
-const REC_SP={EX:'EX',CH:'커리어하이',RN:'영구결번'},recSp=c=>!!(c&&REC_SP[c.v]),recNx=c=>!!(c&&S.recF&&S.recF.nx&&S.recF.nx[c.v]),recBB=()=>!S.recF||S.recF.bb!==false,recLF=()=>(!S.recF||S.recF.lf!==false)&&recOn();
+const REC_SP={EX:'EX',CH:'커리어하이',RN:'영구결번/구단레전드'},recSp=c=>!!(c&&REC_SP[c.v]),recNx=c=>!!(c&&S.recF&&S.recF.nx&&S.recF.nx[c.v]),recBB=()=>!S.recF||S.recF.bb!==false,recLF=()=>(!S.recF||S.recF.lf!==false)&&recOn();
 // 조건(연도·구단·덱 효과)이 있으면 그 조건에 맞거나 같은 계보(원 소속 구단)인 특수카드만 우선 배치(2026-11-28 SJ: 22 SSG 추천에 다른 구단 커하·EX가 들어감)
 let REC_CH=null; // 조건 추천 때 우선 배치할 커리어하이(와일드로 세는 CH_WILD장만). 나머지 CH는 일반 카드 취급
 const recSpOk=c=>{if(!recSp(c))return false;if(!recOn())return true;if(recMatch(c))return true;if(c.v==='CH'&&REC_CH&&!REC_CH.has(c.id))return false;const f=S.recF||RF0;if(f.team==='all')return false;const x=CARDS.find(x=>x.team===f.team);return !!x&&c.line===x.line};
@@ -3287,6 +3288,8 @@ function bldModal(){const c0=byId[S.bmodal];if(!c0)return '';const c=simCard(c0)
 //  · tix.prem / block / star / gg / ch / ex / legend / abr / pick (econ.js TIX 참고)
 // 형식: {id:'nYYYYMMDD-x', d:'YYYY-MM-DD', t:'제목', b:['바뀐 점 한 줄', ...], rw:{tix:{pk_n:10}}}
 var NOTICES=[
+{id:'n1208d',d:'2026-12-09',t:'코스트 상한 160 · 투수 정신력 개편',b:['1군 코스트 상한이 150에서 160으로 늘어났어요.','투수 정신력이 주자를 내보낸 뒤 실점을 막은 능력(잔루율)을 반영하도록 바뀌었어요.'],rw:{tix:{pk_n:10}}},
+{id:'n1208c',d:'2026-12-08',t:'카드 종류 이름 정리',b:['카드 종류 필터의 영구결번을 영구결번/구단레전드로 바꿨어요(키움·NC·KT는 구단 레전드).'],rw:{tix:{pk_n:10}}},
 {id:'n1208b',d:'2026-12-08',t:'폰 합성 화면 멈춤 수정',b:['폰에서 합성 화면에 들어가면 페이지가 멈추던 문제를 고쳤어요. 재료 목록은 60개씩 보이고 [더 보기]로 더 불러와요.','어떤 화면을 열다 멈추면 다음에 열 때 홈에서 시작해요.','다른 메뉴에서 [새로고침]으로 업데이트해도 새 공지가 바로 뜨게 했어요.','큰 카드 그림칸을 세로로 조금 늘렸어요. 올린 사진이 덜 잘려요.'],rw:{tix:{pk_n:10,gg:1}}},
 {id:'n1208a',d:'2026-12-08',t:'2026 골든글러브 · MVP 카드 추가',b:['2026 골든글러브 수상자 10명과 신인왕 허인서 카드가 추가됐어요.','새 카드 종류 MVP가 생겼어요. 역대 MVP 45장이에요.'],rw:{tix:{pk_n:10,prem:1}},prem:1},
  {id:'n1204sync',d:'2026-12-04',t:'포인트가 줄어들던 동기화 문제 수정',b:['창을 잠깐 내렸다 올리거나 여러 기기에서 할 때, 클라우드 저장을 합치는 과정에서 포인트·카드 변경분이 두 번 빠지거나 되돌아가던 문제를 고쳤습니다. 이때 직전 팩 공개 연출이 다시 뜨던 것도 함께 고쳤습니다.'],rw:{tix:{pk_n:10}}},
@@ -4635,7 +4638,7 @@ const NAVS={home:[['home','홈']],play:[['season','주간 리그'],['years','연
 const NAVG=Object.fromEntries(Object.entries(NAVS).flatMap(([g,L])=>L.map(([h])=>[h,g])));NAVG.card='cards';NAVG.game='play';NAVG.guide='home';NAVG.lineup='play';NAVG.mission='home';
 const NAVN={home:'홈',play:'경기',team:'내 팀',gear:'강화',cards:'카드',store:'상점'};
 const view=()=>{const h=location.hash.slice(1);return ROUTES[h]?h:'home'};
-const BUILD='f55b418e0a';
+const BUILD='25e4728702';
 const TABI={gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v2h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4V5a1 1 0 0 1 1-1zm1 3h4V6h-4zM3 12h18v1.6H3z" fill="currentColor"/></svg>',home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>',play:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 5.5q3 6.5 0 13M17 5.5q-3 6.5 0 13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".7"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5zM15 14c4 0 7 2 7 6h-5" fill="currentColor"/></svg>',cards:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="12" height="16" rx="2" fill="currentColor" opacity=".55"/><rect x="4" y="6" width="12" height="16" rx="2" fill="currentColor"/></svg>',store:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.3 11H5.3z" fill="currentColor"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',guide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="currentColor"/></svg>'};
 function head(k){if(NAVG[k]&&NAVS[NAVG[k]].some(([x])=>x===k))S['lastTab_'+NAVG[k]]=k;const s=S.season,tx=Object.values(S.tix||{}).reduce((a,b)=>a+(b|0),0),g=NAVG[k],L=NAVS[g]||[];
   return `${S.work?xlBar(k):''}<div class="logo">${S.work?'업무 현황<small>2026 하반기 실적 집계 · 담당 부서 공유용</small>':`프로호구 매니저<small>KBO 1982–2026 선수카드 매니저 · ${CARDS.length.toLocaleString()}장</small>`}</div>
@@ -4762,7 +4765,7 @@ vw.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('toggle',e=>{const t=e.target,k=t&&t.dataset&&t.dataset.tg;if(k&&S)S[k]=t.open},true);
 // ===== 시작 =====
 vw.innerHTML='<section class="band"><h1>선수 카드 불러오는 중…</h1><p class="note">KBO 1982~2026 기록으로 만든 카드</p></section>';
-fetch('cards.fd863a1249.json').then(r=>r.json()).then(j=>{loadCards(j);j.cards.forEach((r,i)=>{if(r.no!=null&&CARDS[i])CARDS[i].no=r.no});
+fetch('cards.28fea55142.json').then(r=>r.json()).then(j=>{loadCards(j);j.cards.forEach((r,i)=>{if(r.no!=null&&CARDS[i])CARDS[i].no=r.no});
   for(const c of CARDS){c.col=TC[c.team]||LINE_COLOR[c.line]||'#555';if(c.reg)c.rg=c.reg}
   LINES=[...new Set(CARDS.filter(c=>c.v!=='NT').map(c=>c.line))];YEARS=[...new Set(CARDS.map(c=>c.year))].sort((a,b)=>b-a);ECON.buildSets(CARDS);if(ECON.buildMissions)ECON.buildMissions(CARDS);if(ECON.buildNat&&typeof NAT_SETS!=='undefined')ECON.buildNat(CARDS,NAT_SETS,natHit);
   try{const t=localStorage.getItem(KEY);if(t){S=JSON.parse(t);if(!S.season||!S.team)S=null}}catch(e){S=null}

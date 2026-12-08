@@ -362,7 +362,7 @@ const LNAME={키움:'삼미~현대·키움',SK:'쌍방울·SK·SSG',KIA:'해태�
 const HAND={a:'우투우타',b:'우투좌타',c:'우투양타',d:'좌투우타',e:'좌투좌타',f:'좌투양타'};
 // 영구결번이 없는 키움·NC·KT의 상징 선수(이정후·테임즈·강백호)는 RN 규칙 그대로, 이름만 '구단 레전드'(SJ 2026-11-26)
 const RNL=new Set(['키움','NC','KT']),rnName=line=>RNL.has(line)?'구단 레전드':'영구결번',vnm=c=>c&&c.v==='RN'?rnName(c.line):VN[c&&c.v];
-const VN={FL:'연습생',AS:'올스타',GG:'골든글러브',EX:'EX',IR:'철인',RY:'신인왕',CH:'커리어하이',RN:'영구결번',MV:'MVP'},SKB={GG:1.25,EX:1.25,RN:1.25,MV:1.25,IR:1.5};
+const VN={FL:'연습생',AS:'올스타',GG:'골든글러브',EX:'EX',IR:'철인',RY:'신인왕',CH:'커리어하이',RN:'영구결번/구단레전드',MV:'MVP'},SKB={GG:1.25,EX:1.25,RN:1.25,MV:1.25,IR:1.5};
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
 const XY={C:[50,90],'1B':[73,58],'2B':[63,40],'3B':[27,58],SS:[37,40],LF:[17,22],CF:[50,12],RF:[83,22],DH:[87,88]};
@@ -733,7 +733,7 @@ function recFill(r){const f=S.recF||RF0;if(REC_ALL||f.year==='all'||f.team==='al
  return top()>=25&&recCost(x)<=COST_CAP?x:r}
 function recommend0(mode){let r=recommend1(mode,0);if(recCost(r)<=COST_CAP)return r;let lo=0,hi=recFx()&&recFx().must?40:12,best=recommend1(mode,hi);for(let i=0;i<14;i++){const m=(lo+hi)/2,x=recommend1(mode,m);if(recCost(x)<=COST_CAP){hi=m;best=x}else lo=m}return best}
 // 2026-11-28 SJ: 추천에 EX·커하·영결 포함 여부 체크(nx: 뺄 종류), 타자 특수카드는 벤치로(bb), 투수 특수카드는 선발 우선, 아래 목록 필터 연동(lf)
-const REC_SP={EX:'EX',CH:'커리어하이',RN:'영구결번'},recSp=c=>!!(c&&REC_SP[c.v]),recNx=c=>!!(c&&S.recF&&S.recF.nx&&S.recF.nx[c.v]),recBB=()=>!S.recF||S.recF.bb!==false,recLF=()=>(!S.recF||S.recF.lf!==false)&&recOn();
+const REC_SP={EX:'EX',CH:'커리어하이',RN:'영구결번/구단레전드'},recSp=c=>!!(c&&REC_SP[c.v]),recNx=c=>!!(c&&S.recF&&S.recF.nx&&S.recF.nx[c.v]),recBB=()=>!S.recF||S.recF.bb!==false,recLF=()=>(!S.recF||S.recF.lf!==false)&&recOn();
 // 조건(연도·구단·덱 효과)이 있으면 그 조건에 맞거나 같은 계보(원 소속 구단)인 특수카드만 우선 배치(2026-11-28 SJ: 22 SSG 추천에 다른 구단 커하·EX가 들어감)
 let REC_CH=null; // 조건 추천 때 우선 배치할 커리어하이(와일드로 세는 CH_WILD장만). 나머지 CH는 일반 카드 취급
 const recSpOk=c=>{if(!recSp(c))return false;if(!recOn())return true;if(recMatch(c))return true;if(c.v==='CH'&&REC_CH&&!REC_CH.has(c.id))return false;const f=S.recF||RF0;if(f.team==='all')return false;const x=CARDS.find(x=>x.team===f.team);return !!x&&c.line===x.line};

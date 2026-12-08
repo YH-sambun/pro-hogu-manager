@@ -1057,6 +1057,7 @@ body:has(.ofnav):has(.subnav2){padding-bottom:calc(196px + env(safe-area-inset-b
 @media(min-width:601px) and (max-width:1023px){.strip:not(.tcr)>.row,.strip:not(.tcr)>.row.scroll{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 3px;overflow:visible}.strip:not(.tcr) .gap,.strip:not(.tcr) .arr{display:none}}@media(min-width:1024px){.strip:not(.tcr)>.row,.strip:not(.tcr)>.row.scroll{display:flex;flex-wrap:nowrap;overflow:visible;gap:4px}.strip:not(.tcr) .row>.oc{flex:1 1 0;min-width:0;max-width:96px}.strip:not(.tcr) .row>.gap{flex:0 0 10px;display:block}}
 /* 박스스코어 원정/홈 탭 */.bxt{margin:6px 0 4px;flex-wrap:nowrap}.bxt label{flex:0 1 auto;min-width:0}.bxt label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bxt label{display:inline-flex;align-items:center;cursor:pointer;min-height:36px;padding:6px 14px;border-radius:5px;background:rgba(0,0,0,.2);color:var(--ink);font-weight:700;font-size:13px;white-space:nowrap}.bxt label:has(.bxr:checked){background:var(--clay);color:#fff}.bxt .bxr{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}.bxt label:has(.bxr:focus-visible){outline:2px solid var(--gold)}
 .bxw:has(.bxr[value="0"]:checked) .bx1,.bxw:has(.bxr[value="1"]:checked) .bx0{display:none}
+.bf select[data-bf="v"]{max-width:162px} /* 영구결번/구단레전드가 안 잘리게(SJ 2026-12-08) */
 </style></head><body>
 <div class="bgl" aria-hidden="true"></div>
 <div id="app"><header class="top" id="hdr"></header>
