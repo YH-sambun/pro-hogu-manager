@@ -362,7 +362,7 @@ const SKN={con:'교타',pow:'장타',eye:'선구',bun:'번트',spd:'주력',def:
 const PN={C:'포',['1B']:'1루',['2B']:'2루',['3B']:'3루',SS:'유격',LF:'좌',CF:'중',RF:'우',DH:'지명'};
 const PFULL={C:'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수',DH:'지명타자',SP:'선발',RP:'불펜'};
 const LNAME={키움:'삼미~현대·키움',SK:'쌍방울·SK·SSG',KIA:'해태·KIA',LG:'MBC·LG',두산:'OB·두산',한화:'빙그레·한화'},lname=l=>LNAME[l]||l;
-// 철인(IR): 그해 전 경기 출장 야수 · 최다 등판 3위 안 투수. 능력치는 기본과 같고 스킬 블록 효과 ×1.5
+// 철인(IR): 그해 전 경기 출장 야수 · 최다 등판 3위 안 투수. 능력치는 기본과 같고 스킬 블록 효과 ×1.5 (2026-12-09: 3·4코 ×1.75, 5·6코 ×1.5, 7·8코 ×1.25 — core2 skMul)
 // 투타: 좌우 던지기·치기 (KBO 선수 조회)
 const HAND={a:'우투우타',b:'우투좌타',c:'우투양타',d:'좌투우타',e:'좌투좌타',f:'좌투양타'};
 // 영구결번이 없는 키움·NC·KT의 상징 선수(이정후·테임즈·강백호)는 RN 규칙 그대로, 이름만 '구단 레전드'(SJ 2026-11-26)
@@ -406,7 +406,7 @@ function fig(c){const k=c.type==='P'?'P':c.pos==='C'?'C':'B',w='#fff',sh='rgba(0
  return `<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${stripes}${ground}${body}</svg>`}
 // 스킬 블록(GG·EX ×1.25) + 유학 상승(S.abSt, 배율 없음)을 합친 추가 능력치
 let SKPV=0; // 스킬 화면 미리보기(SJ 2026-12-03): 올려 본(확정 전) 블록도 능력치·수비 위치에 보여줌
-const skillOf=id=>{const s={},m=(by[id]&&SKB[by[id].v])||1;for(const b of S.blocks)if(b.on===id&&(!b.pend||SKPV))for(const k in b.st)s[k]=(s[k]||0)+b.st[k];for(const k in s)s[k]=Math.round(s[k]*m);const ab=(S.abSt||{})[id]||{};for(const k in ab)s[k]=(s[k]||0)+ab[k];return s};
+const skillOf=id=>{const s={},m=skMul(by[id]);for(const b of S.blocks)if(b.on===id&&(!b.pend||SKPV))for(const k in b.st)s[k]=(s[k]||0)+b.st[k];for(const k in s)s[k]=Math.round(s[k]*m);const ab=(S.abSt||{})[id]||{};for(const k in ab)s[k]=(s[k]||0)+ab[k];return s};
 // 사진 우선순위: 사용자가 올린 사진 S.photos[id] → 공용 사진 c.img={f,a,l,u}(출처·라이선스 표기) → 코드로 그린 포지션 그림
 // 얼굴 그림 (작은 카드용): 모자·헬멧·포수 마스크로 포지션 구분
 function face(c){const k=c.type==='P'?'P':c.pos==='C'?'C':'B',sk='#f1d3b5',dk='#1b1d1c';
@@ -1120,7 +1120,7 @@ function recHTML(c){const f3=v=>v.toFixed(3).replace(/^0/,''),rows=[['주간 리
 // 덱 짜보기 가정(SJ 2026-11-25): 유학·스킬·장비를 붙였다고 치고 능력치를 봄. 보유 카드·실제 장착과 무관, 덱 짜보기 안에서만
 const simOf=id=>((bldInit().sim||{})[id])||null;
 function simAdd(c){const x=simOf(c.id);if(!x)return {};const a={},put=(k,v)=>{if(v)a[k]=(a[k]||0)+v};
- for(const k in x.ab)put(k,x.ab[k]);const m=SK_MUL[c.v]||1;for(const k in x.sk)put(k,Math.round(x.sk[k]*m*10)/10);
+ for(const k in x.ab)put(k,x.ab[k]);const m=skMul(c);for(const k in x.sk)put(k,Math.round(x.sk[k]*m*10)/10);
  for(const sl in x.eq){const [kind,g]=x.eq[sl].split(':'),b=ECON.eqBonus({k:kind,g,line:null},c);if(b)put(b.stat,b.v)}return a}
 function simCard(c){const a=simAdd(c);if(!Object.keys(a).length)return c;const r={...c.r};for(const k in a)if(r[k]!=null)r[k]=Math.min(120,r[k]+a[k]);return {...c,r}}
 function simPanel(c){const x=simOf(c.id)||{ab:{},sk:{},eq:{}},keys=c.type==='B'?BK:PKEY,ab=abAge(c),cap=abCapC(c),sel=(g,k,max,cur)=>`<select data-sim="${g}" data-k="${k}" aria-label="${SKN[k]} ${g==='ab'?'유학':'스킬'}">${Array.from({length:max+1},(_,i)=>`<option value="${i}"${(cur|0)===i?' selected':''}>${i?'+'+i:'-'}</option>`).join('')}</select>`;
@@ -1130,7 +1130,7 @@ function simPanel(c){const x=simOf(c.id)||{ab:{},sk:{},eq:{}},keys=c.type==='B'?
  return `<details class="simp"${simOf(c.id)?' open':''}><summary>가정해 보기 · 유학·스킬·장비 (덱 화면 안에서만)${Object.keys(a).length?' · '+Object.entries(a).map(([k,v])=>SKN[k]+' +'+v).join(' '):''}</summary>
  <div class="scroll"><table class="tbl"><thead><tr><th class="l">능력</th>${keys.map(k=>`<th>${SKN[k]}</th>`).join('')}</tr></thead><tbody>
  <tr><td class="l">유학${ab?` <small>(최대 +${cap})</small>`:' <small>불가</small>'}</td>${keys.map(k=>`<td>${ab?sel('ab',k,cap,x.ab[k]):'-'}</td>`).join('')}</tr>
- <tr><td class="l">스킬${(SK_MUL[c.v]||1)!==1?` <small>×${SK_MUL[c.v]}</small>`:''}</td>${keys.map(k=>`<td>${sel('sk',k,12,x.sk[k])}</td>`).join('')}</tr></tbody></table></div>
+ <tr><td class="l">스킬${skMul(c)!==1?` <small>×${skMul(c)}</small>`:''}</td>${keys.map(k=>`<td>${sel('sk',k,12,x.sk[k])}</td>`).join('')}</tr></tbody></table></div>
  <div class="tools" style="margin-top:6px">${slots.map(eqSel).join('')}</div><p class="note" style="margin:4px 0 0">유학: 카드 연도 기준 25세 이하·35세 이상, 저코스트일수록 상한 큼. 장비: 저코스트일수록 보너스 큼(같은 구단 +10% 제외).</p></details>`}
 function bldModal(){const c0=byId[S.bmodal];if(!c0)return '';const c=simCard(c0),T=teamColor(bldStart(),bldInit().fxsel,(bldInit().bench||[]).map(id=>byId[id]).filter(Boolean)),ids=bldIds();
  return `<div class="modal" data-close="1"><div class="mbox" role="dialog" aria-modal="true" aria-label="${esc(c.name)} 카드">
@@ -1184,7 +1184,7 @@ function xlSheet(c){const B=c.type==='B',keys=B?BK:PKEY,d=deckFx(),bn=used().inc
 function modal(){if(S.reveal&&S.reveal.length)return revealHTML();if(S.dexView)return dexViewModal();if(S.bmodal)return bldModal();const c=by[S.modal];if(!c)return '';if(S.cmpA&&S.cmpA!==c.id)return cmpView(by[S.cmpA],c);
  return `<div class="modal" data-close="1"><div class="mbox" role="dialog" aria-modal="true" aria-label="${esc(c.name)} 카드">
  <div class="mhead"><b>${c.year} ${esc(c.team)} ${esc(c.name)}${c.v&&c.v!=='FL'?` <small class="mvn">/ ${esc(vnm(c)||c.v)}</small>`:''}</b>${c.bo?`<span class="pill">타순 적성 ${boDisp(c).map(x=>BO[x]).join('·')}${c.st?` · 출루율 ${c.st.obp.toFixed(3).slice(1)} · OPS ${c.st.ops.toFixed(3)} · ${c.st.pa}타석`:''}</span>`:''}${S.mslot?'<button data-mswap="1">자리 교체하기</button><button class="ghost" data-a="slotout">빼기</button>':''}<button class="ghost lockt" data-lock="${esc(c.id)}" aria-pressed="${isLocked(c.id)}" aria-label="${isLocked(c.id)?'잠금 해제':'잠그기'}" title="${isLocked(c.id)?'잠금 해제':'잠그기'}">${LOCKI(isLocked(c.id))}</button><button class="ghost" data-cmp="${esc(c.id)}">비교하기</button>${(S.owned[baseId(c.id)]|0)>1?`<button class="ghost" data-a="dism" data-id="${esc(baseId(c.id))}" title="${c.v==='EX'?'EX 조각 3개 = EX 확정권 1장(구단 무작위)':'코스트 × 30P'}">중복 1장 분해 · ${c.v==='EX'?`EX 조각 ${(S.exShard|0)}/3`:'+'+(c.cost*ECON.DISMANTLE)+'P'}</button>`:''}<button class="ghost" data-close="1" aria-label="닫기">닫기</button></div>
- <p class="mmeta">${[c.v==='IR'?`철인 · ${c.type==='B'?'전 경기 출장':'최다 등판'} · 스킬 효과 ×1.5`:c.v==='GG'?`골든글러브 ${({OF:'외야수',P:'투수'})[c.gg]||PFULL[c.gg]||c.gg} · ${c.type==='B'?'교타·장타·수비':'구위·변화·제구'} +2 · 스킬 효과 ×1.25`:'',c.v==='EX'?'EX · 스킬 효과 ×1.25 · 같은 계보 덱 인원으로 셈':'',c.v==='MV'?'MVP · 스킬 효과 ×1.25':'',c.v==='DF'?`수비상 ${({UT:'유틸리티',P:'투수'})[c.gg]||PFULL[c.gg]||c.gg} · ${c.type==='B'?'수비 +5 · 교타 +2 · 주력 +1':'제구 +3 · 멘탈 +2 · 견제(마운드에 있을 때 상대 도루 시도 줄어듦)'} · 스킬 효과 ×1.25`:'',c.v==='RY'?'신인왕 · 컨디션이 보통 아래로 안 떨어짐':'',c.tw?`투타 겸업 · 같은 선수의 ${c.type==='P'?'타자':'투수'} 카드와 함께 1군 등록 가능`:'',ageOf(c)!=null&&!abAge(c)?'유학 불가':''].filter(Boolean).join(' · ')}</p>${recHTML(c)}${abHistText(c.id)?`<p class="mmeta abh">${PLANE}유학 다녀옴: ${esc(abHistText(c.id).replace(/\n/g,' / '))}</p>`:''}
+ <p class="mmeta">${[c.v==='IR'?`철인 · ${c.type==='B'?'전 경기 출장':'최다 등판'} · 스킬 효과 ×${skMul(c)}`:c.v==='GG'?`골든글러브 ${({OF:'외야수',P:'투수'})[c.gg]||PFULL[c.gg]||c.gg} · ${c.type==='B'?'교타·장타·수비':'구위·변화·제구'} +2 · 스킬 효과 ×1.25`:'',c.v==='EX'?'EX · 스킬 효과 ×1.25 · 같은 계보 덱 인원으로 셈':'',c.v==='MV'?'MVP · 스킬 효과 ×1.25':'',c.v==='DF'?`수비상 ${({UT:'유틸리티',P:'투수'})[c.gg]||PFULL[c.gg]||c.gg} · ${c.type==='B'?'수비 +5 · 교타 +2 · 주력 +1':'제구 +3 · 멘탈 +2 · 견제(마운드에 있을 때 상대 도루 시도 줄어듦)'} · 스킬 효과 ×1.25`:'',c.v==='RY'?'신인왕 · 컨디션이 보통 아래로 안 떨어짐':'',c.tw?`투타 겸업 · 같은 선수의 ${c.type==='P'?'타자':'투수'} 카드와 함께 1군 등록 가능`:'',ageOf(c)!=null&&!abAge(c)?'유학 불가':''].filter(Boolean).join(' · ')}</p>${recHTML(c)}${abHistText(c.id)?`<p class="mmeta abh">${PLANE}유학 다녀옴: ${esc(abHistText(c.id).replace(/\n/g,' / '))}</p>`:''}
  ${S.work?xlSheet(c):`<div class="faces${S.mflip?' flipped':''}" data-mflip="1" title="탭하면 앞/뒷면"><div class="face f-front">${card(c,{full:1})}</div><div class="face f-back">${backFace(c,0)}</div></div>`}
  ${eqHTML(c)}
  <p class="note" style="text-align:center"><label class="phup">사진 올리기<input type="file" accept="image/*" data-up="${esc(baseId(c.id))}" hidden></label>${(S.photos||{})[baseId(c.id)]?' · <button class="ghost phrm" data-a="rmphoto">올린 사진 지우기</button>':''} · <a href="#skill" data-skillgo="${esc(c.id)}">스킬 장착</a>${credLine(c)?'<br>'+credLine(c):''}</p></div></div>`}
