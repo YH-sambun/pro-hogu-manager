@@ -26,12 +26,18 @@ if os.path.exists(od+'cards.json'):
     for _c in _d.get('cards',[]):
       for _k in ('r0','o0','rq'):_c.pop(_k,None)
     open(od+'cards.json','w',encoding='utf-8').write(json.dumps(_d,ensure_ascii=False,separators=(',',':')))
-  h=hashlib.md5(open(od+'cards.json','rb').read()).hexdigest()[:10]
+  # 2026-12-09 폰 로딩 속도: 카드 파생값(보이는 능력치·OVR·km/h·타순 등, core2.loadCards 결과)을 빌드 때 미리 계산해 배포 파일로(tools/precards.js).
+  # 폰은 core2.loadPre로 계산 없이 채움. precards가 결과가 loadCards와 똑같은지 확인하고 다르면 빌드 중단. 원본 cards.json은 그대로(도구·시뮬용)
+  import subprocess,tempfile
+  _pre=tempfile.mktemp(suffix='.json')
+  subprocess.run(['node',d+'tools/precards.js',d+'src/core2.js',od+'cards.json',_pre],check=True)
+  _pb=open(_pre,'rb').read();os.remove(_pre)
+  h=hashlib.md5(_pb).hexdigest()[:10]
   assert s.count("fetch('cards.json')")==1
   # 버전 이름 파일(2026-11-30): 예전 서비스 워커는 cards.json 요청에 자기 버전 캐시(옛 데이터)를 돌려줘서, 새 코드가 옛 카드 목록으로 돌며 새 EX 등을 지웠음 → 해시 이름 파일을 따로 두고 그걸 받음(옛 워커가 가로채지 않음)
   import glob
   for _f in sorted(glob.glob(od+'cards.*.json'),key=os.path.getmtime)[:-3]:os.remove(_f) # 직전 버전 몇 개는 남김: 옛 화면(캐시된 index)이 자기 버전 파일을 받을 수 있게
-  shutil.copy(od+'cards.json',od+'cards.%s.json'%h)
+  open(od+'cards.%s.json'%h,'wb').write(_pb)
   s=s.replace("fetch('cards.json')","fetch('cards.%s.json')"%h)
   # 카드 데이터 미리 받기: HTML·스크립트를 읽는 동안 cards.json을 동시에 받음(폰 시작 속도, 2026-11-30)
   s=s.replace('<head>','<head><link rel="preload" href="cards.%s.json" as="fetch" crossorigin="anonymous">'%h,1)

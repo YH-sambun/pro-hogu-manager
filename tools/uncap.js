@@ -10,3 +10,5 @@ const key=c=>c.y+'|'+c.t+'|'+c.n+'|'+c.k,ld=d=>{const m={};for(const c of JSON.p
 const D=JSON.parse(fs.readFileSync(cf));let n=0;
 for(const c of D.cards){delete c.uo;if(c.v)continue;const a=A[key(c)],b=B[key(c)];if(!a||!b)continue;const d=b.r.map((v,i)=>v-a.r[i]);if(d.some(x=>x>0)){c.uo=d.map(x=>Math.max(0,x));n++}}
 fs.writeFileSync(cf+'.tmp',JSON.stringify(D));fs.renameSync(cf+'.tmp',cf);fs.rmSync(tmp,{recursive:true});console.log('상한 복원 카드',n);
+// 2026-12-09: 능력치별 배율(core2.js SCALE_F)을 미리 계산해 D.sf에 저장(폰에서 카드 불러올 때 계산 생략). core2.js loadCards와 같은 식
+{const G=require(path.join(T,'../src/core2.js'));const D2=JSON.parse(fs.readFileSync(cf));delete D2.sf;G.loadCards(D2);D2.sf={B:G.SCALE_F.B.slice(),P:G.SCALE_F.P.slice()};fs.writeFileSync(cf+'.tmp',JSON.stringify(D2));fs.renameSync(cf+'.tmp',cf);console.log('배율 저장',JSON.stringify(D2.sf))}

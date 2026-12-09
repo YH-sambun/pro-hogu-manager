@@ -78,6 +78,7 @@ const ALIAS2=[['이태양|P',c=>c.line==='NC'||(c.line==='키움'&&c.year<=2012)
 const aliasOf=c=>ALIAS[c.pk]||(ALIAS2.find(([k,f])=>k===c.pk&&f(c))||[])[2];
 const HSN={'선린상고':'선린인터넷고','선린정보고':'선린인터넷고','선린고':'선린인터넷고','광주상고':'광주동성고','동성고':'광주동성고','광주일고':'광주제일고','마산상고':'용마고','성인고':'야탑고','대구상고':'대구상원고','상원고':'대구상원고','부산상고':'개성고','경남상고':'부경고','덕수상고':'덕수고','덕수상고고':'덕수고','덕수정보고':'덕수고','속초상고':'설악고','천안북일고':'북일고','광명공고':'경기항공고','영문고':'예일메디텍고','군산상고':'군산상일고','영선고':'전북인공지능고','동대문상고':'청원정보산업고','청원정보고':'청원정보산업고'}; /* SJ 2026-11-30 목록 기준. 야구부만 옮긴 경우(동대문상고→청원고, 포철공고→포항제철고, 청주고↔청주기공고)와 성남서고(서울 성남고와 다른 학교)는 합치지 않음 */
 function loadCards(json){
+  if(json.pre)return loadPre(json); // 2026-12-09 폰 로딩: 빌드 때 미리 계산한 카드(tools/precards.js)면 계산 없이 그대로 채움
   // MVP는 이름+연도가 같은 기본 카드 중 OVR이 가장 높은 1장만(동명이인·투타 겸업 다른 카드는 제외)
   const MB={};for(const c of json.cards){if(c.v||c.tx)continue;const k=c.n.replace(/#\d+$/,'')+c.y;if(MVP.has(k)&&(!MB[k]||c.o>MB[k].o))MB[k]=c}const MK=new Set(Object.values(MB).map(c=>c.y+'|'+c.t+'|'+c.n));
   {const A={};for(const c of json.cards){if(c.v||c.k!=='B'||!c.x)continue;const a=A[c.y]=A[c.y]||[0,0,0];a[0]+=c.x[3];a[1]+=c.x[4];a[2]+=c.x[2]-c.x[5]}LGX={};for(const y in A)if(A[y][2])LGX[y]=[A[y][0]/A[y][2],A[y][1]/A[y][2]]}
@@ -96,8 +97,8 @@ function loadCards(json){
     NBO=c=>{const x=NB[c.y+'|'+c.t+'|'+c.n];return x&&x.k===c.k?x:c},
     DIF=(c,nb)=>c===nb?c.r.map(()=>0):NOM[c.v]!=null?c.r.map((v,i)=>{const d=v-nb.r[i];return d>=0?Math.min(NOM[c.v],d):d}):c.v==='DF'?c.r.map((v,i)=>Math.min(DFB[c.k==='B'?'B':'P'][i]||0,Math.max(0,v-nb.r[i]))):c.v==='GG'?c.r.map((v,i)=>c.gb&&GGI[c.k==='B'?'B':'P'].includes(i)?Math.min(2,Math.max(0,v-nb.r[i])):0):c.r.map((v,i)=>Math.max(0,v-nb.r[i]-((nb.uo||[])[i]||0))),
     MVA=(c,keys,i)=>MK.has(c.y+'|'+c.t+'|'+c.n)&&keys[i]!=='sta'?3:0;
-  for(const T of ['B','P'])SCALE_F[T]=[];
-  for(const c of json.cards){if(c.v==='DF')continue; /* 수비상은 배율 계산에서 뺌(전체 스케일 유지) */const T=c.k==='B'?'B':'P',keys=T==='B'?BK:PKEY,nb=NBO(c),t=TRU(nb),d=DIF(c,nb);keys.forEach((k,i)=>{if(t[i]>0){const f=(100-DECKV[T]-d[i]-MVA(c,keys,i))/t[i];if(SCALE_F[T][i]==null||f<SCALE_F[T][i])SCALE_F[T][i]=f}})}
+  for(const T of ['B','P'])SCALE_F[T]=json.sf&&json.sf[T]?json.sf[T].slice():[]; // 2026-12-09 폰 부하: 배율은 데이터(json.sf, tools/uncap.js)에 미리 계산해 두고 없을 때만 여기서 계산
+  if(!(json.sf&&json.sf.B&&json.sf.P))for(const c of json.cards){if(c.v==='DF')continue; /* 수비상은 배율 계산에서 뺌(전체 스케일 유지) */const T=c.k==='B'?'B':'P',keys=T==='B'?BK:PKEY,nb=NBO(c),t=TRU(nb),d=DIF(c,nb);keys.forEach((k,i)=>{if(t[i]>0){const f=(100-DECKV[T]-d[i]-MVA(c,keys,i))/t[i];if(SCALE_F[T][i]==null||f<SCALE_F[T][i])SCALE_F[T][i]=f}})}
   const OVF=(k,p,r)=>Math.round(k==='B'?(r.con*.28+r.pow*.27+r.eye*.13+r.spd*.1+r.def*.14+r.men*.05)/.97:(p==='SP'?(r.vel*.15+r.stu*.2+r.brk*.2+r.ctl*.25+r.sta*.15+r.men*.05):(r.vel*.2+r.stu*.25+r.brk*.2+r.ctl*.25+r.men*.1))),
     SHV=(T,keys)=>Object.fromEntries(keys.map((k,i)=>[k,Math.round(70*(1-SCALE_F[T][i]))]));
   CARDS=json.cards.map(c=>{
@@ -107,7 +108,7 @@ function loadCards(json){
     const psd=c.ps?Object.fromEntries(Object.entries(c.ps).map(([p,v])=>[p,v==null?v:Math.round(KS*((nb.ps&&nb.ps[p]!=null)?nb.ps[p]:v)+(v-((nb.ps&&nb.ps[p]!=null)?nb.ps[p]:v)))])):null;
     const cost=Math.min(10,c.c+(mvp?1:0));
     return {id:c.y+'-'+c.t+'-'+c.n+(c.v?'·'+c.v:''),v:c.v||null,gg:c.gg||null,name,year:c.y,team:c.t,line:c.l,type:c.k,pos:c.p,ps:psd,psi:psd?Object.fromEntries(Object.entries(psd).map(([p,v])=>[p,v==null?v:v+SH.def])):null,r:rd,ri,pt:c.pt||null,pu:c.pu||null,pe:c.pe||null,s:c.s,cost,ovr:ovd,mvp,
-      tier:cost>=9?'L':cost>=6?'S':'N',kmh:c.k==='P'?Math.round(128+(KMH0[c.y+'|'+c.t+'|'+c.n]!=null?KMH0[c.y+'|'+c.t+'|'+c.n]:c.r[0])*.27):null,img:c.img||null,hs:c.hs||null,reg:RGRP[c.rg]||c.rg||null,rg0:c.rg||null,pat:c.pat!=null?c.pat:null,b:c.b||null,un:c.un||null,mx:c.mx?1:null,sx:c.sx||null,pz:c.pz||0,h:c.h||null,ph:c.h?('def'.includes(c.h)?'L':'R'):null,bh:c.h?({a:'R',b:'L',c:'S',d:'R',e:'L',f:'S'})[c.h]:null,tw:c.tw?1:0,fg:c.fg?1:0,pq:c.pq||null,bq:c.bq||null,aq:c.aq?1:0,gm:c.gm||null,sm:c.sm||null,dh:c.dh||null,st:RT,xb:c.k==='B'?xbhOf(c.x,c.y):null,bo:c.k==='B'?boOf(rd,RT):null}});
+      tier:cost>=9?'L':cost>=6?'S':'N',kmh:c.k==='P'?Math.round(128+(KMH0[c.y+'|'+c.t+'|'+c.n]!=null?KMH0[c.y+'|'+c.t+'|'+c.n]:c.r[0])*.27):null,img:c.img||null,hs:c.hs||null,reg:RGRP[c.rg]||c.rg||null,rg0:c.rg||null,pat:c.pat!=null?c.pat:null,b:c.b||null,un:c.un||null,mx:c.mx?1:null,sx:c.sx||null,pz:c.pz||0,h:c.h||null,ph:c.h?('def'.includes(c.h)?'L':'R'):null,bh:c.h?({a:'R',b:'L',c:'S',d:'R',e:'L',f:'S'})[c.h]:null,tw:c.tw?1:0,sw:c.sw||0,fg:c.fg?1:0,pq:c.pq||null,bq:c.bq||null,aq:c.aq?1:0,gm:c.gm||null,sm:c.sm||null,dh:c.dh||null,st:RT,xb:c.k==='B'?xbhOf(c.x,c.y):null,bo:c.k==='B'?boOf(rd,RT):null}});
   // 선수 단위 키: 이름+출신고. 1군 중복 검사는 pkt(c)=pk+유형으로 함(투타 겸업 선수는 타자 1장+투수 1장 가능). 출신고가 없으면 같은 이름·같은 유형 카드에 출신고가 하나뿐일 때 그 값을, 아니면 유형을 씀
   const HS={};for(const c of CARDS)if(c.hs){const k=c.name+'|'+c.type;(HS[k]=HS[k]||new Set()).add(c.hs)}
   for(const c of CARDS){const h=HS[c.name+'|'+c.type];c.pk=c.name+'|'+(c.hs||(h&&h.size===1?[...h][0]:c.type))}
@@ -120,6 +121,34 @@ function loadCards(json){
   for(const c of CARDS){const a=aliasOf(c);if(a){c.on=c.name;c.name=a;c.img=null}}
   byId=Object.fromEntries(CARDS.map(c=>[c.id,c]));TEAMYEARS={};
   for(const c of CARDS)if(!c.v)(TEAMYEARS[c.year+' '+c.team]=TEAMYEARS[c.year+' '+c.team]||[]).push(c.id)}
+// 미리 계산한 카드 파일 읽기(2026-12-09 폰 로딩 속도): 빌드(tools/precards.js)가 loadCards 결과를 열 단위로 저장. 결과 객체(키 순서 포함)는 loadCards와 같음(빌드 때 자동 확인)
+//  cols=모든 카드에 있는 값, sp=일부 카드만. enc(줄인 열): r=능력치 배열(타자 BK·투수 PKEY 순), ri·psi=r·ps+기준점 이동(SH), st·xb·bo=실제 기록 x로 계산,
+//  tab=같은 값 목록 번호(카드마다 새로 복사), dict=문자열 목록 번호, def=대부분 같은 값+예외, id·pk=이름 등으로 만들고 예외만 저장
+function loadPre(j){const K=j.keys,n=j.n,E=j.enc||{},X=j.aux.x,SH={};for(const T of ['B','P'])SCALE_F[T]=j.g.sf[T].slice();LGX=j.g.lgx;
+  for(const T of ['B','P']){const ks=T==='B'?BK:PKEY;SH[T]=Object.fromEntries(ks.map((k,i)=>[k,Math.round(70*(1-SCALE_F[T][i]))]))}
+  const cp=v=>{if(v===null||typeof v!=='object')return v;if(Array.isArray(v)){const o=new Array(v.length);for(let q=0;q<v.length;q++)o[q]=cp(v[q]);return o}const o={};for(const k in v)o[k]=cp(v[k]);return o};
+  const AC=K.map(k=>j.cols[k]);
+  const D=K.map(k=>{const e=E[k],a=j.cols[k],t=j.tab[k];
+    if(e==='r')return (c,i)=>{const v=a[i],ks=c.type==='B'?BK:PKEY,o={};for(let q=0;q<ks.length;q++)o[ks[q]]=v[q];return o};
+    if(e==='ri')return c=>{const h=SH[c.type==='B'?'B':'P'],o={};for(const k in c.r)o[k]=c.r[k]+h[k];return o};
+    if(e==='psi')return c=>{if(!c.ps)return null;const d=SH[c.type==='B'?'B':'P'].def,o={};for(const p in c.ps){const v=c.ps[p];o[p]=v==null?v:v+d}return o};
+    if(e==='st')return (c,i)=>rates(X[i]);
+    if(e==='xb')return (c,i)=>c.type==='B'?xbhOf(X[i],c.year):null;
+    if(e==='bo')return c=>c.type==='B'?boOf(c.r,c.st):null;
+    if(e==='tab')return (c,i)=>{const v=a[i];return v==null?v:cp(t[v])};
+    if(e==='dict')return (c,i)=>{const v=a[i];return v==null?v:t[v]};
+    if(e==='def'){const f=new Array(n).fill(t.d);for(const q in t.x)f[q]=t.x[q];AC[K.indexOf(k)]=f;return (c,i)=>f[i]}
+    if(e==='id'){const x=t.x;return (c,i)=>{const v=x[i];return v!==undefined?v:c.year+'-'+c.team+'-'+(c.on||c.name)+(c.v?'·'+c.v:'')}}
+    if(e==='pk'){const x=t.x;return (c,i)=>{const v=x[i];return v!==undefined?v:(c.on||c.name)+'|'+(c.hs0||c.hs||c.type)}}
+    if(a)return (c,i)=>a[i];return null});
+  const SP=K.map(k=>j.sp[k]),LATE=K.map(k=>E[k]==='id'||E[k]==='pk');CARDS=new Array(n);
+  // 키 이름을 고정한 생성 함수를 만들어 씀(키를 변수로 넣으면 폰에서 몇 배 느림). 만들 수 없는 환경이면 일반 반복. id·pk는 자리만 잡아 두고 다른 값을 다 채운 뒤 계산
+  let mk=null;try{const P=k=>'c['+JSON.stringify(k)+']';mk=new Function('A','D','SP','i',"const c={};let s;"+K.map((k,q)=>LATE[q]?P(k)+'=0;':AC[q]&&(!E[k]||E[k]==='def')?P(k)+'=A['+q+'][i];':D[q]?P(k)+'=D['+q+'](c,i);':'if((s=SP['+q+'][i])!==undefined)'+P(k)+'=s;').join('')+K.map((k,q)=>LATE[q]?P(k)+'=D['+q+'](c,i);':'').join('')+'return c')}catch(e){}
+  if(mk)for(let i=0;i<n;i++)CARDS[i]=mk(AC,D,SP,i);
+  else for(let i=0;i<n;i++){const c={};for(let q=0;q<K.length;q++){const d=D[q];if(LATE[q])c[K[q]]=0;else if(d)c[K[q]]=d(c,i);else{const v=SP[q][i];if(v!==undefined)c[K[q]]=v}}for(let q=0;q<K.length;q++)if(LATE[q])c[K[q]]=D[q](c,i);CARDS[i]=c}
+  if(j.no)j.no.forEach((v,i)=>{if(v!=null&&CARDS[i])CARDS[i].no=v});
+  byId={};TEAMYEARS={};for(const c of CARDS){byId[c.id]=c;if(!c.v)(TEAMYEARS[c.year+' '+c.team]=TEAMYEARS[c.year+' '+c.team]||[]).push(c.id)}}
+const preGlobals=()=>({sf:{B:SCALE_F.B.slice(),P:SCALE_F.P.slice()},lgx:LGX});
 // 시뮬레이션용 능력치로 변환
 // 구종별 땅볼 성향(등급 S~D 배율). 싱커·포크·스플리터·체인지업은 땅볼, 하이 패스트볼(직구)은 뜬공
 const PT_GB={'싱커':.11,'포크':.07,'스플리터':.07,'체인지업':.045,'커브':.03,'커터':.02,'슬라이더':-.01,'직구':-.045},PT_G={S:1.5,A:1.25,B:1,C:.7,D:.4};
@@ -546,23 +575,29 @@ const condMin=id=>byId[id]&&byId[id].v==='RY'?3:1;
 // 투수 피로도(SJ 2026-11-25): 리그에서 경기 사이에 쌓이고(던진 타자 수 ÷ 투구 한계) 체력에 비례해 하루마다 회복. 0~100
 // 선발은 등판하면 60+(던진 비율×40), 피로 15 미만이어야 등판(아니면 다음 순번), 피로 20을 넘으면 구위·제구 최대 −30%·투구 한계 감소, 불펜은 피로 55 이상이면 그날 등판 불가
 // 2026-11-27(SJ): 선발은 하루 20씩 일정하게 회복 → 등판 뒤 5일 쉬면 완전 회복(5선발 돌고 월요일 휴식이 끼면 딱 5일). 4일만 쉬면 피로가 남고, 선발은 남은 피로만큼 바로 감점(pen0 없음)
-const FAT={spOk:15,spFlex:20,rpOut:55,pen0:20,penMax:.3,spRec:20},fatCap=(c,st)=>st?16+c.r.sta*.16:3+c.r.sta/20,fatMul=f=>f>FAT.pen0?1-Math.min(FAT.penMax,(f-FAT.pen0)/80*FAT.penMax):1;
-function fatAdd(fat,g,s){for(const p of g.px[s]){const add=p.starter?60+40*Math.min(1,p.bf/fatCap(p.c,1)):p.bf/fatCap(p.c,0)*30;fat[p.c.id]=Math.round(Math.min(100,(fat[p.c.id]||0)+add))}}
-function fatRest(fat){for(const id in fat){const c=byId[id];fat[id]=Math.round(Math.max(0,fat[id]-(c&&c.pos==='SP'?FAT.spRec:15+((c&&c.r.sta)||60)*.1)));if(!fat[id])delete fat[id]}}
-function fatSP(T,fat){const R=(T.rot||[]).filter(Boolean),i=(T.rotIdx||0)%Math.max(1,R.length);if(T.rotMode==='flex'&&fat&&R.length){const ok=R.filter(id=>(fat[id]||0)<FAT.spFlex&&byId[id]);if(ok.length)return ok[0]} /* 2026-11-28 SJ: 선발 운용 '유연' = 체력 회복된 선발 중 로테이션 앞 번호 우선(능력순이면 하위 선발이 아예 안 나오는 문제) */if(!fat||!R.length)return R[i];for(let k=0;k<R.length;k++){const id=R[(i+k)%R.length];if((fat[id]||0)<FAT.spOk)return id}return R.slice().sort((a,b)=>(fat[a]||0)-(fat[b]||0))[0]}
+// 2026-12-09 SJ: 선발 회복 = 하루 spRec×(0.75+0.25×체력/72.6). 7~10코스트 선발 평균(체력 72.6, 등판당 피로 약 91)이 던지고 5번 쉬면 약 95% 회복(피로 약 5 남음), 6번(월요일 휴식 포함)이면 완전 회복, 4번이면 약 76%
+//  유연 운용은 피로 6 미만(=95% 회복)만 등판. 포스트시즌은 회복된(15 미만) 선발 중 로테이션 앞 번호, 탈락 위기 경기는 피로 50 미만이면 앞 번호(덜 회복된 에이스도 나옴)
+const FAT={spOk:15,spFlex:6,rpOut:55,pen0:20,penMax:.3,spRec:17.3,spStaRef:72.6,spElim:50,c3:.6,spRel:40,spRelOk:20},fatStreak=(fat,id)=>(fat&&fat._c&&fat._c[id])||0,fatCap=(c,st)=>st?16+c.r.sta*.16:3+c.r.sta/20,fatMul=f=>f>FAT.pen0?1-Math.min(FAT.penMax,(f-FAT.pen0)/80*FAT.penMax):1;
+// 연투(2026-12-09 SJ): fat._c[id]=불펜 연속 등판 일수, fat._d[id]=오늘 등판, fat._q[id]=마지막 등판이 불펜, fat._r[id]=불펜 등판 뒤 쉰 날 수
+//  2연투 뒤 3일째 등판하면 투구 능력치 60%(FAT.c3). 3연투 허용은 팀 설정(T.pen3, 기본 금지 = 그날 휴식). 불펜으로 던진 뒤 이틀 쉬면(휴식일 포함) 피로 완전 회복
+function fatAdd(fat,g,s){const K=fat._c=fat._c||{},D=fat._d=fat._d||{},Q=fat._q=fat._q||{},R=fat._r=fat._r||{};for(const p of g.px[s]){const id=p.c.id,rl=p.bf/fatCap(p.c,0)*30,add=p.starter?(p.c.pos==='RP'&&p.c.sw?rl:60+40*Math.min(1,p.bf/fatCap(p.c,1))):rl+(p.c.pos==='SP'&&!p.c.sw?FAT.spRel:0); /* 2026-12-09 SJ: 선발 적성(스윙맨 아님)을 불펜으로 쓰면 몸 푸는 부담 +40, 불펜 적성 스윙맨·오프너(c.sw)가 선발로 나오면 불펜식 피로 */fat[id]=Math.round(Math.min(100,(fat[id]||0)+add));
+  if(!D[id]){if(p.starter){delete K[id];delete Q[id]}else{K[id]=(K[id]||0)+1;Q[id]=1}D[id]=1;delete R[id]}}}
+function fatRest(fat){const K=fat._c||{},D=fat._d||{},Q=fat._q||{},R=fat._r||{};for(const id of Object.keys(K))if(!D[id])delete K[id];for(const id of Object.keys(Q))if(!D[id]){R[id]=(R[id]||0)+1;if(R[id]>=2){delete fat[id];delete Q[id];delete R[id]}}fat._d={};
+  for(const id in fat){if(id[0]==='_')continue;const c=byId[id];fat[id]=Math.round(Math.max(0,fat[id]-(c&&c.pos==='SP'&&!(c.sw&&Q[id])?FAT.spRec*(.75+.25*((c.r&&c.r.sta)||FAT.spStaRef)/FAT.spStaRef):15+((c&&c.r.sta)||60)*.1)));if(!fat[id])delete fat[id]}}
+function fatSP(T,fat){const R=(T.rot||[]).filter(Boolean),i=(T.rotIdx||0)%Math.max(1,R.length);if(fat&&R.length&&(T.elim||T.po)){const lim=T.elim?FAT.spElim:FAT.spOk,ok=R.find(id=>(fat[id]||0)<lim&&byId[id]);if(ok)return ok}if(T.rotMode==='flex'&&fat&&R.length){const ok=R.filter(id=>(fat[id]||0)<FAT.spFlex&&byId[id]);if(ok.length)return ok[0]} /* 2026-11-28 SJ: 선발 운용 '유연' = 체력 회복된 선발 중 로테이션 앞 번호 우선(능력순이면 하위 선발이 아예 안 나오는 문제) */if(!fat||!R.length)return R[i];for(let k=0;k<R.length;k++){const id=R[(i+k)%R.length];if((fat[id]||0)<FAT.spOk)return id}return R.slice().sort((a,b)=>(fat[a]||0)-(fat[b]||0))[0]}
 function simTeam(T,cond,fat){
   const all=[...T.lineup.map(x=>x.id),...(T.bench||[]),...T.rot,...T.pen].map(id=>byId[id]).filter(Boolean);
   const M=mgrOf(T),tac=M?{...M.t}:{...TAC_DEF},fx=M?M.fx:{};
   const SP={};for(const x of (T.sup||[]).filter(x=>x.left>0&&SUP_BY[x.id]).slice(0,SUP_MAX))SP[x.cid]=SUP_BY[x.id][5];
   const AS=T.abSt||{},tc=teamColor([...T.lineup.map(x=>x.id),...T.rot,...T.pen].map(id=>byId[id]).filter(Boolean),T.fxsel,(T.bench||[]).map(id=>byId[id]).filter(Boolean)),mod=c=>{const raw={...(c.ri||c.r)};for(const k in AS[c.id]||{})if(raw[k]!=null)raw[k]=Math.min(120,raw[k]+AS[c.id][k]);sk=skillOf(c.id,T.blocks);const role=c.type==='P'?((T.rot||[]).includes(c.id)?'SP':'RP'):null,bon=k=>fxK(tc,c,k,role);const spx=SP[c.id]||{},eqx=(T.eq||{})[c.id]||{};for(const k in eqx)if(raw[k]!=null)raw[k]=Math.min(120,raw[k]+eqx[k]);for(const k in raw){raw[k]+=bon(k);if(k==='men'&&tc.men)raw[k]+=tc.men;if(spx[k])raw[k]+=spx[k];if(c.type==='B'&&fx[k]&&k!=='def'&&k!=='men')raw[k]+=fx[k];raw[k]=Math.min(120,raw[k]+(sk[k]||0)) /* 2026-11-26: 화면 상한(120)과 통일 */}
     const c5=(T.tcards||[]).includes('c5')&&((T.ctx||{}).streak||0)<=-2?1:0,r=simR(c,raw),m=COND[Math.min(5,(l=>l<3?l+(fx.cond||0):l)(Math.max(condMin(c.id),(cond&&cond[c.id])||3))+c5+((SP[c.id]||{}).cond||0))].m;if(c.type==='B'){r.con*=1+m;r.eye*=1+m/2}else{r.ctl*=1+m;r.stu*=1+m/2;r.kv*=1+m/2;r.hv*=1+m/2}
-    const ps=(c.psi||c.ps)?Object.fromEntries(Object.entries(c.psi||c.ps).map(([p,v])=>[p,v+(raw.def!=null&&(c.ri||c.r).def!=null?raw.def-(c.ri||c.r).def:bon('def')+(sk.def||0))])):null /* 2026-11-26: 유학·장비·특훈 수비 상승도 포지션 수비에 반영(전에는 덱 보너스·스킬만) */;if(c.type==='P'&&fx.ssta&&c.pos==='SP')r.sta+=fx.ssta;const fv=fat&&fat[c.id]||0,p0=c.pos==='SP'?0:FAT.pen0;if(c.type==='P'&&fv>p0){const fm=1-Math.min(FAT.penMax,(fv-p0)/80*FAT.penMax);r.stu*=fm;r.ctl*=fm;r.kv*=fm;r.hv*=fm;r.sta*=1-fv/250}return {...c,r,ps,rawr:raw,fat:fv,swx:c.bh==='S'&&(tc.only||[]).some(o=>o.k==='SW')?1:0}};
+    const ps=(c.psi||c.ps)?Object.fromEntries(Object.entries(c.psi||c.ps).map(([p,v])=>[p,v+(raw.def!=null&&(c.ri||c.r).def!=null?raw.def-(c.ri||c.r).def:bon('def')+(sk.def||0))])):null /* 2026-11-26: 유학·장비·특훈 수비 상승도 포지션 수비에 반영(전에는 덱 보너스·스킬만) */;if(c.type==='P'&&fx.ssta&&c.pos==='SP')r.sta+=fx.ssta;const fv=fat&&fat[c.id]||0,p0=c.pos==='SP'?0:FAT.pen0;if(c.type==='P'&&fv>p0){const fm=1-Math.min(FAT.penMax,(fv-p0)/80*FAT.penMax);r.stu*=fm;r.ctl*=fm;r.kv*=fm;r.hv*=fm;r.sta*=1-fv/250}if(c.type==='P'&&fatStreak(fat,c.id)>=2)for(const k in r)if(typeof r[k]==='number')r[k]*=FAT.c3;return {...c,r,ps,rawr:raw,fat:fv,swx:c.bh==='S'&&(tc.only||[]).some(o=>o.k==='SW')?1:0}};
   const LC=T.lineup.map(x=>byId[x.id]);
   const lu=T.lineup.map((x,i)=>{const c=mod(byId[x.id]);let m=1;if(!boOk(c,i)){m*=BO_PEN;c.boBad=1}const a=adjBonus(LC,i);if(a){m*=1+a*ADJ_PCT/100;c.adj=a}
     if(m!==1)c.r={...c.r,con:c.r.con*m,pow:c.r.pow*m,eye:c.r.eye*m};return {c,pos:x.pos}});
   const w=p=>p==='C'||p==='SS'||p==='CF'?1.3:1,fld=lu.filter(x=>x.pos!=='DH');
   const def=fld.reduce((s,x)=>s+defH(x.c,x.pos,2)*w(x.pos),0)/fld.reduce((s,x)=>s+w(x.pos),0)+(fx.def||0);
-  return {name:T.name,color:T.color,bsit:tc.sit||[],lu,bench:(T.bench||[]).slice(0,ROSTER.bench).map(id=>byId[id]).filter(Boolean).map(mod),sp:mod(byId[fatSP(T,fat)]),pen:T.pen.slice(0,ROSTER.rp).map(id=>mod(byId[id])),tired:fat?T.pen.filter(id=>(fat[id]||0)>=FAT.rpOut):[],def,tc,tac,fx,mgr:T.mgr||'',tcards:(T.tsel?[T.tsel]:(T.tcards||[])).slice(0,5),ctx:T.ctx||{}}}
+  return {name:T.name,color:T.color,bsit:tc.sit||[],lu,bench:(T.bench||[]).slice(0,ROSTER.bench).map(id=>byId[id]).filter(Boolean).map(mod),sp:mod(byId[fatSP(T,fat)]),pen:T.pen.slice(0,ROSTER.rp).map(id=>mod(byId[id])),tired:fat?T.pen.filter(id=>(fat[id]||0)>=FAT.rpOut||(byId[id]&&byId[id].pos==='SP'&&!byId[id].sw&&(fat[id]||0)>=FAT.spRelOk)||(!T.pen3&&fatStreak(fat,id)>=2)):[],def,tc,tac,fx,mgr:T.mgr||'',tcards:(T.tsel?[T.tsel]:(T.tcards||[])).slice(0,5),ctx:T.ctx||{}}}
 
 function newPit(g,s,c,starter){if(starter&&g.ta[s].has('p1'))c={...c,r:{...c.r,sta:c.r.sta+10,stu:c.r.stu+3,kv:c.r.kv+3,hv:c.r.hv+3}};const T=g.t[s],tac=T.tac||TAC_DEF,fx=T.fx||{},cat=(T.lu.find(x=>x.pos==='C')||{}).c,bt=battery(c,cat);
   const L=starter?(16+c.r.sta*.16)*ERA_SP(c.year)*[1.2,1.1,1,.92,.85][tac.hook]*(fx.shook||1):(3+c.r.sta/20)*[1.2,1.1,1,.95,.9][tac.relief];
@@ -760,4 +795,4 @@ function teamYear(key){const [y,t]=key.split(' '),ids=TEAMYEARS[key],c=byId[ids[
   return {name:`${y} ${t}`,full:`${y} ${t}`,key,color:LINE_COLOR[c.line]||'#555',...tyFill(key,bestLineup(ids)),rotIdx:0}}
 function teamOvr(T){const cs=[...T.lineup.map(x=>x.id),...(T.bench||[]),...T.rot,...T.pen].map(id=>byId[id]).filter(Boolean);return Math.round(cs.reduce((s,c)=>s+c.ovr,0)/Math.max(1,cs.length))}
 function rr(n){const t=[...Array(n).keys()],R=[];for(let r=0;r<n-1;r++){const pr=[];for(let i=0;i<n/2;i++){const a=t[i],b=t[n-1-i];pr.push(r%2?[a,b]:[b,a])}R.push(pr);t.splice(1,0,t.pop())}return R}
-if(typeof module!=='undefined'&&typeof window==='undefined')module.exports={SCALE_F,envOf,KCAL,setMEN:v=>{MEN_K=v},PEN_RL,setPW,AGAIN_SETS,againCount,againName,CHAMPS,isChamp,RTIER,DTIER,TIER_FX,ptTier,potMul,abCapC,NAT_SETS,natHit,ARM_N,armOf,ptGrades,ptLetter,FAT,fatAdd,fatRest,fatSP,FX_TARGETS,FX_T_BY,FA_LINKS,ERA_SETS,LINE_UNIONS,RIVALS,CH_WILD,AB_MUL,abMul,abGain,abCap,EX_MAX,exCount,exErr,exTrim,SYN_EX_MAX,baseId,condMin,sameTY,FX_FAM,pkt,ADJ,ADJ_PCT,adjPair,adjBonus,ABD,AB_BY,AB_CAP,ABG,ageOf,abAge,abRoll,SK_MUL,BO_PEN,BO_TH,BO_PA,BO_OBP,BO_OPS,rates,boKey,boScore,boOf,slotBo,boOk,PAT,patOf,openCount,isOpen,TCARDS,TC_BY,SUPS,SUP_BY,synth,clash,battery,TAC_DEF,MANAGERS,tactic,loadCards,get CARDS(){return CARDS},get byId(){return byId},get TEAMYEARS(){return TEAMYEARS},simTeam,mkGame,pa,simAll,teamYear,bestLineup,teamOvr,rr,teamColor,fxK,FXG,mkBlock,cellsOf,canPlace,skillOf,setRnd:f=>{rnd=f}};
+if(typeof module!=='undefined'&&typeof window==='undefined')module.exports={fatStreak,SCALE_F,envOf,KCAL,setMEN:v=>{MEN_K=v},PEN_RL,setPW,AGAIN_SETS,againCount,againName,CHAMPS,isChamp,RTIER,DTIER,TIER_FX,ptTier,potMul,abCapC,NAT_SETS,natHit,ARM_N,armOf,ptGrades,ptLetter,FAT,fatAdd,fatRest,fatSP,FX_TARGETS,FX_T_BY,FA_LINKS,ERA_SETS,LINE_UNIONS,RIVALS,CH_WILD,AB_MUL,abMul,abGain,abCap,EX_MAX,exCount,exErr,exTrim,SYN_EX_MAX,baseId,condMin,sameTY,FX_FAM,pkt,ADJ,ADJ_PCT,adjPair,adjBonus,ABD,AB_BY,AB_CAP,ABG,ageOf,abAge,abRoll,SK_MUL,BO_PEN,BO_TH,BO_PA,BO_OBP,BO_OPS,rates,boKey,boScore,boOf,slotBo,boOk,PAT,patOf,openCount,isOpen,TCARDS,TC_BY,SUPS,SUP_BY,synth,clash,battery,TAC_DEF,MANAGERS,tactic,loadCards,loadPre,preGlobals,get CARDS(){return CARDS},get byId(){return byId},get TEAMYEARS(){return TEAMYEARS},simTeam,mkGame,pa,simAll,teamYear,bestLineup,teamOvr,rr,teamColor,fxK,FXG,mkBlock,cellsOf,canPlace,skillOf,setRnd:f=>{rnd=f}};

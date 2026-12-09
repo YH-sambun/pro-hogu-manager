@@ -42,7 +42,9 @@ function rotJoin(L,T){const F=fatOf(L,0),R=(T.rot||[]).filter(Boolean);if(L.rot0
 function fatPrev(L,i,T){const F=fatOf(L,i);if(i!==0||!L.rot0)return F;const G={...F};for(const id of (T.rot||[]).filter(Boolean))if(!L.rot0.includes(id))G[id]=Math.max(G[id]||0,ROT_JOIN);return G} // 미리보기용(저장 안 함)
 // 2026-12-01 SJ: 연도별 리그는 그 해 실제 리그 환경(core2.js ERA_ENV)으로 경기. 팀에 envY를 달면 mkGame이 읽음
 function simT(L,i){const r=simT0(L,i);if(L&&S.yl&&L===S.yl&&L.year)r.envY=L.year;return r}
-function simT0(L,i){if(i===0){const F0=fixT(userT(L),L===S.yl?'yl':'lg'),T=F0.T;if(F0.fixed){L.fixN=(L.fixN||0)+1;PM+=' · 규칙 위반으로 보정 라인업 출전'}rotJoin(L,T);return simTeam(T,S.cond,fatOf(L,0))}const T=L.teams[i],U=T.kb?{...T,blocks:aiBlocks(T)}:T;return simTeam(U,T.cv?condMap(T):undefined,fatOf(L,i))}
+// 포스트시즌 선발 운용 표시(2026-12-09 SJ): POF[팀]={po:1,elim:탈락 위기}
+let POF=null;
+function simT0(L,i){const pf=POF&&POF[i]||null;if(i===0){const F0=fixT(userT(L),L===S.yl?'yl':'lg'),T=pf?{...F0.T,...pf}:F0.T;if(F0.fixed){L.fixN=(L.fixN||0)+1;PM+=' · 규칙 위반으로 보정 라인업 출전'}rotJoin(L,T);return simTeam(T,S.cond,fatOf(L,0))}const T=L.teams[i],U0=T.kb?{...T,blocks:aiBlocks(T)}:T,U=pf?{...U0,...pf}:U0;return simTeam(U,T.cv?condMap(T):undefined,fatOf(L,i))}
 const sched3=n=>{const base=rr(n%2?n+1:n);return [...base,...base.map(r=>r.map(p=>[p[1],p[0]])),...base]};
 const newSt=n=>Array.from({length:n},()=>({w:0,l:0,d:0,rs:0,ra:0}));
 function curPair(L){
@@ -160,10 +162,11 @@ const PO_NEED=2,PO_MAX=5;
 const lgPoSer=s=>s.po&&s.po.ser.find(x=>!x.done&&(x.a===0||x.b===0));
 // 포스트시즌 한 경기. x=시리즈, g=내가 직접 본 경기(없으면 시뮬). 무승부는 승수에 안 들어가고 5경기 안에 안 끝나면 상위 시드 진출
 function lgPoGame(s,x,g){const k=x.w[0]+x.w[1]+(x.d||0),pr=k%2===0?[x.b,x.a]:[x.a,x.b],mine=pr.includes(0);
-  const gg=g||simAll(mkGame(simT(s,pr[0]),simT(s,pr[1])));s.teams.forEach((t,i)=>{if(i&&pr.includes(i))t.rotIdx=(t.rotIdx||0)+1});fatGame(s,pr,gg);dayEnd(s);
+  POF={[x.a]:{po:1,elim:x.w[1]===PO_NEED-1},[x.b]:{po:1,elim:x.w[0]===PO_NEED-1}};let gg;try{gg=g||simAll(mkGame(simT(s,pr[0]),simT(s,pr[1])))}finally{POF=null}s.teams.forEach((t,i)=>{if(i&&pr.includes(i))t.rotIdx=(t.rotIdx||0)+1});fatGame(s,pr,gg);
+  /* 2026-12-09 SJ: 포스트시즌 휴식일. 3전 2선승은 2차전 뒤 하루 쉼, 시리즈가 끝나면 이동일 1일 + 덜 치른 경기 수만큼 더 쉼 */const poRest=n=>{for(let j=0;j<n;j++)for(const t of [x.a,x.b])fatRest(fatOf(s,t))};poRest(1);if(k+1===2)poRest(1);
   s.last=[{a:pr[0],h:pr[1],sc:gg.sc,me:mine}];if(mine){s.hl=hlOf(gg,pr);recGame(s,gg,pr,s.po.st);predDo(s,gg,pr.indexOf(0))}
   let res=null;if(gg.res<0){x.d=(x.d||0)+1;res=mine?'d':null}else{const win=pr[gg.res];x.w[win===x.a?0:1]++;res=mine?(win===0?'w':'l'):null}
-  if(x.w[0]>=PO_NEED||x.w[1]>=PO_NEED||x.w[0]+x.w[1]+x.d>=PO_MAX){x.done=1;x.win=x.w[1]>x.w[0]?x.b:x.a;
+  if(x.w[0]>=PO_NEED||x.w[1]>=PO_NEED||x.w[0]+x.w[1]+x.d>=PO_MAX){x.done=1;x.win=x.w[1]>x.w[0]?x.b:x.a;poRest(1+Math.max(0,2*PO_NEED-1-(k+1)));
     s.po.log.push(`${s.po.st}: ${tname(x.win,s)} ${Math.max(...x.w)}승 ${Math.min(...x.w)}패${x.d?' '+x.d+'무':''}로 ${tname(x.win===x.a?x.b:x.a,s)}에 승리`)}
   return res}
 // 내 경기가 아닌 시리즈는 한 번에 처리하고 다음 단계로. all=true면 내 시리즈도 결과만(주기 끝)
@@ -249,9 +252,11 @@ function ylStartPost(L){const R=lgStand(L).map(x=>x.i);L.rank=R.indexOf(0)+1;L.t
   const inP=[L.post.cur.lo,L.post.cur.hi,...L.post.q.map(x=>x.hi)].includes(0);
   return inP}
 function seriesGame(L,g){const c=L.post,s=c.cur,k=s.w[0]+s.w[1]+(s.d||0),pr=[0,1,4,5,6].includes(k)?[s.lo,s.hi]:[s.hi,s.lo];
-  const gg=g||simAll(mkGame(simT(L,pr[0]),simT(L,pr[1])));L.teams.forEach((t,i)=>{if(i&&pr.includes(i))t.rotIdx=(t.rotIdx||0)+1});fatGame(L,pr,gg);dayEnd(L);
+  POF={[s.lo]:{po:1,elim:s.w[1]===s.need-1},[s.hi]:{po:1,elim:s.w[0]===s.need-1}};let gg;try{gg=g||simAll(mkGame(simT(L,pr[0]),simT(L,pr[1])))}finally{POF=null}L.teams.forEach((t,i)=>{if(i&&pr.includes(i))t.rotIdx=(t.rotIdx||0)+1});fatGame(L,pr,gg);
+  /* 2026-12-09 SJ: 포스트시즌 휴식일(실제 KBO 일정). 3전제 2차전 뒤, 5전제 2·4차전 뒤, 7전제 2·5차전 뒤 하루 쉼. 시리즈가 끝나면 이동일 1일 + 덜 치른 경기 수만큼 더 쉼(기다리는 팀도 같이 회복) */
+  const n=k+1,off={2:[2],3:[2,4],4:[2,5]}[s.need]||[2];fatDay(L);if(off.includes(n))fatDay(L);
   L.last=[{a:pr[0],h:pr[1],sc:gg.sc,me:pr.includes(0)}];if(pr.includes(0)){L.hl=hlOf(gg,pr);recGame(L,gg,pr,L.post.cur.nm);predDo(L,gg,pr.indexOf(0))}
-  if(gg.res<0){s.d=(s.d||0)+1;return pr.includes(0)?'d':null}const win=pr[gg.res];s.w[win===s.lo?0:1]++;return pr.includes(0)?(win===0?'w':'l'):null}
+  if(gg.res<0){s.d=(s.d||0)+1;return pr.includes(0)?'d':null}const win=pr[gg.res];s.w[win===s.lo?0:1]++;if(s.w[0]>=s.need||s.w[1]>=s.need)for(let j=0;j<1+Math.max(0,2*s.need-1-n);j++)fatDay(L);return pr.includes(0)?(win===0?'w':'l'):null}
 function ylAdvance(L){let msg='';
   for(let guard=0;guard<60&&!L.done;guard++){const s=L.post.cur;
     if(s.w[0]>=s.need||s.w[1]>=s.need){const wi=s.w[0]>=s.need?s.lo:s.hi,lo=wi===s.lo?s.hi:s.lo,wn=Math.max(...s.w),ln=Math.min(...s.w);
@@ -284,9 +289,9 @@ function tableHTML(L,title){L=L||S.season;const R=lgStand(L),top=R[0],me=R.findI
 function lastHTML(L){return lastRes(L)+gamesHTML(L)+statsHTML(L)}
 function lastRes(L){return L.last&&L.last.length?`<section class="band"><h3>지난 경기</h3><div class="res">${L.last.map(x=>`<div class="${x.me?'me':''}"><span class="${x.sc[0]>x.sc[1]?'win':'lose'}">${esc(tname(x.a,L))}</span><b><i class="${x.sc[0]>x.sc[1]?'hi':''}">${x.sc[0]}</i> : <i class="${x.sc[1]>x.sc[0]?'hi':''}">${x.sc[1]}</i></b><span class="${x.sc[1]>x.sc[0]?'win':'lose'}">${esc(tname(x.h,L))}</span></div>`).join('')}</div></section>`:''}
 // 내 투수 피로도 표시: 피로가 남은 투수만. 선발은 15 미만이어야 등판, 불펜은 55 이상이면 그날 휴식
-function fatHTML(L){const T=teamOf(0,L),F=fatPrev(L,0,T),P=[...(T.rot||[]).map(id=>[id,'선발']),...(T.pen||[]).map(id=>[id,'불펜'])].filter(([id])=>id&&(F[id]||0)>0).sort((a,b)=>F[b[0]]-F[a[0]]);
+function fatHTML(L){const T=teamOf(0,L),F=fatPrev(L,0,T),P=[...(T.rot||[]).map(id=>[id,'선발']),...(T.pen||[]).map(id=>[id,'불펜'])].filter(([id])=>id&&((F[id]||0)>0||fatStreak(F,id)>=2)).sort((a,b)=>F[b[0]]-F[a[0]]);
  if(!P.length)return '<p class="note fat" style="margin:6px 0 0">투수 피로 없음</p>';
- return `<p class="note fat" style="margin:6px 0 0" title="던진 만큼 피로가 쌓이고 체력에 비례해 하루마다 회복. 선발은 피로 15 미만일 때 등판(아니면 다음 순번), 피로 20을 넘으면 구위·제구가 떨어지고, 불펜은 55 이상이면 그날 휴식. 시즌 중 새로 로테이션에 넣은 선발은 피로 75로 합류, 몇 경기 휴식">투수 피로 ${P.map(([id,r])=>{const v=F[id],out=r==='선발'?v>=FAT.spOk:v>=FAT.rpOut;return `<span style="white-space:nowrap;display:inline-flex;align-items:center;gap:4px;margin-right:10px${out?';color:#ff8a7a':''}">${esc(byId[id].name)} ${fatBar(v,r==='선발')}${out?(r==='선발'?' 등판 대기':' 휴식'):''}</span>`}).join('')}</p>`}
+ return `<p class="note fat" style="margin:6px 0 0" title="던진 만큼 피로가 쌓이고 체력에 비례해 하루마다 회복. 선발은 피로 15 미만일 때 등판(아니면 다음 순번), 피로 20을 넘으면 구위·제구가 떨어지고, 불펜은 55 이상이면 그날 휴식. 시즌 중 새로 로테이션에 넣은 선발은 피로 75로 합류, 몇 경기 휴식">투수 피로 ${P.map(([id,r])=>{const v=F[id],out=r==='선발'?v>=FAT.spOk:v>=FAT.rpOut;return `<span style="white-space:nowrap;display:inline-flex;align-items:center;gap:4px;margin-right:10px${out?';color:#ff8a7a':''}">${esc(byId[id].name)} ${fatBar(v,r==='선발')}${out?(r==='선발'?' 등판 대기':' 휴식'):''}${r==='불펜'&&fatStreak(F,id)>=2?' 2연투':''}</span>`}).join('')}</p>`}
 function muHTML(L,pr,label,aS,aA){const T=S.team,e=validate(),A=teamOf(pr[0],L),H=teamOf(pr[1],L);
   const spA=byId[fatSP(A,fatPrev(L,pr[0],A))],spH=byId[fatSP(H,fatPrev(L,pr[1],H))],sp=t=>t===A?spA:spH,cost=regCards(T).reduce((x,c)=>x+c.cost,0);
   return `<div class="mu"><div class="side"><small>원정 · 평균 ${teamOvr(A)}</small><h2>${esc(tname(pr[0],L))}</h2>${sp(A)?cardHTML(sp(A),{cond:pr[0]===0?S.cond[sp(A).id]:0}):''}</div>

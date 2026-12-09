@@ -9,10 +9,21 @@ const ip=s=>{s=String(s);const m=s.match(/(\d+)\s*(\d)\/3/);return m?+m[1]+m[2]/
 const pS=x=>{const bf=+x[11],h=+x[13],hr=+x[14],bb=+x[15],hbp=+x[16],k=+x[17];return {n:bf,v:[k,bb,hr],bip:Math.max(0,bf-bb-hbp-k-hr),hn:h-hr}};
 const bS=x=>{const pa=+x[4],ab=+x[5],h=+x[6],hr=+x[9],bb=+x[13],k=+x[15];return {n:pa,v:[k,bb,hr],bip:Math.max(0,ab-k-hr),hn:h-hr}};
 const LP={},LB={};for(const y in R){const p={n:0,v:[0,0,0],bip:0,hn:0},b={n:0,v:[0,0,0],bip:0,hn:0};for(const tm in R[y]){for(const x of R[y][tm].P||[]){const s=pS(x);p.n+=s.n;s.v.forEach((z,i)=>p.v[i]+=z);p.bip+=s.bip;p.hn+=s.hn}for(const x of R[y][tm].H||[]){const s=bS(x);b.n+=s.n;s.v.forEach((z,i)=>b.v[i]+=z);b.bip+=s.bip;b.hn+=s.hn}}LP[y]=p;LB[y]=b}
+// 2026-12-09 SJ: 카드 = 그 시즌 실제 성적(A안). 예전 세이버 안정화 표본(투수 70·170·1320·2000, 타자 60·120·170·820)은 '다음 시즌 예측'용이라 엘리트 투수가 평균 쪽으로 크게 당겨졌음
+//  이제 삼진·볼넷·홈런은 표본이 아주 작을 때만 조금 당기고(20·40·60타석), BABIP는 수비·운 몫이 커서 일부만 당김(300타구)
+const KP=(process.env.KP||'20,40,60,300').split(',').map(Number),KB=(process.env.KB||'20,40,40,250').split(',').map(Number);
 const r3=v=>Math.round(v*1000)/1000;
 const rel=(s,L,K)=>{const lr=L.v.map(z=>z/L.n),lb=L.hn/L.bip;if(!s.n||lr.some(z=>!z)||!lb)return null;return [...s.v.map((z,i)=>r3((z+K[i]*lr[i])/(s.n+K[i])/lr[i])),r3((s.hn+K[3]*lb)/(s.bip+K[3])/lb)]};
 let np=0,nb=0;
 for(const c of J.cards){delete c.pq;delete c.bq;const nm=c.n.replace(/#\d+$/,''),Y=R[c.y],T=Y&&Y[c.t];if(!T)continue;
-  if(c.k==='P'){const rows=(T.P||[]).filter(x=>x[0]===nm);if(!rows.length)continue;const x=rows.length>1?rows.sort((a,b)=>Math.abs(ip(a[12])-c.s[6])-Math.abs(ip(b[12])-c.s[6]))[0]:rows[0];const q=rel(pS(x),LP[c.y],[70,170,1320,2000]);if(q){c.pq=q;np++}}
-  else{const rows=(T.H||[]).filter(x=>x[0]===nm);if(!rows.length)continue;const x=rows.length>1&&c.x?rows.sort((a,b)=>Math.abs(+a[4]-c.x[0])-Math.abs(+b[4]-c.x[0]))[0]:rows[0];const q=rel(bS(x),LB[c.y],[60,120,170,820]);if(q){c.bq=q;nb++}}}
+  if(c.k==='P'){const rows=(T.P||[]).filter(x=>x[0]===nm);if(!rows.length)continue;const x=rows.length>1?rows.sort((a,b)=>Math.abs(ip(a[12])-c.s[6])-Math.abs(ip(b[12])-c.s[6]))[0]:rows[0];const q=rel(pS(x),LP[c.y],KP);if(q){c.pq=q;np++}}
+  else{const rows=(T.H||[]).filter(x=>x[0]===nm);if(!rows.length)continue;const x=rows.length>1&&c.x?rows.sort((a,b)=>Math.abs(+a[4]-c.x[0])-Math.abs(+b[4]-c.x[0]))[0]:rows[0];const q=rel(bS(x),LB[c.y],KB);if(q){c.bq=q;nb++}}}
+// 2026-12-09 SJ 절충안: 타고투저 시즌엔 투수끼리 차이(리그 대비 비율의 퍼짐)가 줄어듦(1982~2026 상관 -0.49. 예: 2014 밴헤켄 FIP 비율 0.65, 2023 페디 0.57인데 그해 안에서 얼마나 압도했는지(z)는 둘 다 2.1)
+//  그래서 시즌마다 지표별 퍼짐(로그 비율의 표준편차, 투수 100타자·타자 200타석 이상)을 구해 전체 평균 퍼짐과의 차이를 절반만 메움: log(배수) × (0.5 + 0.5×평균퍼짐/그해퍼짐), 0.8~1.25배 제한
+{const SPR=(k,key,min)=>{const by={};for(const c of J.cards){const q=c[key];if(!q||c.v||(k==='P'?c.s[7]&&(c.pbf||0)<0:0))continue;const n=k==='P'?(c.s[6]||0)*4.3:(c.x&&c.x[0])||0;if(n<min)continue;(by[c.y]=by[c.y]||[]).push(q)}
+   const sd=a=>{const m=a.reduce((s,x)=>s+x,0)/a.length;return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/a.length)},S={};for(const y in by)S[y]=[0,1,2,3].map(i=>sd(by[y].map(q=>Math.log(q[i]))));
+   const ys=Object.keys(S),avg=[0,1,2,3].map(i=>ys.reduce((s,y)=>s+S[y][i],0)/ys.length),F={};for(const y of ys)F[y]=[0,1,2,3].map(i=>Math.max(.8,Math.min(1.25,.5+.5*avg[i]/S[y][i])));return F};
+ const FP=SPR('P','pq',100),FB=SPR('B','bq',200);
+ for(const c of J.cards){if(c.pq&&FP[c.y])c.pq=c.pq.map((v,i)=>r3(Math.exp(Math.log(v)*FP[c.y][i])));if(c.bq&&FB[c.y])c.bq=c.bq.map((v,i)=>r3(Math.exp(Math.log(v)*FB[c.y][i])))}
+ console.log('시즌 퍼짐 보정(투수 K·BB·HR·BABIP) 2014',FP[2014]&&FP[2014].map(x=>x.toFixed(2)).join('/'),'2023',FP[2023]&&FP[2023].map(x=>x.toFixed(2)).join('/'),'1993',FP[1993]&&FP[1993].map(x=>x.toFixed(2)).join('/'))}
 fs.writeFileSync(f,JSON.stringify(J));console.log('실제 비율: 투수',np,'타자',nb);
