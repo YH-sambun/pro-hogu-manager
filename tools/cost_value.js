@@ -9,5 +9,5 @@ const role=c=>c.k==='B'?'B':c.p==='SP'?'SP':'RP',key=c=>c.y+'-'+c.t+'-'+c.n,byId
 const reg=D.cards.filter(c=>!c.v&&c.l!=='국가대표'&&byId[key(c)]),NC={};
 for(const r of ['B','SP','RP']){const L2=reg.filter(c=>role(c)===r).map(c=>({c,v:feat(byId[key(c)],r).reduce((s,x,i)=>s+x*CO[r][i],0)}));const cnt={};for(const x of L2)cnt[x.c.c]=(cnt[x.c.c]||0)+1;
   L2.sort((a,b)=>a.v-b.v||a.c.c-b.c.c);let i=0;for(const k of Object.keys(cnt).map(Number).sort((a,b)=>a-b))for(let j=0;j<cnt[k];j++)NC[key(L2[i++].c)]=[L2[i-1].c.c,k]}
-let ch=0;for(const c of D.cards){const x=NC[key(c)];if(!x)continue;if(!c.v){if(c.c!==x[1])ch++;c.c=x[1]}else c.c=x[1]} // 2026-12-09 SJ: 같은 선수·같은 연도 특수 카드(EX·연습생 포함)는 일반 카드와 같은 코스트
+let ch=0;for(const c of D.cards){const x=NC[key(c)];if(!x)continue;if(!c.v){if(c.c!==x[1])ch++;c.c=x[1]}else c.c=c.v==='KM'?Math.max(1,Math.min(10,x[1]+(c.c-x[0]))):x[1]} // 2026-12-09 SJ: 같은 선수·같은 연도 특수 카드(EX·연습생 포함)는 일반 카드와 같은 코스트. 단 한국시리즈 MVP(KM)는 시리즈 성적으로 코스트를 따로 매겨서(tools/ksmvp.js) 일반 카드와의 차이를 유지
 fs.writeFileSync(cf+'.tmp',JSON.stringify(D));fs.renameSync(cf+'.tmp',cf);console.log('코스트 바뀐 일반 카드',ch,'/',reg.length);
