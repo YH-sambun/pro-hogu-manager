@@ -163,6 +163,8 @@ const ptAce=(c,r)=>{const v=Math.max(0,...ptGrades(c,r.brk,r.vel).filter(x=>x[0]
 // ── 능력치 구간 효과(SJ 2026-11-26) ── 연속 효과 위에 A(80+)·S(90+)·S+(100+) 구간을 넘으면 추가 효과
 // 수비는 포지션 수비값(보통 80~100, 90이 평균)이라 A 92+·S 97+·S+ 102+. 구종은 변화구 최고 등급 S(95)·SS(100)·SSS(106)
 const RTIER=v=>v>=100?3:v>=90?2:v>=80?1:0,DTIER=v=>v>=102?3:v>=97?2:v>=92?1:0;
+// 2026-12-09 SJ: 포지션별 수비 가치(타구 처리 BABIP 영향)를 실제 자료에 맞춤. MLB Total Zone 수비 득점 포지션별 상위 5명 평균(2015~2019, baseball-reference fielding leaders)의 상대 크기: SS 15.2·CF 15.6·RF 14.5·3B 12.5·2B 11.0·LF 10.3·1B 9.4 → SS=1 기준. RF는 송구(armOut)를 따로 계산하므로 조금 낮춤. 포수는 타구 처리가 거의 없고 도루 저지·폴드볼(cArm·PB)로 따로 반영돼 0.2
+const DPW={C:.2,'1B':.6,'2B':.75,'3B':.8,SS:1,LF:.65,CF:1,RF:.85},DPW_N=8/Object.values(DPW).reduce((a,b)=>a+b,0);
 const TIER_FX={con:'안타 확률 +0.4%p·삼진 -0.3%p',pow:'홈런 확률 +0.2%p',eye:'볼넷 확률 +0.4%p',spd:'도루 성공률 +3%p',def:'팀 피안타(BABIP) -0.08%p',kv:'탈삼진 +1%p',hv:'피안타 -0.25%p·피홈런 -0.15%p',ctl:'볼넷 허용 -0.4%p',pt:'탈삼진 +0.8%p'}; // 구간 1단계당
 const ptTier=(c,r)=>{const v=Math.max(0,...ptGrades(c,r.brk,r.vel).filter(x=>x[0]!=='직구').map(x=>x[2]));return v>=106?3:v>=100?2:v>=95?1:0};
 
@@ -595,7 +597,7 @@ function simTeam(T,cond,fat){
   const LC=T.lineup.map(x=>byId[x.id]);
   const lu=T.lineup.map((x,i)=>{const c=mod(byId[x.id]);let m=1;if(!boOk(c,i)){m*=BO_PEN;c.boBad=1}const a=adjBonus(LC,i);if(a){m*=1+a*ADJ_PCT/100;c.adj=a}
     if(m!==1)c.r={...c.r,con:c.r.con*m,pow:c.r.pow*m,eye:c.r.eye*m};return {c,pos:x.pos}});
-  const w=p=>p==='C'||p==='SS'||p==='CF'?1.3:1,fld=lu.filter(x=>x.pos!=='DH');
+  const w=p=>DPW[p]||0,fld=lu.filter(x=>x.pos!=='DH');
   const def=fld.reduce((s,x)=>s+defH(x.c,x.pos,2)*w(x.pos),0)/fld.reduce((s,x)=>s+w(x.pos),0)+(fx.def||0);
   return {name:T.name,color:T.color,bsit:tc.sit||[],lu,bench:(T.bench||[]).slice(0,ROSTER.bench).map(id=>byId[id]).filter(Boolean).map(mod),sp:mod(byId[fatSP(T,fat)]),pen:T.pen.slice(0,ROSTER.rp).map(id=>mod(byId[id])),tired:fat?T.pen.filter(id=>(fat[id]||0)>=FAT.rpOut||(byId[id]&&byId[id].pos==='SP'&&!byId[id].sw&&(fat[id]||0)>=FAT.spRelOk)||(!T.pen3&&fatStreak(fat,id)>=2)):[],def,tc,tac,fx,mgr:T.mgr||'',tcards:(T.tsel?[T.tsel]:(T.tcards||[])).slice(0,5),ctx:T.ctx||{}}}
 
@@ -654,7 +656,7 @@ function aiDef(g,f){const T=g.t[f],tac=T.tac||TAC_DEF,B=g.bases,b=g.t[1-f].lu[g.
   if(B[2]&&g.outs<2&&close&&g.inn>=[99,9,7,5,1][tac.shift])g.inf=true;
   if(!B[0]&&(B[1]||B[2])&&g.inn>=7&&close&&b.r.pow>=[999,100,92,85,78][tac.ibb])return {kind:'ibb'};return null}
 // 선수 교체: 대주자(공격)·대수비(수비). 바뀐 선수는 박스에 새 줄로 기록하고 팀 수비력을 다시 계산
-const reDef=T=>{const w=p=>p==='C'||p==='SS'||p==='CF'?1.3:1,fl=T.lu.filter(x=>x.pos!=='DH');if(fl.length)T.def=fl.reduce((s,x)=>s+defH(x.c,x.pos,2)*w(x.pos),0)/fl.reduce((s,x)=>s+w(x.pos),0)+((T.fx||{}).def||0)};
+const reDef=T=>{const w=p=>DPW[p]||0,fl=T.lu.filter(x=>x.pos!=='DH');if(fl.length)T.def=fl.reduce((s,x)=>s+defH(x.c,x.pos,2)*w(x.pos),0)/fl.reduce((s,x)=>s+w(x.pos),0)+((T.fx||{}).def||0)};
 function subIn(g,s,i,nb,pos){const T=g.t[s],k=T.bench.findIndex(x=>x.id===nb.id);if(k<0)return;T.bench.splice(k,1);T.lu[i]={c:nb,pos};g.bx[s][nb.id]={c:nb,pos,ab:0,h:0,hr:0,rbi:0,bb:0,k:0,sb:0,r:0,e:0,a:0};reDef(T)}
 // 대주자: 7회 이후 2점 차 이내(지고 있거나 동점·1점 리드), 느린 주자를 벤치의 빠른 선수로. 감독 대타(ph) 성향이 높을수록 적극적
 function aiPR(g,bat){const T=g.t[bat],tac=T.tac||TAC_DEF,B=g.bases,d=g.sc[bat]-g.sc[1-bat];
@@ -666,7 +668,7 @@ function aiPR(g,bat){const T=g.t[bat],tac=T.tac||TAC_DEF,B=g.bases,d=g.sc[bat]-g
     const pos=T.lu[li].pos;subIn(g,bat,li,best,pos);B[i]={c:best,p:r.p};say(g,`대주자: ${r.c.name} → ${best.name}`,'c');return}}
 // 대수비: 수비 시작 때 ①못 맡는 포지션에 선 선수(대타·대주자)는 점수와 상관없이 교체 ②8회 이후 1~3점 리드면 수비가 크게 처지는 자리를 교체(감독 수비 성향 shift)
 function aiDefSub(g,f){const T=g.t[f],tac=T.tac||TAC_DEF,key=g.inn*2+g.half;if(g.dsub&&g.dsub[f]===key)return;(g.dsub=g.dsub||[0,0])[f]=key;
-  if(!T.bench.length)return;const lead=g.sc[f]-g.sc[1-f],w=p=>p==='C'||p==='SS'||p==='CF'?1.3:1;
+  if(!T.bench.length)return;const lead=g.sc[f]-g.sc[1-f],w=p=>DPW[p]||0;
   for(let i=0;i<T.lu.length&&T.bench.length;i++){const x=T.lu[i];if(x.pos==='DH'||canPlay(x.c,x.pos))continue;
     const cs=T.bench.filter(c=>canPlay(c,x.pos));if(!cs.length)continue;const nb=cs.reduce((a,c)=>effDef(c,x.pos)>effDef(a,x.pos)?c:a);
     subIn(g,f,i,nb,x.pos);say(g,`대수비: ${x.c.name} → ${nb.name} (${PK[x.pos]||x.pos})`,'c')}
@@ -728,7 +730,7 @@ function pa(g,manual){
   const dS=stu-pc.r.stu,dV=onB?-cl(2-(pmen-70)*.05,.5,3)*.55:0 /* 주자 있으면 세트포지션: 구속 -2(정신력 높으면 덜) → 탈삼진 구성(kv)에 반영 */,kv=(pc.r.kv!=null?pc.r.kv:pc.r.stu)+dS+dV,hv=(pc.r.hv!=null?pc.r.hv:pc.r.stu)+dS,bk=(pc.r.bk!=null?pc.r.bk:70)+dS,AR=arsOf(pc,b.bh),pgb=AR.gb;
   const plat=(!b.bh||!pc.ph?0:b.bh==='S'?(b.swx?1:.5):b.bh===pc.ph?-1:1)*(pc.arm?1.8:1); // 같은 손 -1, 반대 손 +1, 스위치 +0.5. 언더·사이드는 좌우 차이가 1.8배
   const tC=RTIER(b.r.con),tP=RTIER(b.r.pow),tE=RTIER(b.r.eye),tKV=RTIER(pc.r.kv!=null?pc.r.kv:pc.r.stu),tHV=RTIER(pc.r.hv!=null?pc.r.hv:pc.r.stu),tCT=RTIER(pc.r.ctl),tPT=pc.r.ptT||0,
-    defT=DT.lu.reduce((s,x)=>s+(x.pos==='DH'?0:DTIER(effDef(x.c,x.pos))),0); // 구간 효과
+    defT=DT.lu.reduce((s,x)=>s+(x.pos==='DH'?0:DTIER(effDef(x.c,x.pos))*(DPW[x.pos]||0)*DPW_N),0); // 구간 효과
   const bBB=cl(LG.bb+(br.eye-70)*.0032+.004*tE,.02,.22),bK=cl(LG.k-(br.con-70)*.0042-(br.eye-70)*.0015+(br.pow-70)*.0018-.003*tC,.04,.4),bHR=cl(LG.hr+(br.pow-70)*.0016+.002*tP,.002,.1),
     bBA=cl(LG.babip+(br.con-70)*.0028+.004*tC,.2,.42),bGB0=cl(LG.gb-(br.pow-70)*.004+(br.spd-70)*.001,.28,.62),bGB=b.gm?cl(odd(LG.gb,b.gm),.25,.7):bGB0; // 2026-11-28(SJ): 실제 땅볼/뜬공(GO/AO) 비율. 타율·홈런 기대치는 기존 식(bGB0) 기준으로 유지하고 타구 구성만 바뀜
   const qBB=cl(LG.bb-(ctl-70)*.0045-.004*tCT,.015,.22),qK=cl(LG.k+(kv-70)*.011+.01*tKV+AR.k,.04,.45),qHR=cl(LG.hr-(hv-70)*.0005-(ctl-PW_C)*PW_CH-.0015*tHV,.008,.05)*AR.hr,PM=PQM(pc),BQ=BQM(b),qBA=cl(LG.babip-(hv-70)*PW_HB-(bk-PW_C)*PW_BB-(ctl-PW_C)*PW_CB-.0025*tHV,.24,.36)*AR.ba; // 2026-11-26(SJ): 제구는 실투(피홈런·피안타), 변화구는 약한 타구에도
