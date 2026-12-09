@@ -74,7 +74,7 @@ const PACKS=[
  {k:'sp',n:'서포트 카드 팩',p:500,cnt:3,d:'서포트 카드 3장'}];
 // 천장: 팩 k를 연속 n팩 열 동안 조건(f)에 맞는 결과가 없으면 n번째 팩 하나를 확정으로 바꿈. 확정이 나오면(자연이든 천장이든) 카운트 0
 // 카드 팩은 buyCards가 처리. 블록·작전·서포트 팩은 UI가 뽑은 뒤 pityTick(S,k,hit) 호출 → true면 결과 하나를 확정 등급으로 바꿀 것
-const isSp=c=>c.v==='GG'||c.v==='AS'||c.v==='CH'||c.v==='MV'||c.v==='DF';
+const isSp=c=>c.v==='GG'||c.v==='AS'||c.v==='CH'||c.v==='MV'||c.v==='DF'||c.v==='KM';
 const PITY={p:{n:10,label:'9코스트 이상',f:c=>c.cost>=9},n:{n:10,label:'6코스트 이상',f:c=>c.cost>=6},c1:{n:10,label:'1코 올스타',f:isSp},
   t:{n:10,label:'7코스트 이상',f:c=>c.cost>=7},y:{n:10,label:'7코스트 이상',f:c=>c.cost>=7},tl:{n:10,label:'7코스트 이상',f:c=>c.cost>=7},ty:{n:10,label:'7코스트 이상',f:c=>c.cost>=7},
   sx:{n:10,label:'9코 이상 특별 카드',f:c=>c.cost>=9&&isSp(c)},b:{n:10,label:'S급 블록'},tc:{n:10,label:'황금 작전'},t1:{n:30,label:'황금 작전'},sp:{n:10,label:'강화(+) 서포트'}};
@@ -87,9 +87,9 @@ const FLOOR={n:3,t:3,y:3,tl:3,p:7};
 function blockGrades(n){n=n||3;const g=()=>{const u=rnd();return u<.05?'S':u<.2?'A':u<.5?'B':'C'};const o=[];for(let i=0;i<n;i++)o.push(g());if(o.every(x=>x==='C')){const u=rnd();o[n-1]=u<.1?'S':u<.4?'A':'B'}return o}  // 프리미엄 팩 연속 20팩 동안 레전드가 없으면 그 팩 마지막 장은 레전드
 // 확정권: 뽑기 한 번을 공짜로/확정으로
 const TIX={ch:'커리어하이 카드 1장(연도 지정 가능)',prem:'프리미엄 팩 1개',block:'블록 팩 1개(1장 이상 A급)',blkA:'A급 스킬 블록 1개',star:'6코스트 이상 카드 1장',gg:'골든글러브 카드 1장(연도 지정 가능)',
-  ex:'EX 카드 1장(구단 지정 가능)',exr:'EX 카드 1장(구단 무작위)',legend:'9코스트 이상 카드 1장',abr:'유학 초기화권',mv:'MVP 카드 1장(연도 지정 가능)',df:'수비상 카드 1장(연도 지정 가능)',pick:'9코스트 선택권(원하는 9코스트 이상 카드 1장)'};
+  ex:'EX 카드 1장(구단 지정 가능)',exr:'EX 카드 1장(구단 무작위)',legend:'9코스트 이상 카드 1장',abr:'유학 초기화권',mv:'MVP 카드 1장(연도 지정 가능)',df:'수비상 카드 1장(연도 지정 가능)',km:'한국시리즈 MVP 카드 1장(연도 지정 가능)',pick:'9코스트 선택권(원하는 9코스트 이상 카드 1장)'};
 for(const p of PACKS)TIX['pk_'+p.k]=p.n+' 1개'; // 공지 보상용 팩 개봉권(SJ 2026-11-26)
-const tixPool={mv:c=>c.v==='MV',df:c=>c.v==='DF',ch:c=>c.v==='CH',star:c=>c.cost>=6&&!c.mx,gg:c=>c.v==='GG',ex:c=>c.v==='EX'&&!c.mx,exr:c=>c.v==='EX'&&!c.mx,legend:c=>c.cost>=9&&!c.mx};
+const tixPool={km:c=>c.v==='KM',mv:c=>c.v==='MV',df:c=>c.v==='DF',ch:c=>c.v==='CH',star:c=>c.cost>=6&&!c.mx,gg:c=>c.v==='GG',ex:c=>c.v==='EX'&&!c.mx,exr:c=>c.v==='EX'&&!c.mx,legend:c=>c.cost>=9&&!c.mx};
 // 중복 분해: 남는 카드 1장 → 코스트×30P (합성·유학 재료로 쓰지 않을 때)
 const DISMANTLE=30;
 
@@ -121,7 +121,7 @@ function buyCards(S,CARDS,k,opt){const pk=PACKS.find(p=>p.k===k);if(!pk||!['n','
 // arg: pick→카드 id, gg→연도(선택), ex→구단 계보(선택)
 function useTicket(S,CARDS,k,arg){const pickId=arg;if(!(S.tix&&S.tix[k]>0))return {err:'확정권 없음'};let c;
   if(k==='pick'){c=CARDS.find(x=>x.id===pickId&&x.cost>=9&&!x.mx);if(!c)return {err:'9코스트 이상 카드 선택'}}
-  else if(tixPool[k]){const all=CARDS.filter(c=>tixPool[k](c)&&(arg==null||(k==='gg'&&c.year===+arg)||(k==='ex'&&c.line===arg)||(k==='ch'&&c.year===+arg)||((k==='mv'||k==='df')&&c.year===+arg)||!['gg','ex','ch','mv','df'].includes(k))),nw=all.filter(x=>!dexHas(S,x.id));c=wpick(nw.length?nw:all)} // 도감에 없는 카드 우선
+  else if(tixPool[k]){const all=CARDS.filter(c=>tixPool[k](c)&&(arg==null||(k==='gg'&&c.year===+arg)||(k==='ex'&&c.line===arg)||(k==='ch'&&c.year===+arg)||((k==='mv'||k==='df'||k==='km')&&c.year===+arg)||!['gg','ex','ch','mv','df','km'].includes(k))),nw=all.filter(x=>!dexHas(S,x.id));c=wpick(nw.length?nw:all)} // 도감에 없는 카드 우선
   else return {err:'팩형 확정권은 팩 화면에서 사용'};
   if(!c)return {err:'조건에 맞는 카드 없음'};S.tix[k]--;return {cards:[c],dex:gain(S,[c.id])}}
 function dismantle(S,byId,id,n){n=n||1;const have=S.owned[id]|0;if(have-n<1)return {err:'1장은 남겨야 함'};
@@ -298,7 +298,8 @@ function natCheck(S){const out=[];S.nat=S.nat||{};for(const n of NATS){if(S.nat[
 // ── 특별 카드 수집 미션(SJ 2026-12-09: 새로 나온 MVP·수비상 카드) ─────────────
 // 그 종류 카드를 서로 다른 장수로 N장 보유하면 단계별 보상 1번씩. 기록 S.spm[id]
 const SPM=[['mv3','MV','MVP 카드',3,{pt:3000,tix:{pk_p:2}}],['mv10','MV','MVP 카드',10,{pt:8000,tix:{mv:1}}],['mv25','MV','MVP 카드',25,{pt:20000,tix:{legend:1}}],['mv45','MV','MVP 카드',45,{pt:50000,tix:{ex:1}}],
-  ['df5','DF','수비상 카드',5,{pt:3000,tix:{df:1}}],['df15','DF','수비상 카드',15,{pt:8000,tix:{gg:1}}],['df38','DF','수비상 카드',38,{pt:30000,tix:{legend:1}}]];
+  ['df5','DF','수비상 카드',5,{pt:3000,tix:{df:1}}],['df15','DF','수비상 카드',15,{pt:8000,tix:{gg:1}}],['df38','DF','수비상 카드',38,{pt:30000,tix:{legend:1}}],
+  ['km5','KM','한국시리즈 MVP 카드',5,{pt:3000,tix:{km:1}}],['km15','KM','한국시리즈 MVP 카드',15,{pt:8000,tix:{mv:1}}],['km30','KM','한국시리즈 MVP 카드',30,{pt:20000,tix:{legend:1}}],['km44','KM','한국시리즈 MVP 카드',44,{pt:50000,tix:{ex:1}}]];
 function spmProg(S,m){if(S.spm&&S.spm[m[0]])return {done:true,have:m[3],need:m[3]};const n=(CARDS_||[]).filter(c=>c.v===m[1]&&(S.owned[c.id]|0)>0).length;return {have:Math.min(n,m[3]),need:m[3]}}
 function spmCheck(S){const out=[];S.spm=S.spm||{};for(const m of SPM){if(S.spm[m[0]])continue;const p=spmProg(S,m);if(p.have>=p.need){S.spm[m[0]]=Date.now();grant(S,m[4]);out.push({ch:m[2],what:`${m[2]} ${m[3]}장 모으기 완료`,rw:m[4]})}}return out}
 const isMissionOnly=c=>!!(c&&c.mx);

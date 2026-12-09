@@ -93,12 +93,12 @@ function loadCards(json){
   //  경기 엔진도 이 숫자를 씀. 다만 엔진의 '리그 평균 = 70' 기준점을 능력치마다 70×F로 옮김(ri = 보이는 값 + 70×(1-F)). 1점당 효과는 그대로라 덱 효과·육성·스킬·장비 +N은 보이는 그대로 반영
   //  OVR = 재조정한 능력치로 다시 계산(타자 번트 제외). 코스트·구속(km/h)은 그대로(일반 카드 실제 기록 기준)
   const NB={};for(const c of json.cards)if(!c.v)NB[c.y+'|'+c.t+'|'+c.n]=c;
-  const NOM={EX:5,RN:5,MV:4,AS:3,CH:3},GGI={B:[0,1,5],P:[1,2,3]},DFB={B:[2,0,0,0,1,5,0],P:[0,0,0,3,0,2]} /* 2026-12-09 SJ: 수비상(DF) 야수 교타+2·주력+1·수비+5, 투수 제구+3·멘탈+2 */,DECKV={B:8,P:6},TRU=c=>c.r.map((v,i)=>v+((c.uo||[])[i]||0)),
+  const NOM={EX:5,RN:5,MV:4,AS:3,CH:3},GGI={B:[0,1,5],P:[1,2,3]},DFB={B:[2,0,0,0,1,5,0],P:[0,0,0,3,0,2],KB:[2,2,2,2,2,2,5],KP:[2,2,2,2,2,5]} /* KM 한국시리즈 MVP(2026-12-09 SJ): 정신력 +5, 나머지 +2 */ /* 2026-12-09 SJ: 수비상(DF) 야수 교타+2·주력+1·수비+5, 투수 제구+3·멘탈+2 */,DECKV={B:8,P:6},TRU=c=>c.r.map((v,i)=>v+((c.uo||[])[i]||0)),
     NBO=c=>{const x=NB[c.y+'|'+c.t+'|'+c.n];return x&&x.k===c.k?x:c},
-    DIF=(c,nb)=>c===nb?c.r.map(()=>0):NOM[c.v]!=null?c.r.map((v,i)=>{const d=v-nb.r[i];return d>=0?Math.min(NOM[c.v],d):d}):c.v==='DF'?c.r.map((v,i)=>Math.min(DFB[c.k==='B'?'B':'P'][i]||0,Math.max(0,v-nb.r[i]))):c.v==='GG'?c.r.map((v,i)=>c.gb&&GGI[c.k==='B'?'B':'P'].includes(i)?Math.min(2,Math.max(0,v-nb.r[i])):0):c.r.map((v,i)=>Math.max(0,v-nb.r[i]-((nb.uo||[])[i]||0))),
+    DIF=(c,nb)=>c===nb?c.r.map(()=>0):NOM[c.v]!=null?c.r.map((v,i)=>{const d=v-nb.r[i];return d>=0?Math.min(NOM[c.v],d):d}):c.v==='DF'||c.v==='KM'?c.r.map((v,i)=>Math.min(DFB[(c.v==='KM'?'K':'')+(c.k==='B'?'B':'P')][i]||0,Math.max(0,v-nb.r[i]))):c.v==='GG'?c.r.map((v,i)=>c.gb&&GGI[c.k==='B'?'B':'P'].includes(i)?Math.min(2,Math.max(0,v-nb.r[i])):0):c.r.map((v,i)=>Math.max(0,v-nb.r[i]-((nb.uo||[])[i]||0))),
     MVA=(c,keys,i)=>MK.has(c.y+'|'+c.t+'|'+c.n)&&keys[i]!=='sta'?3:0;
   for(const T of ['B','P'])SCALE_F[T]=json.sf&&json.sf[T]?json.sf[T].slice():[]; // 2026-12-09 폰 부하: 배율은 데이터(json.sf, tools/uncap.js)에 미리 계산해 두고 없을 때만 여기서 계산
-  if(!(json.sf&&json.sf.B&&json.sf.P))for(const c of json.cards){if(c.v==='DF')continue; /* 수비상은 배율 계산에서 뺌(전체 스케일 유지) */const T=c.k==='B'?'B':'P',keys=T==='B'?BK:PKEY,nb=NBO(c),t=TRU(nb),d=DIF(c,nb);keys.forEach((k,i)=>{if(t[i]>0){const f=(100-DECKV[T]-d[i]-MVA(c,keys,i))/t[i];if(SCALE_F[T][i]==null||f<SCALE_F[T][i])SCALE_F[T][i]=f}})}
+  if(!(json.sf&&json.sf.B&&json.sf.P))for(const c of json.cards){if(c.v==='DF'||c.v==='KM')continue; /* 수비상은 배율 계산에서 뺌(전체 스케일 유지) */const T=c.k==='B'?'B':'P',keys=T==='B'?BK:PKEY,nb=NBO(c),t=TRU(nb),d=DIF(c,nb);keys.forEach((k,i)=>{if(t[i]>0){const f=(100-DECKV[T]-d[i]-MVA(c,keys,i))/t[i];if(SCALE_F[T][i]==null||f<SCALE_F[T][i])SCALE_F[T][i]=f}})}
   const OVF=(k,p,r)=>Math.round(k==='B'?(r.con*.28+r.pow*.27+r.eye*.13+r.spd*.1+r.def*.14+r.men*.05)/.97:(p==='SP'?(r.vel*.15+r.stu*.2+r.brk*.2+r.ctl*.25+r.sta*.15+r.men*.05):(r.vel*.2+r.stu*.25+r.brk*.2+r.ctl*.25+r.men*.1))),
     SHV=(T,keys)=>Object.fromEntries(keys.map((k,i)=>[k,Math.round(70*(1-SCALE_F[T][i]))]));
   CARDS=json.cards.map(c=>{
@@ -448,7 +448,7 @@ const openCount=()=>16; // 스킬 칸은 처음부터 16칸 모두 열림
 const isOpen=(c,gp,r,q)=>{const n=openCount(c,gp),seq=PAT[patOf(c)][2];for(let i=0;i<n;i++)if(seq[i][0]===r&&seq[i][1]===q)return true;return false};
 function canPlace(card,gp,blocks,b,r0,q0){for(const [r,q] of cellsOf(b)){const R=r+r0,Q=q+q0;if(R<0||Q<0||R>=GRID||Q>=GRID||!isOpen(card,gp,R,Q))return false;
   if(blocks.some(o=>o.on===card.id&&o.u!==b.u&&cellsOf(o).some(([a,d])=>a+o.at[0]===R&&d+o.at[1]===Q)))return false}return true}
-const SK_MUL={GG:1.25,EX:1.25,RN:1.25,MV:1.25,DF:1.25,IR:1.5}; // 2026-12-09 SJ: 철인은 코스트 재배정으로 3~8코가 돼서 코스트 구간마다 배수 다르게(3·4코 ×1.75, 5·6코 ×1.5, 7·8코 ×1.25)
+const SK_MUL={GG:1.25,EX:1.25,RN:1.25,MV:1.25,DF:1.25,KM:1.25,IR:1.5}; // 2026-12-09 SJ: 철인은 코스트 재배정으로 3~8코가 돼서 코스트 구간마다 배수 다르게(3·4코 ×1.75, 5·6코 ×1.5, 7·8코 ×1.25)
 const skMul=c=>!c?1:c.v==='IR'?(c.cost<=4?1.75:c.cost<=6?1.5:1.25):(SK_MUL[c.v]||1); // MV(MVP 카드, 2026-12-08): 능력치 +4·스킬 ×1.25 (tools/mvp.js)
  // 골든글러브·EX ×1.25, 철인 ×1.5 스킬 블록 효과 (올스타는 능력치 +3만, 골글은 타자 교·장·수/투수 구위·변화·제구 +2: tools/ggboost.js)
 function skillOf(id,blocks){const s={},m=skMul(byId[id]);for(const b of blocks||[])if(b.on===id&&!b.pend)for(const k in b.st)s[k]=(s[k]||0)+b.st[k];if(m!==1)for(const k in s)s[k]=Math.round(s[k]*m*10)/10;return s}
@@ -524,8 +524,8 @@ function synthRules(cs){const all=f=>cs.length===3&&cs.every(f),same=k=>all(c=>c
   if(TY&&same('cost')){up=[.40,.40,.20];L.push({n:'같은 팀·같은 코스트 3장 → +2 이상 확률 60%'})}
   else if(TY){up=[.55,.35,.10];L.push({n:'같은 연도·같은 팀 3장 → +2 이상 확률 45%'})}
   else if(same('cost')){up=[.55,.35,.10];L.push({n:'같은 코스트 3장 → +2 이상 확률 45%'})}
-  {const n=cs.filter(c=>c.v==='EX').length,s=cs.filter(c=>c.v==='GG'||c.v==='AS'||c.v==='MV'||c.v==='DF').length;if(n===3)L.unshift({n:'EX 3장 → EX 1장 확정 (평균 코스트 이상'+(cs.every(c=>c.line===cs[0].line)?', 같은 구단':'')+')'});else if(n===2)L.unshift({n:'EX 2장 → EX 50%'});else if(n===1&&s===2)L.unshift({n:'EX 1장 + 특별 2장 → EX 25%, 실패해도 골든글러브판'})}
-  if(all(c=>c.v==='GG'||c.v==='EX'||c.v==='AS'||c.v==='CH'||c.v==='MV'||c.v==='DF')){gg=true;L.push({n:'특별 카드 3장(골글·수비상·올스타·커하·MVP·EX) → 특별판 25% (골글판, 없으면 커하판)'})}
+  {const n=cs.filter(c=>c.v==='EX').length,s=cs.filter(c=>c.v==='GG'||c.v==='AS'||c.v==='MV'||c.v==='DF'||c.v==='KM').length;if(n===3)L.unshift({n:'EX 3장 → EX 1장 확정 (평균 코스트 이상'+(cs.every(c=>c.line===cs[0].line)?', 같은 구단':'')+')'});else if(n===2)L.unshift({n:'EX 2장 → EX 50%'});else if(n===1&&s===2)L.unshift({n:'EX 1장 + 특별 2장 → EX 25%, 실패해도 골든글러브판'})}
+  if(all(c=>c.v==='GG'||c.v==='EX'||c.v==='AS'||c.v==='CH'||c.v==='MV'||c.v==='DF'||c.v==='KM')){gg=true;L.push({n:'특별 카드 3장(골글·수비상·올스타·커하·MVP·KS MVP·EX) → 특별판 25% (골글판, 없으면 커하판)'})}
   const player=L.some(x=>x.player)?c=>c.pk===cs[0].pk&&!cs.some(m=>m.year===c.year):null;return {list:L,up,gg,player}}
 const L3same=cs=>cs.every(c=>c.line===cs[0].line);
 // opt.ex: 결과에서 뺄 구단 계보(line) 목록, 최대 SYN_EX_MAX개. 걸러서 후보가 없으면 제외를 무시
@@ -537,7 +537,7 @@ function synth(kind,mats,locks,opt){
     const EXL=new Set(((opt&&opt.ex)||[]).slice(0,SYN_EX_MAX)),okL=c=>!EXL.has(c.line),exf=P=>{const Q=P.filter(okL);return Q.length?Q:P},exN=EXL.size?`제외: ${[...EXL].join(', ')}`:'';
     const R=synthRules(cs),a=Math.round(cs.reduce((s,c)=>s+c.cost,0)/3),u=rnd(),up=R.up;
     // EX 합성(사용자 확정): EX 3장 → 평균 코스트 이상 EX 확정(같은 구단 3장이면 그 구단) · EX 2장+아무 1장 → EX 50% · EX 1장+골글/올스타 2장 → EX 25%, 실패 시 골글판 이상 확정
-    {const nEX=cs.filter(c=>c.v==='EX').length,nSP=cs.filter(c=>c.v==='GG'||c.v==='AS'||c.v==='MV'||c.v==='DF').length,EXS=exf(CARDS.filter(c=>c.v==='EX'&&!c.mx)); // 미션 전용 EX(mx)는 합성으로 안 나옴
+    {const nEX=cs.filter(c=>c.v==='EX').length,nSP=cs.filter(c=>c.v==='GG'||c.v==='AS'||c.v==='MV'||c.v==='DF'||c.v==='KM').length,EXS=exf(CARDS.filter(c=>c.v==='EX'&&!c.mx)); // 미션 전용 EX(mx)는 합성으로 안 나옴
     
      const exOut=(lineOnly)=>{let P=EXS.filter(c=>c.cost>=Math.min(a,10));const L=cs.filter(c=>c.v==='EX').map(c=>c.line);
        if(lineOnly){const Q=P.filter(c=>c.line===L[0]);if(Q.length)P=Q}if(!P.length)P=EXS;return pick(P)};
@@ -592,7 +592,7 @@ function simTeam(T,cond,fat){
   const all=[...T.lineup.map(x=>x.id),...(T.bench||[]),...T.rot,...T.pen].map(id=>byId[id]).filter(Boolean);
   const M=mgrOf(T),tac=M?{...M.t}:{...TAC_DEF},fx=M?M.fx:{};
   const SP={};for(const x of (T.sup||[]).filter(x=>x.left>0&&SUP_BY[x.id]).slice(0,SUP_MAX))SP[x.cid]=SUP_BY[x.id][5];
-  const AS=T.abSt||{},tc=teamColor([...T.lineup.map(x=>x.id),...T.rot,...T.pen].map(id=>byId[id]).filter(Boolean),T.fxsel,(T.bench||[]).map(id=>byId[id]).filter(Boolean)),mod=c=>{const raw={...(c.ri||c.r)};for(const k in AS[c.id]||{})if(raw[k]!=null)raw[k]=Math.min(120,raw[k]+AS[c.id][k]);sk=skillOf(c.id,T.blocks);const role=c.type==='P'?((T.rot||[]).includes(c.id)?'SP':'RP'):null,bon=k=>fxK(tc,c,k,role);const spx=SP[c.id]||{},eqx=(T.eq||{})[c.id]||{};for(const k in eqx)if(raw[k]!=null)raw[k]=Math.min(120,raw[k]+eqx[k]);for(const k in raw){raw[k]+=bon(k);if(k==='men'&&tc.men)raw[k]+=tc.men;if(spx[k])raw[k]+=spx[k];if(c.type==='B'&&fx[k]&&k!=='def'&&k!=='men')raw[k]+=fx[k];raw[k]=Math.min(120,raw[k]+(sk[k]||0)) /* 2026-11-26: 화면 상한(120)과 통일 */}
+  const AS=T.abSt||{},tc=teamColor([...T.lineup.map(x=>x.id),...T.rot,...T.pen].map(id=>byId[id]).filter(Boolean),T.fxsel,(T.bench||[]).map(id=>byId[id]).filter(Boolean)),mod=c=>{const raw={...(c.ri||c.r)};for(const k in AS[c.id]||{})if(raw[k]!=null)raw[k]=Math.min(120,raw[k]+AS[c.id][k]);sk=skillOf(c.id,T.blocks);const role=c.type==='P'?((T.rot||[]).includes(c.id)?'SP':'RP'):null,bon=k=>fxK(tc,c,k,role);const spx=SP[c.id]||{},eqx=(T.eq||{})[c.id]||{};for(const k in eqx)if(raw[k]!=null)raw[k]=Math.min(120,raw[k]+eqx[k]);for(const k in raw){raw[k]+=bon(k);if(T.po&&c.v==='KM'&&k!=='sta')raw[k]+=3; /* 한국시리즈 MVP: 포스트시즌 경기 전 능력 +3 */if(k==='men'&&tc.men)raw[k]+=tc.men;if(spx[k])raw[k]+=spx[k];if(c.type==='B'&&fx[k]&&k!=='def'&&k!=='men')raw[k]+=fx[k];raw[k]=Math.min(120,raw[k]+(sk[k]||0)) /* 2026-11-26: 화면 상한(120)과 통일 */}
     const c5=(T.tcards||[]).includes('c5')&&((T.ctx||{}).streak||0)<=-2?1:0,r=simR(c,raw),m=COND[Math.min(5,(l=>l<3?l+(fx.cond||0):l)(Math.max(condMin(c.id),(cond&&cond[c.id])||3))+c5+((SP[c.id]||{}).cond||0))].m;if(c.type==='B'){r.con*=1+m;r.eye*=1+m/2}else{r.ctl*=1+m;r.stu*=1+m/2;r.kv*=1+m/2;r.hv*=1+m/2}
     const ps=(c.psi||c.ps)?Object.fromEntries(Object.entries(c.psi||c.ps).map(([p,v])=>[p,v+(raw.def!=null&&(c.ri||c.r).def!=null?raw.def-(c.ri||c.r).def:bon('def')+(sk.def||0))])):null /* 2026-11-26: 유학·장비·특훈 수비 상승도 포지션 수비에 반영(전에는 덱 보너스·스킬만) */;if(c.type==='P'&&fx.ssta&&c.pos==='SP')r.sta+=fx.ssta;const fv=fat&&fat[c.id]||0,p0=c.pos==='SP'?0:FAT.pen0;if(c.type==='P'&&fv>p0){const fm=1-Math.min(FAT.penMax,(fv-p0)/80*FAT.penMax);r.stu*=fm;r.ctl*=fm;r.kv*=fm;r.hv*=fm;r.sta*=1-fv/250}if(c.type==='P'&&fatStreak(fat,c.id)>=2)for(const k in r)if(typeof r[k]==='number')r[k]*=FAT.c3;return {...c,r,ps,rawr:raw,fat:fv,swx:c.bh==='S'&&(tc.only||[]).some(o=>o.k==='SW')?1:0}};
   const LC=T.lineup.map(x=>byId[x.id]);
