@@ -87,7 +87,12 @@ function mergeDecks(a,b){const gone=new Set([...(a.deckGone||[]),...(b.deckGone|
 const CNTK=['owned','tq','sq','tix'],NUMK=['pt','exShard'],LSTK=['blocks','eq'],CBK=()=>KEY+'-cb';
 // 라인업류(SJ 2026-11-29: 폰이 켜질 때 먼저 저장해 '더 최근'이 되어 PC에서 고친 라인업·덱을 옛 것으로 덮음) → 기준점 이후 실제로 바뀐 쪽을 택함
 const HK=['team','mt','teamK','modeDeck','decks','rotMode','mgr','tsel'],hsh=v=>{const t=canon(v===undefined?null:v);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h+':'+t.length};
-const cbSnap=s=>JSON.parse(JSON.stringify({...Object.fromEntries(CNTK.map(k=>[k,s[k]||{}])),...Object.fromEntries(NUMK.map(k=>[k,+s[k]||0])),...Object.fromEntries(LSTK.map(k=>[k,(s[k]||[]).map(x=>x&&x.u).filter(Boolean)])),h:Object.fromEntries(HK.map(k=>[k,hsh(s[k])]))}));
+// 2026-12-09(SJ: 어제 다른 PC에서 채운 스킬이 이 PC에서 사라짐): 블록·장비는 개별 내용(장착 카드·위치·회전)까지, 그 밖의 값은 키마다 해시를 기준점에 남겨
+// '기준점 이후 실제로 바뀐 쪽'을 택함. 예전엔 둘 다 있는 블록은 '더 최근에 저장한 기기' 것을 통째로 써서, 켜자마자 저장한 기기가 다른 기기의 장착을 되돌렸음
+const MKEYS=new Set([...CNTK,...NUMK,...LSTK,'dex','dexDone','ntc','msFin','gp','eqN','gone','olog','ts','uid','decks','deckGone']),genK=s=>Object.keys(s||{}).filter(k=>!MKEYS.has(k)&&!LOCALK.has(k)&&!(typeof TRANS!=='undefined'&&TRANS.has(k)));
+const cbSnap=s=>JSON.parse(JSON.stringify({...Object.fromEntries(CNTK.map(k=>[k,s[k]||{}])),...Object.fromEntries(NUMK.map(k=>[k,+s[k]||0])),...Object.fromEntries(LSTK.map(k=>[k,(s[k]||[]).map(x=>x&&x.u).filter(Boolean)])),
+  ih:Object.fromEntries(LSTK.map(k=>[k,Object.fromEntries((s[k]||[]).filter(x=>x&&x.u).map(x=>[x.u,hsh(x)]))])),
+  h:Object.fromEntries([...new Set([...HK,...genK(s)])].map(k=>[k,hsh(s[k])]))}));
 // 기준점은 메모리에도 둠(SJ 2026-11-30: 저장 공간이 차서 기준점 저장이 조용히 실패 → 동기화 때마다 같은 증가분을 다시 더해 확정권이 수십만 장으로 불어남)
 function getBase(uid){if(ON.bm&&ON.bm.uid===uid)return ON.bm;try{const b=JSON.parse(localStorage.getItem(CBK())||'null');return b&&b.uid===uid?b:null}catch(e){return null}}
 function setBase(uid,ts,snap){ON.bm={...snap,uid,ts};try{localStorage.setItem(CBK(),JSON.stringify(ON.bm))}catch(e){try{localStorage.removeItem(KEY+'-bak');localStorage.setItem(CBK(),JSON.stringify(ON.bm))}catch(e2){}}}
@@ -111,14 +116,17 @@ function mergeSave(L,C,B){const lw=(L.ts||0)>(C.ts||0),N=lw?L:C,O=lw?C:L,m=JSON.
   for(const k of LSTK){const bs=B?new Set(B[k]||[]):null,lm=new Map((L[k]||[]).filter(x=>x&&x.u).map(x=>[x.u,x])),cm=new Map((C[k]||[]).filter(x=>x&&x.u).map(x=>[x.u,x])),nm=lw?lm:cm,om=lw?cm:lm,r=[];
     for(const u of new Set([...nm.keys(),...om.keys()])){const inL=lm.has(u),inC=cm.has(u),inB=bs?bs.has(u):false;
       if(bs&&!((inL&&inC)||(!inB&&(inL||inC))))continue; // 기준점에 있던 것을 한쪽에서 지웠으면 지움
-      const a=nm.get(u),b=om.get(u);
+      let a=nm.get(u),b=om.get(u);
+      if(a&&b&&inB){const ih=B&&B.ih&&B.ih[k]&&B.ih[k][u];if(ih){const la=lm.get(u),ca=cm.get(u),lh=hsh(la),ch=hsh(ca);if(lh===ih&&ch!==ih)a=ca;else if(ch===ih&&lh!==ih)a=la}
+        else if(k==='blocks'&&!a.on&&b.on)a=b} // 한쪽에서만 바꿨으면(장착·이동) 그쪽. 예전 기준점(개별 내용 없음)이면 장착된 쪽을 살림(사라진 스킬 되살리기)
       if(a&&b&&!inB&&canon(a)!==canon(b)){r.push(a);r.push({...b,u:k==='eq'?'e'+(++m.eqN):u+'m'});continue} // 두 기기가 같은 번호로 각자 만든 장비 → 둘 다 남김
       r.push(JSON.parse(JSON.stringify(a||b)))}
     m[k]=r}
   for(const x of [...(m.blocks||[]),...(m.eq||[])])if(x.on&&!m.owned[x.on]){x.on=null;if('at' in x)x.at=null} // 사라진 카드에 붙어 있던 블록·장비는 떼어 둠
-  {const bh=B&&B.h;for(const k of HK){const lh=hsh(L[k]),ch=hsh(C[k]);let pick=null;
-    if(bh&&bh[k]!==undefined){if(lh===bh[k]&&ch!==bh[k])pick=C;else if(ch===bh[k]&&lh!==bh[k])pick=L}else pick=C; // 기준점 정보가 없으면(예전 기준점) 클라우드 쪽
-    if(pick)m[k]=pick[k]===undefined?undefined:JSON.parse(JSON.stringify(pick[k]))}
+  if(typeof canPlace==='function'&&typeof byId!=='undefined'){const ok=[];for(const x of m.blocks||[]){if(!x.on||!x.at)continue;const c=byId[x.on];let fit=false;try{fit=!!c&&canPlace(c,(m.gp||{})[x.on]|0,ok,x,x.at[0],x.at[1])}catch(e){fit=true}if(fit)ok.push(x);else{x.on=null;x.at=null}}} // 두 기기가 같은 칸에 다른 블록을 끼웠으면 겹치는 쪽은 보관함으로
+  {const bh=B&&B.h;for(const k of new Set([...HK,...genK(L),...genK(C)])){const lh=hsh(L[k]),ch=hsh(C[k]);if(lh===ch)continue;let pick=null;
+    if(bh&&bh[k]!==undefined){if(lh===bh[k]&&ch!==bh[k])pick=C;else if(ch===bh[k]&&lh!==bh[k])pick=L}else if(HK.includes(k))pick=C; // 라인업류는 기준점 정보가 없으면 클라우드 쪽, 그 밖은 더 최근 쪽 그대로
+    if(pick){if(pick[k]===undefined)delete m[k];else m[k]=JSON.parse(JSON.stringify(pick[k]))}}
    if(m.decks===(C.decks)||canon(m.decks)===canon(C.decks)){mergeDecks(m,L)}else mergeDecks(m,O)}
   return m}
 const backupLocal=()=>{try{const o={...S};delete o.photos;delete o.photoTs;localStorage.setItem(KEY+'-bak',JSON.stringify(o,function(k,v){return this===o&&TRANS.has(k)?undefined:v}))}catch(e){}}; // 덮어쓰기 전 이 기기 저장 사본(만일을 위해)
