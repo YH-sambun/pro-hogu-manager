@@ -639,6 +639,8 @@ const PEN_RL=['필승조','접전','롱릴리프','패전처리','추격조']; /
 function bring(g,f,c,role){g.pit[f]=newPit(g,f,c,false);say(g,`투수 교체: ${g.t[f].name} ${role?role+' ':''}${c.name}`,'c')}
 function score(g,r){g.sc[g.half]++;if(g.sc[g.half]===g.sc[1-g.half]+1){g.wrec=g.wrec||[null,null];g.wrec[g.half]=g.pit[g.half]} /* 2026-11-28 SJ: 승리 투수 = 마지막으로 리드를 잡을 때 그 팀 투수 */g.hr++;r.p.r++;g.bx[g.half][r.c.id].r++}
 function tCost(g,s){g.tc=g.tc||[];if(g.tc[s]==null){const T=g.t[s];g.tc[s]=[...T.lu.map(x=>x.c),...(T.bench||[]),T.sp,...(T.pen||[])].filter(Boolean).reduce((a,c)=>a+(c.cost||0),0)}return g.tc[s]}
+/* 2026-12-10 SJ: 포지션별 실책 배분(외야↓, 3루·유격↑). 총량은 EPOS.k로 맞춤, 포수 도루 저지 악송구는 CTE */
+const EPOS={LF:.5,CF:.45,RF:.5,'3B':1.3,SS:1.05,'2B':.8,'1B':.9,k:1.12},CTE=.045;
 function out(g,n){g.outs+=n;g.pit[1-g.half].outs+=n}
 const DIR=['좌','중','우'];
 // ===== 2026-12-01 SJ 전체 밸런스 패치: 결과 보정 상수 =====
@@ -685,7 +687,7 @@ function pa(g,manual){
   if(!tk&&!mine(bat))tk=aiOff(g,bat);if(!tk&&!mine(f))tk=aiDef(g,f);
   const OT=g.t[bat],DT=g.t[f],ofx=OT.fx||{},dfx=DT.fx||{},otac=OT.tac||TAC_DEF,dtac=DT.tac||TAC_DEF,po=dtac.shift,OA=g.ta[bat],DA=g.ta[f];
   // 개인 수비: 수비 위치의 야수와 그 포지션 수비값. 보살(a)·실책(e)은 수비팀 박스에 기록
-  const fld=p=>{const x=DT.lu.find(y=>y.pos===p);return x?{c:x.c,d:defH(x.c,p,0),a:defH(x.c,p,1),p}:null},cr=F=>{const o=g.bx[f][F.c.id];if(o)o.a=(o.a||0)+1},ce=F=>{const o=g.bx[f][F.c.id];if(o)o.e=(o.e||0)+1},ra=F=>{cr(F);const o=g.bx[f][F.c.id];if(o)o.oa=(o.oa||0)+1},cpo=F=>{if(!F)return;const o=g.bx[f][F.c.id];if(o)o.po=(o.po||0)+1},cas=F=>{if(F)cr(F)},POS2=()=>fld(rnd()<.5?'SS':'2B');
+  const fld=p=>{const x=DT.lu.find(y=>y.pos===p);return x?{c:x.c,d:defH(x.c,p,0),a:defH(x.c,p,1),p}:null},cr=F=>{const o=g.bx[f][F.c.id];if(o)o.a=(o.a||0)+1},ce=F=>{const o=g.bx[f][F.c.id];if(o)o.e=(o.e||0)+1},ra=F=>{cr(F);const o=g.bx[f][F.c.id];if(o)o.oa=(o.oa||0)+1},cpo=F=>{if(!F)return;const o=g.bx[f][F.c.id];if(o)o.po=(o.po||0)+1},cas=F=>{if(F)cr(F)},POS2=()=>fld(rnd()<.5?'SS':'2B'),cthr=i=>{if(!CAT||rnd()>=CTE*cl(1-.6*DX(CAT.a),.4,1.6))return '';const s=B[i];if(!s||(i<2&&B[i+1]))return '';ce(CAT);B[i]=null;if(i===2){score(g,s);return ` (포수 ${CAT.c.name} 송구 실책, 홈인)`}B[i+1]=s;return ` (포수 ${CAT.c.name} 송구 실책, ${i+2}루까지)`},WO=()=>g.half===1&&g.inn>=9&&g.sc[1]>g.sc[0];
   const DX=d=>(d-90)/10,OFP={'좌':'LF','중':'CF','우':'RF'},CAT=fld('C'),cArm=CAT?DX(CAT.a):0; // 포지션 수비값은 대개 80~100, 90이 보통
   // 보살: 추가 진루를 노린 주자를 외야 송구로 잡을 확률(외야 수비↑, 주자 주력↓). 포수 수비는 도루 성공률을 낮춤
   const armOut=(F,s,base)=>F&&rnd()<cl(base+.02*DX(F.a)-.03*X(s.c.r.spd),.005,.15);
@@ -699,7 +701,7 @@ function pa(g,manual){
     say(g,`대타: ${slot.c.name} → ${nb.name}`,'c');g.phNow=nb.id;g.phPrev=(g.idx[bat]+1)%9;T0.lu[g.idx[bat]]={c:nb,pos:slot.pos};reDef(T0);g.bx[bat][nb.id]={c:nb,pos:slot.pos,ab:0,h:0,hr:0,rbi:0,bb:0,k:0,sb:0,r:0,e:0,a:0,cs:0,csx:0,sba:0,po:0,d2:0,d3:0,oa:0}}}
   const T=g.t[bat],b=T.lu[g.idx[bat]].c,P=g.pit[f],pc=P.c,B=g.bases,bs=g.bx[bat][b.id],run={c:b,p:P};
   if(tk&&tk.kind==='steal'){const fr=B[1]&&!B[2]?1:B[0]&&!B[1]?0:-1;if(fr>=0){const s=B[fr];
-    if(rnd()<stealP(s)){B[fr+1]=s;B[fr]=null;g.bx[bat][s.c.id].sb++;if(CAT){const cb=g.bx[f][CAT.c.id];if(cb)cb.sba=(cb.sba||0)+1};say(g,`${s.c.name} ${fr+2}루 도루 성공`)}else{B[fr]=null;out(g,1);cpo(fr===1?fld('3B'):POS2());g.bx[bat][s.c.id].cs=(g.bx[bat][s.c.id].cs||0)+1;if(CAT){const cb=g.bx[f][CAT.c.id];if(cb)cb.csx=(cb.csx||0)+1};say(g,`${s.c.name} ${fr+2}루 도루 실패${CAT?` (포수 ${CAT.c.name} 저지)`:''}`);if(g.outs>=3){endHalf(g);return}}}}
+    if(rnd()<stealP(s)){B[fr+1]=s;B[fr]=null;g.bx[bat][s.c.id].sb++;if(CAT){const cb=g.bx[f][CAT.c.id];if(cb)cb.sba=(cb.sba||0)+1};{const x=cthr(fr+1);say(g,`${s.c.name} ${fr+2}루 도루 성공${x}`);if(WO()){g.line[1].push(g.hr);say(g,`끝내기! ${g.t[1].name} 승리`,'e');finish(g);return}}}else{B[fr]=null;out(g,1);cpo(fr===1?fld('3B'):POS2());g.bx[bat][s.c.id].cs=(g.bx[bat][s.c.id].cs||0)+1;if(CAT){const cb=g.bx[f][CAT.c.id];if(cb)cb.csx=(cb.csx||0)+1};say(g,`${s.c.name} ${fr+2}루 도루 실패${CAT?` (포수 ${CAT.c.name} 저지)`:''}`);if(g.outs>=3){endHalf(g);return}}}}
   if(tk&&tk.kind==='ibb'){P.bf++;const n=force(g,run);bs.bb++;P.bb++;bs.rbi+=n;say(g,`${b.name}: 고의4구${n?` — ${n}점`:''}`);g.idx[bat]=(g.idx[bat]+1)%9;
     if(g.half===1&&g.inn>=9&&g.sc[1]>g.sc[0]){g.line[1].push(g.hr);say(g,`끝내기! ${g.t[1].name} 승리`,'e');finish(g)}return}
   if(tk&&tk.kind==='bunt'&&(B[0]||B[1])&&g.outs<2){P.bf++;bs.ab++;
@@ -710,7 +712,7 @@ function pa(g,manual){
   if(DA.has('c4')&&B[0]&&rnd()<.012){const s=B[0];B[0]=null;out(g,1);cpo(fld('1B'));say(g,`견제사: ${s.c.name}`);if(g.outs>=3){endHalf(g);return}}
   // 도루
   if(!mine(bat)&&!g.hnr&&B[0]&&!B[1]&&g.outs<2&&B[0].c.r.spd>=[200,88,80,72,64][otac.steal]&&rnd()<(.03+.12*X(B[0].c.r.spd))*cl(1-.25*cArm,.6,1.4)*[0,.5,1,1.6,2.4][otac.steal]*(ofx.stry||1)*(pDF()?.7:1)){
-    const s=B[0];if(rnd()<stealP(s)+.02){B[1]=s;B[0]=null;g.bx[bat][s.c.id].sb++;if(CAT){const cb=g.bx[f][CAT.c.id];if(cb)cb.sba=(cb.sba||0)+1};say(g,`${s.c.name} 2루 도루 성공`)}
+    const s=B[0];if(rnd()<stealP(s)+.02){B[1]=s;B[0]=null;g.bx[bat][s.c.id].sb++;if(CAT){const cb=g.bx[f][CAT.c.id];if(cb)cb.sba=(cb.sba||0)+1};{const x=cthr(1);say(g,`${s.c.name} 2루 도루 성공${x}`)}}
     else{B[0]=null;out(g,1);cpo(POS2());g.bx[bat][s.c.id].cs=(g.bx[bat][s.c.id].cs||0)+1;if(CAT){const cb=g.bx[f][CAT.c.id];if(cb)cb.csx=(cb.csx||0)+1};say(g,`${s.c.name} 2루 도루 실패${CAT?` (포수 ${CAT.c.name} 저지)`:''}`);if(g.outs>=3){endHalf(g);return}}}
   // 폭투·포일(2026-11-27 SJ): 주자 있을 때 원바운드 공 → 포수 블로킹 실패 → 주자는 주력·정신력으로 진루 판단. 제구 낮고 변화구 많을수록 잦고, 포수 수비가 막아 줌
   if(B[0]||B[1]||B[2]){const pr=pc.r,cd=CAT?CAT.d:85,pD=cl(.024*(1+(70-pr.ctl)*.02+((pr.bk!=null?pr.bk:70)-70)*.01),.005,.05)*arsOf(pc,b.bh).wp*cl(1-.5*DX(cd),.4,1.8);
@@ -759,7 +761,7 @@ function pa(g,manual){
         if(B[0]&&g.outs<3){if(!nb[2]&&rnd()<(.27+.15*X(B[0].c.r.spd))*advM('s13',F)+(g.hnr?.35+(ofx.hnr||0):0)+(ofx.xb||0)){if(armOut(F,B[0],.02)){out(g,1);ra(F);cpo(fld('3B'));ex+=` (${F.c.name} 3루 보살, ${B[0].c.name} 아웃)`}else nb[2]=B[0]}else nb[1]=B[0]}g.bases=g.outs<3?nb:[null,null,null];txt=`${dr}전 안타${ex}`}}
     else{const o0=g.outs,fp=gb?pick(['P','1B','2B','SS','3B','SS','2B']):pick(['LF','CF','RF','LF','CF','RF','2B','SS']),FD=fld(fp);
       // 실책: 그 타구를 처리한 야수의 수비가 낮을수록 잦음(수비 90 기준 2.5%)
-      if(FD&&rnd()<cl(KCAL.e*EV.e-.012*DX(FD.d),.006,.12)){ce(FD);if(B[2]&&B[1]&&B[0]){n=force(g,run)}else{if(B[2]){score(g,B[2]);n++}const nb=[run,B[0]||null,B[1]||null];g.bases=nb}txt=`${PK[fp]} 실책으로 출루`}
+      if(FD&&rnd()<cl(KCAL.e*EV.e-.012*DX(FD.d),.006,.12)*(EPOS[fp]||1)*EPOS.k){ce(FD);if(B[2]&&B[1]&&B[0]){n=force(g,run)}else{if(B[2]){score(g,B[2]);n++}const nb=[run,B[0]||null,B[1]||null];g.bases=nb}txt=`${PK[fp]} 실책으로 출루`}
       else if(gb){
         if(B[0]&&o0<2&&rnd()<(KCAL.dp-.1*X(br.spd))*(g.hnr?.25:1)){out(g,2);{const F1=fld('1B'),PV=fld(fp==='2B'?'SS':'2B');if(fp!=='1B')cas(FD);if(PV){cpo(PV);cas(PV)}cpo(F1)}B[0]=null;txt='병살타';if(g.outs<3){if(B[2]){score(g,B[2])}B[2]=B[1];B[1]=null}}
         else{out(g,1);if(fp==='1B'&&FD)cpo(FD);else{cas(FD);cpo(fld('1B'))}txt=`${fp==='P'?'투수':PK[fp]} 땅볼`;
