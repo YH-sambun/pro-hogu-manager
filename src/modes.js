@@ -78,7 +78,7 @@ function userReward(res,mode,tier){if(!res)return '';const E=EC(),r=E?(mode==='y
 // --- 리그 개인 기록·타이틀 (정규시즌만) ---
 const TITLE_N={avg:'타율',hr:'홈런',rbi:'타점',sb:'도루',w:'다승',era:'평균자책',so:'탈삼진',sv:'세이브'};
 function accStats(L,pr,g){const P=L.ps=L.ps||{},rec=(t,c)=>P[t+'|'+c.id]=P[t+'|'+c.id]||{t,id:c.id,ab:0,h:0,hr:0,rbi:0,bb:0,sb:0,outs:0,er:0,so:0,w:0,sv:0};
-  for(const s of [0,1]){const t=pr[s];for(const k in g.bx[s]){const b=g.bx[s][k],r=rec(t,b.c);r.pos=r.pos||{};r.pos[b.pos]=(r.pos[b.pos]||0)+1;r.ab+=b.ab;r.h+=b.h;r.hr+=b.hr;r.rbi+=b.rbi;r.bb+=b.bb;r.sb+=b.sb;r.e=(r.e||0)+(b.e||0);r.a=(r.a||0)+(b.a||0);
+  for(const s of [0,1]){const t=pr[s];for(const k in g.bx[s]){const b=g.bx[s][k],r=rec(t,b.c);r.pos=r.pos||{};r.pos[b.pos]=(r.pos[b.pos]||0)+1;r.ab+=b.ab;r.h+=b.h;r.hr+=b.hr;r.rbi+=b.rbi;r.bb+=b.bb;r.sb+=b.sb;r.e=(r.e||0)+(b.e||0);r.a=(r.a||0)+(b.a||0);r.cs=(r.cs||0)+(b.cs||0);r.csx=(r.csx||0)+(b.csx||0);r.sba=(r.sba||0)+(b.sba||0);r.po=(r.po||0)+(b.po||0);r.d2=(r.d2||0)+(b.d2||0);r.d3=(r.d3||0)+(b.d3||0);r.oa=(r.oa||0)+(b.oa||0);if(b.pos&&b.pos!=='DH'){const F=r.fp=r.fp||{},x=F[b.pos]=F[b.pos]||[0,0,0];x[0]+=b.po||0;x[1]+=(b.a||0)+(b.csx||0);x[2]+=b.e||0} /* 포지션별 [자살,보살(포수 저지 포함),실책] → 수비율 */ /* 2026-12-10 SJ: 도루실패(주자)·도루저지/허용(포수). 포수 저지는 보살과 따로 */
       // 기록실 확장(SJ 2026-11-29): 득점·삼진·출장·연속 안타·최근 5경기
       r.run=(r.run||0)+(b.r||0);r.bk=(r.bk||0)+(b.k||0);r.g=(r.g||0)+1;if(b.ab+b.bb>0){if(b.h>0){r.hs=(r.hs||0)+1;if(r.hs>(r.hsx||0))r.hsx=r.hs}else if(b.ab>0)r.hs=0}
       r.rb=[...(r.rb||[]),[b.ab,b.h,b.hr,b.rbi,b.bb]].slice(-5)}
@@ -99,7 +99,7 @@ function titles(L){const P=Object.values(L.ps||{}),gp=L.st.map(x=>x.w+x.l+x.d),o
   const bv=r=>r.h+r.bb+r.hr*2+r.rbi*.5+r.sb*.5-r.ab*.3,pv=r=>r.outs/3*.6+r.so*.2-r.er+r.w*2+r.sv*1.5;
   const mainPos=r=>{let b=null;for(const k in r.pos||{})if(!b||r.pos[k]>r.pos[b])b=k;return b&&['LF','CF','RF'].includes(b)?'OF':b};
   const G=[],A=[],D=[];for(const [ps,n] of [['C',1],['1B',1],['2B',1],['3B',1],['SS',1],['OF',3],['DH',1]]){
-    const dv=r=>{const c=byId[baseId(r.id)];if(!c||ps==='DH')return 90;const k=ps==='OF'?['LF','CF','RF']:[ps];return Math.max(...k.map(p=>c.ps&&c.ps[p]!=null?c.ps[p]:c.r.def))},gv=r=>(r.h+r.bb)*.1+(dv(r)-90)*gp[r.t]/10+(r.a||0)*3-(r.e||0)*3;
+    const dv=r=>{const c=byId[baseId(r.id)];if(!c||ps==='DH')return 90;const k=ps==='OF'?['LF','CF','RF']:[ps];return Math.max(...k.map(p=>c.ps&&c.ps[p]!=null?c.ps[p]:c.r.def))},gv=r=>(r.h+r.bb)*.1+(dv(r)-90)*gp[r.t]/10+((r.oa||0)+(r.csx||0))*3-(r.e||0)*3;
     const Q2=P.filter(r=>r.ab&&mainPos(r)===ps&&Object.entries(r.pos||{}).filter(([k])=>(ps==='OF'?['LF','CF','RF'].includes(k):k===ps)).reduce((s,[,v])=>s+v,0)>=gp[r.t]*.5);const Qb=[...Q2].sort((a,b)=>bv(b)-bv(a));Q2.sort((a,b)=>gv(b)-gv(a));
     G.push(...Qb.slice(0,n).map(r=>({r,ps})));if(ps!=='DH')D.push(...Q2.slice(0,n).map(r=>({r,ps})));A.push(...Qb.slice(0,n*2).map(r=>({r,ps})))}
   const QP=P.filter(r=>r.outs>=gp[r.t]*3).sort((a,b)=>pv(b)-pv(a));G.push(...QP.slice(0,1).map(r=>({r,ps:'P'})));A.push(...QP.slice(0,2).map(r=>({r,ps:'P'})));
@@ -338,12 +338,17 @@ const f3x=v=>isFinite(v)?v.toFixed(3).replace(/^0/,''):'-',ipx=o=>`${Math.floor(
 // [키, 이름, 높을수록 1위, 값, 표시, 타자/투수, 규정(qa: 규정타석, qi: 규정이닝, nd: 새 항목이라 값 있는 선수만)]
 const RCB=[['avg','타율',1,r=>r.h/r.ab,f3x,'qa'],['hr','홈런',1,r=>r.hr,v=>v],['rbi','타점',1,r=>r.rbi,v=>v],['obp','출루율',1,r=>(r.h+r.bb)/Math.max(1,r.ab+r.bb),f3x,'qa'],
  ['h','안타',1,r=>r.h,v=>v],['run','득점',1,r=>r.run||0,v=>v,'nd'],['sb','도루',1,r=>r.sb,v=>v],['bb','볼넷',1,r=>r.bb,v=>v],
- ['hsx','최장 연속 안타',1,r=>r.hsx||0,v=>v+'경기','nd'],['ab','타수',1,r=>r.ab,v=>v],['bk','삼진',1,r=>r.bk||0,v=>v,'nd'],['a','보살',1,r=>r.a||0,v=>v]];
+ ['hsx','최장 연속 안타',1,r=>r.hsx||0,v=>v+'경기','nd'],['ab','타수',1,r=>r.ab,v=>v],['bk','삼진',1,r=>r.bk||0,v=>v,'nd'],
+ ['d2','2루타',1,r=>r.d2||0,v=>v,'nd'],['d3','3루타',1,r=>r.d3||0,v=>v,'nd'],['xbh','장타',1,r=>(r.d2||0)+(r.d3||0)+r.hr,v=>v,'nd'],['slg','장타율',1,r=>(r.h+(r.d2||0)+(r.d3||0)*2+r.hr*3)/r.ab,f3x,'qa'],['ops','OPS',1,r=>(r.h+r.bb)/Math.max(1,r.ab+r.bb)+(r.h+(r.d2||0)+(r.d3||0)*2+r.hr*3)/Math.max(1,r.ab),f3x,'qa']];
+// 수비·주루 리더(SJ 2026-12-10): 보살은 야수 송구만, 포수 도루저지·저지율 따로. 비율은 시도 5번 이상(qs 도루, qc 포수)
+const pct1=v=>isFinite(v)?(v*100).toFixed(1)+'%':'-';
+const RCD=[['a','보살',1,r=>r.a||0,v=>v],['e','실책',1,r=>r.e||0,v=>v,'nd'],['csx','도루저지',1,r=>r.csx||0,v=>v,'nd'],['csp','도루저지율',1,r=>(r.csx||0)/((r.csx||0)+(r.sba||0)),pct1,'qc'],
+ ['sb','도루',1,r=>r.sb,v=>v],['cs','도루실패',1,r=>r.cs||0,v=>v,'nd'],['sbp','도루성공률',1,r=>r.sb/(r.sb+(r.cs||0)),pct1,'qs']];
 const RCP=[['era','평균자책',0,r=>r.er*27/r.outs,v=>v.toFixed(2),'qi'],['w','다승',1,r=>r.w,v=>v],['sv','세이브',1,r=>r.sv,v=>v],['so','탈삼진',1,r=>r.so,v=>v],
  ['ip','이닝',1,r=>r.outs,ipx],['whip','WHIP',0,r=>((r.ph||0)+(r.pbb||0))*3/r.outs,v=>v.toFixed(2),'qin'],['k9','9이닝당 탈삼진',1,r=>r.so*27/r.outs,v=>v.toFixed(1),'qi'],['gs','선발 등판',1,r=>r.gs||0,v=>v,'nd'],
  ['l','패전',1,r=>r.l||0,v=>v,'nd'],['phr','피홈런',1,r=>r.phr||0,v=>v,'nd'],['pbb','볼넷 허용',1,r=>r.pbb||0,v=>v,'nd'],['bb9','9이닝당 볼넷',0,r=>(r.pbb||0)*27/r.outs,v=>v.toFixed(1),'qin']];
 function rcRank(L,D,isP){const P=Object.values(L.ps||{}),gp=L.st.map(x=>(x.w||0)+(x.l||0)+(x.d||0)),out={};
- for(const [k,,hi,f,,q] of D){const ok=q==='qa'?r=>r.ab>0&&r.ab+r.bb>=Math.max(1,gp[r.t]*3.1):q==='qi'?r=>r.outs>0&&r.outs>=Math.max(1,gp[r.t]*3):q==='qin'?r=>r.outs>0&&r.ph!=null&&r.outs>=Math.max(1,gp[r.t]*3):isP?r=>r.outs>0:r=>r.ab+r.bb>0;
+ for(const [k,,hi,f,,q] of D){const ok=q==='qs'?r=>r.sb+(r.cs||0)>=5:q==='qc'?r=>(r.csx||0)+(r.sba||0)>=5:q==='qa'?r=>r.ab>0&&r.ab+r.bb>=Math.max(1,gp[r.t]*3.1):q==='qi'?r=>r.outs>0&&r.outs>=Math.max(1,gp[r.t]*3):q==='qin'?r=>r.outs>0&&r.ph!=null&&r.outs>=Math.max(1,gp[r.t]*3):isP?r=>r.outs>0:r=>r.ab+r.bb>0;
   const Q=P.filter(ok).map(r=>({r,v:f(r)})).filter(x=>isFinite(x.v)&&(q&&q!=='nd'||x.v>0));Q.sort((a,b)=>hi?b.v-a.v:a.v-b.v);let rk=0;Q.forEach((x,i)=>{if(!i||x.v!==Q[i-1].v)rk=i+1;x.rk=rk});out[k]=Q}return out}
 const rcNm=r=>(byId[baseId(r.id)]||{}).name||'?';
 const rcTag=(L,t)=>{const n=tname(t,L);return n.length>4?n.slice(0,4):n};
@@ -380,7 +385,7 @@ function rcMyRank(L){const T=rcTeams(L),N=T.length,me=T[0],rk=(k,hi)=>1+T.filter
  const col=C=>C.map(([k,n,f,hi])=>{const r=rk(k,hi);return `<div class="rkr"><b>${f(me[k])}</b><span>${n}</span><i class="rkn${r<=3?' t3':r>N-3?' lo':''}">${r}위</i></div>`}).join('');
  return `<section class="band rcx"><h3>팀 순위 <small class="note">리그 ${N}팀 중 우리 팀</small></h3><div class="rkp"><div>${col(S.rcMy==='p'?B.slice(0,4):A.slice(0,4))}</div><div>${col(S.rcMy==='p'?B.slice(4):A.slice(4))}</div></div></section>`}
 // 우리 선수 전체 기록(정렬)
-const RCMB=[['pos','포지션',r=>rcPos(r),v=>v],['g','경기',r=>r.g||0,v=>v],['pa','타석',r=>r.ab+r.bb,v=>v],['ab','타수',r=>r.ab,v=>v],['h','안타',r=>r.h,v=>v],['hr','홈런',r=>r.hr,v=>v],['rbi','타점',r=>r.rbi,v=>v],['run','득점',r=>r.run||0,v=>v],['bb','볼넷',r=>r.bb,v=>v],['bk','삼진',r=>r.bk||0,v=>v],['sb','도루',r=>r.sb,v=>v],['a','보살',r=>r.a||0,v=>v],['e','실책',r=>r.e||0,v=>v],['avg','타율',r=>r.ab?r.h/r.ab:0,f3x],['obp','출루율',r=>(r.h+r.bb)/Math.max(1,r.ab+r.bb),f3x]];
+const RCMB=[['pos','포지션',r=>rcPos(r),v=>v],['g','경기',r=>r.g||0,v=>v],['pa','타석',r=>r.ab+r.bb,v=>v],['ab','타수',r=>r.ab,v=>v],['h','안타',r=>r.h,v=>v],['hr','홈런',r=>r.hr,v=>v],['rbi','타점',r=>r.rbi,v=>v],['run','득점',r=>r.run||0,v=>v],['bb','볼넷',r=>r.bb,v=>v],['bk','삼진',r=>r.bk||0,v=>v],['sb','도루',r=>r.sb,v=>v],['cs','도루실패',r=>r.cs||0,v=>v],['a','보살',r=>r.a||0,v=>v],['csx','도루저지',r=>r.csx||0,v=>v],['e','실책',r=>r.e||0,v=>v],['xbh','장타',r=>(r.d2||0)+(r.d3||0)+r.hr,v=>v],['avg','타율',r=>r.ab?r.h/r.ab:0,f3x],['obp','출루율',r=>(r.h+r.bb)/Math.max(1,r.ab+r.bb),f3x],['slg','장타율',r=>r.ab?(r.h+(r.d2||0)+(r.d3||0)*2+r.hr*3)/r.ab:0,f3x]];
 const RCMP=[['pos','보직',r=>rcPos(r),v=>v],['pg','경기',r=>r.pg||0,v=>v],['gs','선발',r=>r.gs||0,v=>v],['w','승',r=>r.w,v=>v],['l','패',r=>r.l||0,v=>v],['sv','세이브',r=>r.sv,v=>v],['ip','이닝',r=>r.outs,ipx],['ph','피안타',r=>r.ph||0,v=>v],['phr','피홈런',r=>r.phr||0,v=>v],['pbb','볼넷',r=>r.pbb||0,v=>v],['so','탈삼진',r=>r.so,v=>v],['er','자책',r=>r.er,v=>v],['whip','WHIP',r=>r.outs?((r.ph||0)+(r.pbb||0))*3/r.outs:0,v=>v.toFixed(2)],['k9','K/9',r=>r.outs?r.so*27/r.outs:0,v=>v.toFixed(1)],['era','평균자책',r=>r.outs?r.er*27/r.outs:0,v=>v.toFixed(2)]];
 function rcMine(L){const P=Object.values(L.ps||{}).filter(r=>r.t===0);if(!P.length)return '<section class="band"><p class="note">아직 기록 없음</p></section>';
  const isP=S.rcMy==='p',D=isP?RCMP:RCMB,Q=P.filter(r=>isP?r.outs>0:r.ab+r.bb>0),sk=D.find(c=>c[0]===S.rcMs)||D[isP?D.length-1:D.length-2],lowGood=isP&&['era','whip','ph','phr','pbb','er','l'].includes(sk[0]);
@@ -410,11 +415,17 @@ function rcMyLead(L){const P=Object.values(L.ps||{}).filter(r=>r.t===0),B=P.filt
  const isP=S.rcMy==='p';return `<section class="band rcx"><div class="mlg">${isP?'':box('팀 타격 리더',[['타율',top(Bq.length?Bq:B,r=>r.h/r.ab,f3x)],['홈런',top(B,r=>r.hr,v=>v)],['타점',top(B,r=>r.rbi,v=>v)],['도루',top(B,r=>r.sb,v=>v)]])}
  ${!isP?'':box('팀 투수 리더',[['평균자책',top(Pq.length?Pq:Pp,r=>r.er*27/r.outs,v=>v.toFixed(2),0)],['승',top(Pp,r=>r.w,v=>v)],['탈삼진',top(Pp,r=>r.so,v=>v)],['세이브',top(Pp,r=>r.sv,v=>v)]])}
  <div class="mlb"><h4>최근 5경기 좋음</h4><ol class="mlh">${hl(H.filter(x=>x.t===(isP?'p':'b')&&sc(x)>0).slice(0,4))}</ol><h4 style="margin-top:8px">최근 5경기 부진</h4><ol class="mlh">${hl(H.filter(x=>x.t===(isP?'p':'b')&&sc(x)<0).reverse().slice(0,4))}</ol></div></div></section>`}
-const RCTABS=[['bl','타격 리더'],['pl','투수 리더'],['tm','팀 기록'],['my','우리 팀'],['hc','핫 & 콜드']];
+// 포지션별 수비율(SJ 2026-12-10, 리그 전체): 그 경기 수비 위치 기준 자살·보살·실책 합계와 수비율, 그 포지션 10경기 이상 중 수비율 1위
+function rcFpos(L){const P=Object.values(L.ps||{}),POS=['C','1B','2B','3B','SS','LF','CF','RF'],fp=x=>x[0]+x[1]+x[2]?(x[0]+x[1])/(x[0]+x[1]+x[2]):NaN;
+ const rows=POS.map(ps=>{const t=[0,0,0];let best=null;for(const r of P){const x=r.fp&&r.fp[ps];if(!x)continue;t[0]+=x[0];t[1]+=x[1];t[2]+=x[2];if((r.pos&&r.pos[ps]||0)>=10&&x[0]+x[1]+x[2]>0){const v=fp(x);if(!best||v>best.v||(v===best.v&&x[0]+x[1]>best.n))best={r,v,n:x[0]+x[1]}}}return {ps,t,best}});
+ if(!rows.some(x=>x.t[0]+x.t[1]+x.t[2]))return '<p class="note" style="margin:10px 0 0">포지션별 수비율은 2026-12-10 이후 경기부터 쌓입니다.</p>';
+ return `<h3 style="margin-top:14px">포지션별 수비율 <small class="note">리그 전체 · 수비율 = (자살+보살)÷(자살+보살+실책) · 1위는 그 포지션 10경기 이상</small></h3><div class="scroll"><table class="tbl rtbl"><thead><tr><th class="l">포지션</th><th>자살</th><th>보살</th><th>실책</th><th>수비율</th><th class="l">수비율 1위</th></tr></thead><tbody>${rows.map(({ps,t,best})=>`<tr><td class="l">${esc(PFULL[ps]||ps)}</td><td>${t[0]}</td><td>${t[1]}</td><td>${t[2]}</td><td><b>${f3x(fp(t))}</b></td><td class="l">${best?`${rcBtn(best.r,`${esc(rcNm(best.r))}, ${esc(rcTag(L,best.r.t))}`)} <small>${f3x(best.v)}</small>`:'<span class="note">-</span>'}</td></tr>`).join('')}</tbody></table></div>`}
+const RCTABS=[['bl','타격 리더'],['pl','투수 리더'],['dl','수비·주루'],['tm','팀 기록'],['my','우리 팀'],['hc','핫 & 콜드']];
 function recordsHTML(L,extra){if(!L||!L.ps||!Object.keys(L.ps).length)return '<section class="band"><p class="note">아직 기록 없음</p></section>'+(extra?extra():'');
  const TB=extra?[...RCTABS,['tt','타이틀']]:RCTABS,k=TB.find(t=>t[0]===S.rcTab)?S.rcTab:'bl',nav=`<div class="rcnav">${TB.map(([t,n])=>`<button class="${k===t?'on':''}" data-a="rctab" data-k="${t}">${n}</button>`).join('')}</div>`;
  const body=k==='bl'?`<section class="band rcx"><h3>타격 리더 <small class="note">리그 전체 · 타율·출루율은 규정타석(팀 경기×3.1) · 내 선수가 5위 밖이면 맨 아래 표시</small></h3>${rcLeaders(L,RCB,0)}</section>`
   :k==='pl'?`<section class="band rcx"><h3>투수 리더 <small class="note">리그 전체 · 평균자책·WHIP·9이닝당은 규정이닝(팀 경기×1)</small></h3>${rcLeaders(L,RCP,1)}</section>`
+  :k==='dl'?`<section class="band rcx"><h3>수비·주루 리더 <small class="note">리그 전체 · 보살은 야수 송구만(포수 도루저지는 따로) · 성공률·저지율은 시도 5번 이상 · 도루실패·도루저지·2루타·3루타는 2026-12-10 이후 경기부터</small></h3>${rcLeaders(L,RCD,0)}${rcFpos(L)}</section>`
   :k==='tt'?extra():k==='tm'?rcTeamTable(L):k==='my'?rcBP()+`<div class="rcmy"><div class="rcmyl">${rcMine(L)}</div><div class="rcmyr">${rcMyRank(L)}${rcMyLead(L)}</div></div>`:rcBP()+rcHot(L);
  return nav+body}
 // 우리 팀 · 핫&콜드는 타자 / 투수 버튼으로 나눠 하나만(SJ 2026-11-30: 기록실 스크롤 줄이기)
