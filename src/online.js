@@ -105,6 +105,15 @@ function deflate(L,C,lg){let n=0;const big=(l,c,k)=>l>c*3+k;for(const k of ['tix
 // 그 밖의 값(라인업·시즌·미션 진행 등)은 더 최근에 저장한 쪽. 도감·받은 공지 보상·끝낸 미션 챕터는 합집합, 경기 수(gp)는 큰 값
 // 카드가 0장이 되는 건 합성·제출로 실제로 쓴 기록(gone)이 있을 때만(SJ 2026-11-30: 집 PC의 옛 보유 목록이 합쳐지며 EX가 또 사라짐). 기록 없이 한쪽에서만 없어진 카드는 남김
 const goneOf=(a,b)=>{const g={},t0=Date.now()-30*864e5;for(const o of [a,b])for(const id in (o&&o.gone)||{})if(o.gone[id]>t0)g[id]=Math.max(g[id]||0,o.gone[id]);return g};
+// 유학(SJ 2026-12-10): 두 기기가 모두 유학을 바꿨으면 통째로 한쪽을 고르지 않고 합침. 유학 목록은 (카드,시작 시각)별 합집합(더 진행된 쪽),
+// 카드별 결과(abSt·abSum)는 합친 목록에서 그 카드의 가장 최근 결과, 이력(abHist)은 더 긴 쪽. 한쪽에만 있는 카드 결과는 남김
+const ABK=['ab','abSt','abSum','abHist'];
+function abUnion(m,L,C){const P=x=>x.got?3:x.res?2:1,mp=new Map();for(const x of [...(C.ab||[]),...(L.ab||[])]){if(!x)continue;const k=x.id+'|'+x.start,o=mp.get(k);if(!o||P(x)>P(o))mp.set(k,x)}
+  m.ab=JSON.parse(JSON.stringify([...mp.values()].sort((a,b)=>(a.start||0)-(b.start||0))));
+  const H={...(C.abHist||{})};for(const id in L.abHist||{})if(!H[id]||(L.abHist[id]||[]).length>(H[id]||[]).length)H[id]=L.abHist[id];m.abHist=JSON.parse(JSON.stringify(H));
+  const St={...(C.abSt||{}),...(L.abSt||{})},Su={...(C.abSum||{}),...(L.abSum||{})},last={};for(const x of m.ab)if(x.res&&x.res.st&&(!last[x.id]||x.start>last[x.id].start))last[x.id]=x;
+  for(const id in last){if(St[id]!==undefined||Su[id]!==undefined){St[id]={...last[id].res.st};Su[id]=Object.values(last[id].res.st).reduce((t,v)=>t+v,0)}}
+  m.abSt=JSON.parse(JSON.stringify(St));m.abSum=Su}
 function mergeSave(L,C,B){const lw=(L.ts||0)>(C.ts||0),N=lw?L:C,O=lw?C:L,m=JSON.parse(JSON.stringify(N)),G=goneOf(L,C);m.gone=G;
   const d=(l,c,b)=>Math.max(0,B?c+l-b:Math.max(l,c));
   for(const k of CNTK){const l=L[k]||{},c=C[k]||{},b=B&&B[k]||{},r={};
@@ -124,14 +133,22 @@ function mergeSave(L,C,B){const lw=(L.ts||0)>(C.ts||0),N=lw?L:C,O=lw?C:L,m=JSON.
     m[k]=r}
   for(const x of [...(m.blocks||[]),...(m.eq||[])])if(x.on&&!m.owned[x.on]){x.on=null;if('at' in x)x.at=null} // 사라진 카드에 붙어 있던 블록·장비는 떼어 둠
   if(typeof canPlace==='function'&&typeof byId!=='undefined'){const ok=[];for(const x of m.blocks||[]){if(!x.on||!x.at)continue;const c=byId[x.on];let fit=false;try{fit=!!c&&canPlace(c,(m.gp||{})[x.on]|0,ok,x,x.at[0],x.at[1])}catch(e){fit=true}if(fit)ok.push(x);else{x.on=null;x.at=null}}} // 두 기기가 같은 칸에 다른 블록을 끼웠으면 겹치는 쪽은 보관함으로
-  {const bh=B&&B.h;for(const k of new Set([...HK,...genK(L),...genK(C)])){const lh=hsh(L[k]),ch=hsh(C[k]);if(lh===ch)continue;let pick=null;
-    if(bh&&bh[k]!==undefined){if(lh===bh[k]&&ch!==bh[k])pick=C;else if(ch===bh[k]&&lh!==bh[k])pick=L}else if(HK.includes(k))pick=C; // 라인업류는 기준점 정보가 없으면 클라우드 쪽, 그 밖은 더 최근 쪽 그대로
+  {const bh=B&&B.h;let abBoth=0;for(const k of new Set([...HK,...genK(L),...genK(C)])){const lh=hsh(L[k]),ch=hsh(C[k]);if(lh===ch)continue;let pick=null;
+    if(bh){const bk=bh[k]!==undefined?bh[k]:hsh(undefined);if(lh===bk&&ch!==bk)pick=C;else if(ch===bk&&lh!==bk)pick=L} /* 2026-12-10 SJ(폰 로그인 후 유학 정보 사라짐): 기준점에 없던 키(그때는 아직 없던 값, 예: 처음 보낸 유학)는 '없음'이 기준. 예전엔 비교를 건너뛰어 더 최근에 저장한 기기의 '없음'이 다른 기기에서 새로 생긴 값을 덮었음 */else if(HK.includes(k))pick=C; // 라인업류는 기준점 정보가 없으면 클라우드 쪽, 그 밖은 더 최근 쪽 그대로
+    if(!pick&&ABK.includes(k)){abBoth=1;continue}
     if(pick){if(pick[k]===undefined)delete m[k];else m[k]=JSON.parse(JSON.stringify(pick[k]))}}
+   if(abBoth)abUnion(m,L,C)
    if(m.decks===(C.decks)||canon(m.decks)===canon(C.decks)){mergeDecks(m,L)}else mergeDecks(m,O)}
   return m}
 const backupLocal=()=>{try{const o={...S};delete o.photos;delete o.photoTs;localStorage.setItem(KEY+'-bak',JSON.stringify(o,function(k,v){return this===o&&TRANS.has(k)?undefined:v}))}catch(e){}}; // 덮어쓰기 전 이 기기 저장 사본(만일을 위해)
+// 유학 기록 되살리기(SJ 2026-12-10: 폰 로그인 뒤 유학 정보가 사라짐 · 동기화가 '없음'으로 덮은 경우). 유학은 키 자체를 지우는 일이 없으므로,
+// 지금 저장에 키가 아예 없는데 같은 계정의 동기화 직전 사본(-bak)에 있으면 그대로 되살리고 다시 올림
+const abSrc=uid=>{const o=[];try{if(S&&S.uid===uid)o.push(JSON.parse(JSON.stringify({ab:S.ab,abSt:S.abSt,abSum:S.abSum,abHist:S.abHist})));const b=JSON.parse(localStorage.getItem(KEY+'-bak')||'null');if(b&&b.uid===uid)o.push({ab:b.ab,abSt:b.abSt,abSum:b.abSum,abHist:b.abHist})}catch(e){}return o.filter(x=>(x.ab||[]).length)}; // 받기 직전 이 기기 유학 기록과 예전 사본
+function abRescue(pre){if(!S||!pre.length)return 0;const has=new Set((S.ab||[]).map(x=>x&&x.id+'|'+x.start));let n=0;
+  for(const p of pre)if((p.ab||[]).some(x=>x&&!has.has(x.id+'|'+x.start))){const m={};abUnion(m,p,{ab:S.ab||[],abSt:S.abSt||{},abSum:S.abSum||{},abHist:S.abHist||{}});for(const k of ABK)S[k]=m[k];for(const x of S.ab)has.add(x.id+'|'+x.start);n++}
+  if(n){ON.sync='사라졌던 유학 기록을 되살림';S.olog=[...(S.olog||[]),{t:Date.now(),l:['abRescue']}].slice(-30)}return n}
 function cloudPull(){return syncLock(cloudPull0)}
-async function cloudPull0(){if(!ON.user||!S)return;const F=fb(),u=ON.user,ref=(...p)=>F.doc(F.db,'users',u.uid,...p);let push=0;try{
+async function cloudPull0(){if(!ON.user||!S)return;const abPre=abSrc(ON.user.uid);const F=fb(),u=ON.user,ref=(...p)=>F.doc(F.db,'users',u.uid,...p);let push=0;try{
   const d=await F.getDoc(ref());
   if(d.exists()){const c=d.data(),mine=S.uid===u.uid,B=mine?getBase(u.uid):null,bts=B?B.ts:0;let 
       cNew=!mine||(c.ts||0)>bts, // 이 기기가 마지막으로 맞춘 뒤 다른 기기가 클라우드에 저장함(기준점 없으면 늘 참)
@@ -153,6 +170,7 @@ async function cloudPull0(){if(!ON.user||!S)return;const F=fb(),u=ON.user,ref=(.
       if(c.v===2){const lg=[],tc=topOf(c);let ow=null;if(Object.values(S.owned||{}).some(v=>v>40)){try{const o=await F.getDoc(ref('save','owned'));if(o.exists())ow=o.data().c||null}catch(e){}}if(deflate(S,{...tc,owned:ow},lg)){S.olog=[...(S.olog||[]),{t:Date.now(),l:['deflate',...lg.slice(0,40)]}].slice(-30);ON.sync='불어난 확정권·카드 수를 클라우드 값으로 되돌림'}}
       push=1}}
   else{S.uid=u.uid;push=1}
+  if(abRescue(abPre))push=1;
   ON.synced=u.uid;if(push){S.ts=Math.max(S.ts||0,Date.now());try{localStorage.setItem(KEY,JSON.stringify(S,function(k,v){return this===S&&TRANS.has(k)?undefined:v}))}catch(e){}cloudPush(true)}}
   catch(e){ON.sync='클라우드 불러오기 실패: '+e.code+' · 다시 시도하려면 [지금 클라우드 저장]'}
   try{await photoPull();cloudPush(true)}catch(e){ON.sync='사진 불러오기 실패: '+e.code}}
