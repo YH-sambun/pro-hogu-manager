@@ -557,7 +557,7 @@ function vSup(){const ss=S.ssel&&sp(S.ssel),roster=used().map(id=>by[id]).filter
  ${ss?`<div class="box" style="margin-top:12px"><h3>${esc(ss[1])}를 줄 선수 고르기</h3>${S.sup.length>=2?'<p class="note">서포트 2자리 가득. 하나 해제 필요.</p>':`<div class="pick">${roster.map(c=>`<button class="pk" data-sgive="${esc(c.id)}" ${supOn(c.id)?'disabled':''}><span class="oart" style="--tc:${c.col}">${photo(c,0,0)}</span>${esc(c.name)}</button>`).join('')}</div>`}</div>`:''}
  <p class="note help">1군 선수 1명에게 사용 · 그 선수 출전 2경기 지속. 경기당 서포트 대상 최대 2명. 준 카드 1장 소모, 남은 경기 수는 대전에서만 차감. AI 연습경기: 카드·경기 수 소모 없음.</p>`}
 // 합성: 재료 3개 → 상위 결과. 규칙은 제안안이며 엔진에서 확정
-const SYN={p:{n:'선수',rule:'1군에 없는 선수 카드 3장 → 재료 평균 코스트보다 높은 선수 1장 (평균 +1: 70%, +2: 25%, +3: 5%). 자동 추천은 종류 필터가 전체 종류면 일반 카드만 고르고, 특별 카드는 종류 필터에서 고른 종류끼리만 고릅니다.'},
+const SYN={p:{n:'선수',rule:'1군에 없는 선수 카드 3장 → 재료 평균 코스트보다 높은 선수 1장 (평균 +1: 70%, +2: 25%, +3: 5%). 자동 추천은 종류 필터가 전체 종류면 일반 카드만 고르고, 특별 카드는 종류 필터에서 고른 종류끼리만 고릅니다. 영구결번·국가대표 카드(미션 보상 전용)는 재료로 쓸 수 없습니다.'},
  b:{n:'스킬 블록',rule:'보관 중인 같은 종류(타자용·투수용) 블록 2개 → 같은 등급이면 한 단계 위 55% · 두 단계 위 4% · 세 단계 위 1% · 그대로 40%(C끼리도 1%로 S), 등급이 다르면 높은 쪽 등급 95% · 한 단계 위 4% · 두 단계 위 1%. 모양은 새로 정해지고, 오르는 능력치 합은 칸 수 × 등급 배율(C 0.75 · B 1 · A 1.25 · S 1.5). C·B·A는 능력치 1개, S는 2개 상승.'},
  s:{n:'서포트 카드',rule:'같은 서포트 카드 3장 → 강화판 1장 (효과 1.5배, 3경기 지속)'},
  t:{n:'작전 카드',rule:'같은 등급 작전 카드 3장 → 한 등급 위 카드 1장 (일반 3장: 특수 80% · 황금 20%, 특수 3장: 황금 100%)'}};
@@ -573,7 +573,7 @@ function guardOwned(s){if(!s||!s.owned)return;const X=s.ownedX=s.ownedX||{},lg=[
   for(const id of regIdsOf(s))if(byId[id]&&byId[id].v!=='FL'&&!((s.owned[id]|0)>0)){s.owned[id]=1;lg.push('fix:'+id)}
   if(lg.length)s.olog=[...(s.olog||[]),{t:Date.now(),l:lg.slice(0,40)}].slice(-30);return lg}
 const usedAll=()=>{const o=new Set(used());const add=t=>{if(t)for(const id of deckIds(t))o.add(id)};add(S.team);for(const k in (S.mt||{}))add(S.mt[k]);for(const d of (S.decks||[]))add(d.t);return o};
-function synPool(k){if(k==='p'){const u=usedAll();return OWN.filter(c=>!u.has(c.id)&&c.v!=='FL').map(c=>({key:c.id,c,get html(){return card(c,{})}}))}
+function synPool(k){if(k==='p'){const u=usedAll();return OWN.filter(c=>!u.has(c.id)&&c.v!=='FL'&&!c.mx/* SJ 2026-12-14: 영구결번·국가대표(미션 전용, 다시 못 얻음)는 합성 재료에서 뺌 */).map(c=>({key:c.id,c,get html(){return card(c,{})}}))}
  if(k==='b')return S.blocks.filter(b=>!b.on).map(b=>({key:'b'+b.u,b,get html(){return `<span class="blk"><span class="mini" style="grid-template-columns:repeat(4,12px)">${cells(b).map(()=>`<i class="cell g-${b.g} k-${bkey(b)}"></i>`).join('')}</span><small><b class="gl g-${b.g}">${b.g}</b>${esc(bname(b))} · ${b.t==='B'?'타자용':'투수용'}</small><small>${Object.entries(b.st).map(([x,v])=>SKN[x]+'+'+v).join(' ')}</small></span>`}}));
  if(k==='s')return SUPS.flatMap(x=>Array.from({length:S.sq[x[0]]||0},(_,i)=>({key:x[0]+'#'+i,x,get html(){return scard(x,{})}})));
  return TCARDS.flatMap(x=>Array.from({length:S.tq[x[0]]||0},(_,i)=>({key:x[0]+'#'+i,x,get html(){return tcard(x,{})}})))}
@@ -611,7 +611,7 @@ const isLocked=key=>S.locks.includes(key);
 const LOCKI=on=>`<svg class="lki" viewBox="0 0 16 18" aria-hidden="true"><path d="${on?'M4 8V5.5a4 4 0 0 1 8 0V8':'M4 8V5.5a4 4 0 0 1 7.6-1.7'}" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.5" y="8" width="13" height="9" rx="2" fill="currentColor"/><circle cx="8" cy="12.5" r="1.4" fill="#1b1d1c"/></svg>`;
 function toggleLock(key){const i=S.locks.indexOf(key);if(i>=0)S.locks.splice(i,1);else S.locks.push(key)}
 function synCheck(k,m){if(m.length<NEED(k))return `재료 ${NEED(k)}개 선택`;
- if(m.some(x=>isLocked(lkey(k,x))))return '잠긴 카드는 재료 불가.';
+ if(m.some(x=>isLocked(lkey(k,x))))return '잠긴 카드는 재료 불가.';  if(k==='p'&&m.some(x=>x.c.mx))return '영구결번·국가대표 카드는 재료 불가.';
  if(k==='b'&&new Set(m.map(x=>x.b.t)).size>1)return '타자용·투수용 블록 혼합 불가.';
  if(k==='s'&&new Set(m.map(x=>x.x[0])).size>1)return '같은 서포트 카드 3장 필요.';
  if(k==='t'&&new Set(m.map(x=>x.x[3])).size>1)return '같은 등급 작전 카드 3장 필요.';return ''}
@@ -1134,7 +1134,9 @@ function dexViewModal(){const c=byId[S.dexView];if(!c)return '';const h=dexHas(c
  <div class="mhead"><b>${c.year} ${esc(c.team)} ${esc(c.name)}${c.v&&c.v!=='FL'?` <small class="mvn">/ ${esc(vnm(c)||c.v)}</small>`:''}</b><span class="pill">${(S.owned[c.id]|0)>0?'보유 중':h?'모은 적 있음 · 지금은 없음':'아직 없는 카드'}</span><button class="ghost" data-close="1" aria-label="닫기">닫기</button></div>
  <p class="mmeta">${[c.rg?`출신 지역 <b>${esc(c.rg0&&c.rg0!==c.rg?c.rg0+' · '+c.rg:c.rg)}</b>`:'',c.hs?`출신 고교 <b>${esc(c.hs0?c.hs0+'(현 '+c.hs+')':c.hs)}</b>`:'',HAND[c.h]||'',PFULL[c.pos]||'',c.v?vnm(c):''].filter(Boolean).join(' · ')}</p>
  ${S.work?xlSheet(c):`<div class="faces${S.mflip?' flipped':''}" data-mflip="1" title="탭하면 앞/뒷면"><div class="face f-front">${card(c,{full:1})}</div><div class="face f-back">${backFace(c,0)}</div></div>`}
- ${S.dexBld?`<p style="text-align:center"><button data-bputx="${esc(c.id)}">덱에 넣기</button></p>`:''}<p class="note" style="text-align:center"><label class="phup">사진 올리기<input type="file" accept="image/*" data-up="${esc(baseId(c.id))}" hidden></label>${(S.photos||{})[baseId(c.id)]?' · <button class="ghost phrm" data-a="rmphoto">올린 사진 지우기</button>':''}${S.work?'':` · <button class="ghost phrm" data-a="cardshot" data-id="${esc(c.id)}">${S.shotMsg||'이미지 저장'}</button>`} · 카드팩·합성으로 획득${credLine(c)?'<br>'+credLine(c):''}</p></div></div>`}
+ ${S.dexBld?`<p style="text-align:center"><button data-bputx="${esc(c.id)}">덱에 넣기</button></p>`:''}<p class="note" style="text-align:center"><label class="phup">사진 올리기<input type="file" accept="image/*" data-up="${esc(baseId(c.id))}" hidden></label>${(S.photos||{})[baseId(c.id)]?' · <button class="ghost phrm" data-a="rmphoto">올린 사진 지우기</button>':''}${S.work?'':` · <button class="ghost phrm" data-a="cardshot" data-id="${esc(c.id)}">${S.shotMsg||'이미지 저장'}</button>`} · ${howGet(c)}${credLine(c)?'<br>'+credLine(c):''}</p></div></div>`}
+// 도감 카드 창의 얻는 방법(SJ 2026-12-14: 영구결번도 '카드팩·합성으로 획득'으로 나왔음)
+const howGet=c=>c.v==='RN'?'구단 챕터 미션 5개 완료로 획득':c.v==='NT'?'국가대표 멤버 모으기 미션 완료로 획득':c.v==='EX'?'EX 확정권·EX 합성·미션 보상으로 획득':c.v==='FL'?'처음부터 보유':'카드팩·합성으로 획득';
 // 개인 기록: 주간 리그·연도별 리그의 내 구단 시즌 누적(L.ps, 키 '0|카드id')
 function recHTML(c){const f3=v=>v.toFixed(3).replace(/^0/,''),rows=[['주간 리그',S.season],['연도별 리그',S.yl]].map(([n,L])=>{const r=L&&L.ps&&L.ps['0|'+c.id];if(!r)return '';
   const bat=r.ab+r.bb>0?`타율 <b>${r.ab?f3(r.h/r.ab):'-'}</b> · ${r.ab}타수 ${r.h}안타 ${r.hr}홈런 ${r.rbi}타점 ${r.bb}볼넷 ${r.sb}도루`:'',pit=r.outs>0?`평균자책 <b>${(r.er*27/r.outs).toFixed(2)}</b> · ${Math.floor(r.outs/3)}.${r.outs%3}이닝 ${r.w}승 ${r.sv}세이브 ${r.so}탈삼진`:'';
@@ -1409,7 +1411,14 @@ function vEquip(){const K=ECON.EQ_KIND||{},EQ=S.eq||[],F=S.eqF||{},GO={전설:0,
  ${rows.length?`<div class="scroll"><table class="tbl eqt"><thead><tr><th class="l">장비</th><th>칸</th><th>능력</th><th class="l">착용 선수</th><th>효과</th><th></th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table></div>`:`<p class="note">${EQ.length?'조건에 맞는 장비 없음':'장비 없음 · 미션 보상으로 획득'}</p>`}</section>`}
 // ===== 미션 챕터 =====
 let msSig='';
-function msTick(){if(!ECON.missionCheck||!(ECON.CHAPTERS||[]).length)return;const sig=Object.keys(S.owned).length+'|'+Object.values(S.owned).reduce((a,b)=>a+(b|0),0)+'|'+Object.keys(S.dexDone||{}).length;if(sig===msSig)return;msSig=sig;const out=ECON.missionCheck(S);if(out.length){S.toast='미션 달성 · '+out.map(x=>`${x.ch?msLn(x.ch)+' ':''}${x.what}${x.card&&byId[x.card]?' '+byId[x.card].name:''}${x.rw&&rwText(x.rw)?' +'+rwText(x.rw):''}`).join(' / ');save()}}
+// SJ 2026-12-14: 영구결번·국가대표(미션 전용)를 합성으로 갈아 버린 경우 한 번 돌려줌. 국가대표: 완료한 대회 카드 중 없는 것 전부.
+// 영구결번: 챕터에서 받은 장수(회차 cyc + 이번 회차 완료 fin) 만큼 그 구단 영구결번을 보유하도록, 다 쓴 기록(gone)이 있는 카드부터 채움
+function mxRestore(){if(S.mxR1)return;if(!Object.keys(S.nat||{}).length&&!Object.values(S.ms||{}).some(st=>st&&(st.fin||st.cyc)))return; /* 진행 기록이 없으면(새 기기에서 클라우드 받기 전 등) 표시만 남기지 않고 다음에 다시 봄 */const give=[],own=id=>(S.owned[id]|0)>0,G=S.gone||{};
+ for(const n of (ECON.NATS||[]))if(S.nat&&S.nat[n.id])for(const id of n.nt)if(!own(id))give.push(id);
+ for(const ch of (ECON.CHAPTERS||[])){const st=(S.ms||{})[ch.id]||{},got=(st.cyc|0)+(st.fin?1:0);if(!got||!ch.mx.length)continue;let have=ch.mx.filter(own).length;
+  const miss=ch.mx.filter(id=>!own(id)).sort((x,y)=>(G[y]?1:0)-(G[x]?1:0));while(have<Math.min(got,ch.mx.length)&&miss.length){give.push(miss.shift());have++}}
+ S.mxR1=Date.now();if(give.length){ECON.gain(S,give);(S.olog=S.olog||[]).push({t:Date.now(),l:give.map(id=>'mxr:'+id)});S.toast='합성으로 쓴 미션 보상 카드를 돌려드렸습니다 · '+give.map(id=>byId[id]?byId[id].name:id).join(', ')}save()}
+function msTick(){if(!ECON.missionCheck||!(ECON.CHAPTERS||[]).length)return;mxRestore();const sig=Object.keys(S.owned).length+'|'+Object.values(S.owned).reduce((a,b)=>a+(b|0),0)+'|'+Object.keys(S.dexDone||{}).length;if(sig===msSig)return;msSig=sig;const out=ECON.missionCheck(S);if(out.length){S.toast='미션 달성 · '+out.map(x=>`${x.ch?msLn(x.ch)+' ':''}${x.what}${x.card&&byId[x.card]?' '+byId[x.card].name:''}${x.rw&&rwText(x.rw)?' +'+rwText(x.rw):''}`).join(' / ');save()}}
 const msLn=l=>SYN_LN[l]||l;
 function msSubHTML(){const m=S.msSub;if(!m)return '';const last=!!(S.opt&&S.opt.submitLast),st=((S.ms||{})['ch:'+m.line])||{},chx=(ECON.CHAPTERS||[]).find(c=>c.line===m.line),need=chx?ECON.msProg(S,chx,'m3').need:5,room=need-(st.sub|0);
   const L=Object.keys(S.owned).map(id=>byId[id]).filter(c=>c&&c.line===m.line&&c.cost>=7).map(c=>({c,n:S.owned[c.id]|0,can:Math.max(0,(S.owned[c.id]|0)-(last?0:1))})).sort((a,b)=>b.can-a.can||b.c.cost-a.c.cost);
