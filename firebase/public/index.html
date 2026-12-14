@@ -3382,6 +3382,7 @@ function bldModal(){const c0=byId[S.bmodal];if(!c0)return '';const c=simCard(c0)
 //  · tix.prem / block / star / gg / ch / ex / legend / abr / pick (econ.js TIX 참고)
 // 형식: {id:'nYYYYMMDD-x', d:'YYYY-MM-DD', t:'제목', b:['바뀐 점 한 줄', ...], rw:{tix:{pk_n:10}}}
 var NOTICES=[
+{id:'n1214d',d:'2026-12-14',t:'기기 간 기록 합치기 보강',b:['두 기기에서 따로 플레이한 뒤 동기화할 때, 연도별 리그 우승 기록·시즌 이력·미션 챕터 진행·국가대표 미션 완료가 한쪽 기기 것으로 덮이지 않고 합쳐지도록 고쳤습니다.'],rw:{tix:{pk_n:10}}},
 {id:'n1214c',d:'2026-12-14',t:'영구결번·국가대표 카드 보호',b:['영구결번(구단 레전드)·국가대표 카드는 미션 보상으로만 얻고 다시 얻을 수 없어서, 이제 선수 합성 재료와 미션 제출에 쓸 수 없습니다. EX 카드는 지금처럼 재료로 쓸 수 있습니다.','이미 합성으로 써 버린 영구결번·국가대표 카드는 접속하면 한 번 돌려드립니다(완료한 챕터·대회 기준).'],rw:{tix:{pk_n:10}}},
 {id:'n1214b',d:'2026-12-14',t:'선수 합성 자동 추천 변경',b:['자동 추천이 종류 필터가 "전체 종류"일 때는 일반 카드만 재료로 고릅니다. 골든글러브·MVP·EX 같은 특별 카드는 종류 필터에서 고른 종류끼리만 자동 추천에 들어갑니다(특별 카드 3장 보너스용).','종류 필터의 "특별 전체"에 MVP 카드가 빠져 있던 것을 고쳤습니다.'],rw:{tix:{pk_n:10}}},
  {id:'n1214a',d:'2026-12-14',t:'업무 모드 카드 창 수정',b:['업무 모드에서 가상덱·도감의 카드 창이 큰 카드 그림으로 나오던 문제를 고쳤습니다. 이제 다른 화면처럼 표로 나옵니다(가상덱은 그 덱의 덱 효과 기준).'],rw:{tix:{pk_n:10}}},
@@ -4486,6 +4487,12 @@ const goneOf=(a,b)=>{const g={},t0=Date.now()-30*864e5;for(const o of [a,b])for(
 // 유학(SJ 2026-12-10): 두 기기가 모두 유학을 바꿨으면 통째로 한쪽을 고르지 않고 합침. 유학 목록은 (카드,시작 시각)별 합집합(더 진행된 쪽),
 // 카드별 결과(abSt·abSum)는 합친 목록에서 그 카드의 가장 최근 결과, 이력(abHist)은 더 긴 쪽. 한쪽에만 있는 카드 결과는 남김
 const ABK=['ab','abSt','abSum','abHist'];
+// 연도별 리그 우승 기록·시즌 이력·국가대표 미션 완료(SJ 2026-12-14: 기기마다 클리어 여부가 바뀌는지): 지우는 일이 없는 기록이라 두 기기 값이 다르면 항상 합침
+const UNK={ylWon:(l,c)=>{const r={...(c||{})};for(const y in l||{})r[y]=Math.max(r[y]|0,l[y]|0);return r},
+ ylHist:(l,c)=>{const mp=new Map();for(const x of [...(c||[]),...(l||[])])if(x)mp.set(x.t+'|'+x.year,x);return [...mp.values()].sort((a,b)=>(a.t||0)-(b.t||0)).slice(-40)},
+ nat:(l,c)=>{const r={...(c||{})};for(const k in l||{})r[k]=r[k]?Math.min(r[k],l[k]):l[k];return r},
+ // 미션 챕터 진행: 회차(cyc)가 높은 쪽, 같은 회차면 완료 표시는 합치고 제출 수(sub)·우승 수(lw)는 큰 값
+ ms:(l,c)=>{const r={...(c||{})};for(const k in l||{}){const a=l[k]||{},b=r[k];if(!b||(a.cyc|0)>(b.cyc|0)){r[k]=a;continue}if((a.cyc|0)<(b.cyc|0))continue;const o={...b};for(const f in a)o[f]=f==='sub'||f==='lw'?Math.max(o[f]|0,a[f]|0):o[f]&&f!=='cyc'?Math.min(o[f],a[f]):a[f];r[k]=o}return r}};
 function abUnion(m,L,C){const P=x=>x.got?3:x.res?2:1,mp=new Map();for(const x of [...(C.ab||[]),...(L.ab||[])]){if(!x)continue;const k=x.id+'|'+x.start,o=mp.get(k);if(!o||P(x)>P(o))mp.set(k,x)}
   m.ab=JSON.parse(JSON.stringify([...mp.values()].sort((a,b)=>(a.start||0)-(b.start||0))));
   const H={...(C.abHist||{})};for(const id in L.abHist||{})if(!H[id]||(L.abHist[id]||[]).length>(H[id]||[]).length)H[id]=L.abHist[id];m.abHist=JSON.parse(JSON.stringify(H));
@@ -4511,7 +4518,7 @@ function mergeSave(L,C,B){const lw=(L.ts||0)>(C.ts||0),N=lw?L:C,O=lw?C:L,m=JSON.
     m[k]=r}
   for(const x of [...(m.blocks||[]),...(m.eq||[])])if(x.on&&!m.owned[x.on]){x.on=null;if('at' in x)x.at=null} // 사라진 카드에 붙어 있던 블록·장비는 떼어 둠
   if(typeof canPlace==='function'&&typeof byId!=='undefined'){const ok=[];for(const x of m.blocks||[]){if(!x.on||!x.at)continue;const c=byId[x.on];let fit=false;try{fit=!!c&&canPlace(c,(m.gp||{})[x.on]|0,ok,x,x.at[0],x.at[1])}catch(e){fit=true}if(fit)ok.push(x);else{x.on=null;x.at=null}}} // 두 기기가 같은 칸에 다른 블록을 끼웠으면 겹치는 쪽은 보관함으로
-  {const bh=B&&B.h;let abBoth=0;for(const k of new Set([...HK,...genK(L),...genK(C)])){const lh=hsh(L[k]),ch=hsh(C[k]);if(lh===ch)continue;let pick=null;
+  {const bh=B&&B.h;let abBoth=0;for(const k of new Set([...HK,...genK(L),...genK(C)])){const lh=hsh(L[k]),ch=hsh(C[k]);if(lh===ch)continue;let pick=null;if(UNK[k]){m[k]=JSON.parse(JSON.stringify(UNK[k](L[k],C[k])));continue}
     if(bh){const bk=bh[k]!==undefined?bh[k]:hsh(undefined);if(lh===bk&&ch!==bk)pick=C;else if(ch===bk&&lh!==bk)pick=L} /* 2026-12-10 SJ(폰 로그인 후 유학 정보 사라짐): 기준점에 없던 키(그때는 아직 없던 값, 예: 처음 보낸 유학)는 '없음'이 기준. 예전엔 비교를 건너뛰어 더 최근에 저장한 기기의 '없음'이 다른 기기에서 새로 생긴 값을 덮었음 */else if(HK.includes(k))pick=C; // 라인업류는 기준점 정보가 없으면 클라우드 쪽, 그 밖은 더 최근 쪽 그대로
     if(!pick&&ABK.includes(k)){abBoth=1;continue}
     if(pick){if(pick[k]===undefined)delete m[k];else m[k]=JSON.parse(JSON.stringify(pick[k]))}}
@@ -4805,7 +4812,7 @@ const NAVS={home:[['home','홈']],play:[['season','주간 리그'],['years','연
 const NAVG=Object.fromEntries(Object.entries(NAVS).flatMap(([g,L])=>L.map(([h])=>[h,g])));NAVG.card='cards';NAVG.game='play';NAVG.guide='home';NAVG.lineup='play';NAVG.mission='home';
 const NAVN={home:'홈',play:'경기',team:'내 팀',gear:'강화',cards:'카드',store:'상점'};
 const view=()=>{const h=location.hash.slice(1);return ROUTES[h]?h:'home'};
-const BUILD='f2c10417ba';
+const BUILD='3bebd4fcae';
 const TABI={gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v2h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4V5a1 1 0 0 1 1-1zm1 3h4V6h-4zM3 12h18v1.6H3z" fill="currentColor"/></svg>',home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>',play:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 5.5q3 6.5 0 13M17 5.5q-3 6.5 0 13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".7"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5zM15 14c4 0 7 2 7 6h-5" fill="currentColor"/></svg>',cards:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="12" height="16" rx="2" fill="currentColor" opacity=".55"/><rect x="4" y="6" width="12" height="16" rx="2" fill="currentColor"/></svg>',store:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.3 11H5.3z" fill="currentColor"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',guide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="currentColor"/></svg>'};
 function head(k){if(NAVG[k]&&NAVS[NAVG[k]].some(([x])=>x===k))S['lastTab_'+NAVG[k]]=k;const s=S.season,tx=Object.values(S.tix||{}).reduce((a,b)=>a+(b|0),0),g=NAVG[k],L=NAVS[g]||[];
   return `${S.work?xlBar(k):''}<div class="logo">${S.work?'업무 현황<small>2026 하반기 실적 집계 · 담당 부서 공유용</small>':`프로호구 매니저<small>KBO 1982–2026 선수카드 매니저 · ${CARDS.length.toLocaleString()}장</small>`}</div>

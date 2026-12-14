@@ -108,6 +108,12 @@ const goneOf=(a,b)=>{const g={},t0=Date.now()-30*864e5;for(const o of [a,b])for(
 // 유학(SJ 2026-12-10): 두 기기가 모두 유학을 바꿨으면 통째로 한쪽을 고르지 않고 합침. 유학 목록은 (카드,시작 시각)별 합집합(더 진행된 쪽),
 // 카드별 결과(abSt·abSum)는 합친 목록에서 그 카드의 가장 최근 결과, 이력(abHist)은 더 긴 쪽. 한쪽에만 있는 카드 결과는 남김
 const ABK=['ab','abSt','abSum','abHist'];
+// 연도별 리그 우승 기록·시즌 이력·국가대표 미션 완료(SJ 2026-12-14: 기기마다 클리어 여부가 바뀌는지): 지우는 일이 없는 기록이라 두 기기 값이 다르면 항상 합침
+const UNK={ylWon:(l,c)=>{const r={...(c||{})};for(const y in l||{})r[y]=Math.max(r[y]|0,l[y]|0);return r},
+ ylHist:(l,c)=>{const mp=new Map();for(const x of [...(c||[]),...(l||[])])if(x)mp.set(x.t+'|'+x.year,x);return [...mp.values()].sort((a,b)=>(a.t||0)-(b.t||0)).slice(-40)},
+ nat:(l,c)=>{const r={...(c||{})};for(const k in l||{})r[k]=r[k]?Math.min(r[k],l[k]):l[k];return r},
+ // 미션 챕터 진행: 회차(cyc)가 높은 쪽, 같은 회차면 완료 표시는 합치고 제출 수(sub)·우승 수(lw)는 큰 값
+ ms:(l,c)=>{const r={...(c||{})};for(const k in l||{}){const a=l[k]||{},b=r[k];if(!b||(a.cyc|0)>(b.cyc|0)){r[k]=a;continue}if((a.cyc|0)<(b.cyc|0))continue;const o={...b};for(const f in a)o[f]=f==='sub'||f==='lw'?Math.max(o[f]|0,a[f]|0):o[f]&&f!=='cyc'?Math.min(o[f],a[f]):a[f];r[k]=o}return r}};
 function abUnion(m,L,C){const P=x=>x.got?3:x.res?2:1,mp=new Map();for(const x of [...(C.ab||[]),...(L.ab||[])]){if(!x)continue;const k=x.id+'|'+x.start,o=mp.get(k);if(!o||P(x)>P(o))mp.set(k,x)}
   m.ab=JSON.parse(JSON.stringify([...mp.values()].sort((a,b)=>(a.start||0)-(b.start||0))));
   const H={...(C.abHist||{})};for(const id in L.abHist||{})if(!H[id]||(L.abHist[id]||[]).length>(H[id]||[]).length)H[id]=L.abHist[id];m.abHist=JSON.parse(JSON.stringify(H));
@@ -133,7 +139,7 @@ function mergeSave(L,C,B){const lw=(L.ts||0)>(C.ts||0),N=lw?L:C,O=lw?C:L,m=JSON.
     m[k]=r}
   for(const x of [...(m.blocks||[]),...(m.eq||[])])if(x.on&&!m.owned[x.on]){x.on=null;if('at' in x)x.at=null} // 사라진 카드에 붙어 있던 블록·장비는 떼어 둠
   if(typeof canPlace==='function'&&typeof byId!=='undefined'){const ok=[];for(const x of m.blocks||[]){if(!x.on||!x.at)continue;const c=byId[x.on];let fit=false;try{fit=!!c&&canPlace(c,(m.gp||{})[x.on]|0,ok,x,x.at[0],x.at[1])}catch(e){fit=true}if(fit)ok.push(x);else{x.on=null;x.at=null}}} // 두 기기가 같은 칸에 다른 블록을 끼웠으면 겹치는 쪽은 보관함으로
-  {const bh=B&&B.h;let abBoth=0;for(const k of new Set([...HK,...genK(L),...genK(C)])){const lh=hsh(L[k]),ch=hsh(C[k]);if(lh===ch)continue;let pick=null;
+  {const bh=B&&B.h;let abBoth=0;for(const k of new Set([...HK,...genK(L),...genK(C)])){const lh=hsh(L[k]),ch=hsh(C[k]);if(lh===ch)continue;let pick=null;if(UNK[k]){m[k]=JSON.parse(JSON.stringify(UNK[k](L[k],C[k])));continue}
     if(bh){const bk=bh[k]!==undefined?bh[k]:hsh(undefined);if(lh===bk&&ch!==bk)pick=C;else if(ch===bk&&lh!==bk)pick=L} /* 2026-12-10 SJ(폰 로그인 후 유학 정보 사라짐): 기준점에 없던 키(그때는 아직 없던 값, 예: 처음 보낸 유학)는 '없음'이 기준. 예전엔 비교를 건너뛰어 더 최근에 저장한 기기의 '없음'이 다른 기기에서 새로 생긴 값을 덮었음 */else if(HK.includes(k))pick=C; // 라인업류는 기준점 정보가 없으면 클라우드 쪽, 그 밖은 더 최근 쪽 그대로
     if(!pick&&ABK.includes(k)){abBoth=1;continue}
     if(pick){if(pick[k]===undefined)delete m[k];else m[k]=JSON.parse(JSON.stringify(pick[k]))}}
