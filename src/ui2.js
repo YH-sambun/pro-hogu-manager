@@ -745,7 +745,7 @@ function recommend0(mode){let r=recommend1(mode,0);if(recOk(r))return r;const hi
  for(let pass=0;pass<2&&!recOk(r);pass++)for(const k of ['B','SP','RP']){if(recRC(r)[k]<=COST_CAP_R[k])continue;let lo=cp[k],hi=Math.max(hi0,lo*2+1),best=null;for(let i=0;i<7;i++){const m=(lo+hi)/2,x=recommend1(mode,{...cp,[k]:m});if(recRC(x)[k]<=COST_CAP_R[k]){hi=m;best=x}else lo=m}cp[k]=hi;r=best||recommend1(mode,cp)}
  if(recCost(r)>COST_CAP){let lo=0,hi=hi0;for(let i=0;i<10;i++){const m=(lo+hi)/2,x=recommend1(mode,{B:cp.B+m,SP:cp.SP+m,RP:cp.RP+m});if(recCost(x)<=COST_CAP){hi=m;r=x}else lo=m}}return r}
 // 2026-11-28 SJ: 추천에 EX·커하·영결 포함 여부 체크(nx: 뺄 종류), 타자 특수카드는 벤치로(bb), 투수 특수카드는 선발 우선, 아래 목록 필터 연동(lf)
-const REC_SP={EX:'EX',CH:'커리어하이',RN:'영구결번/구단레전드'},recSp=c=>!!(c&&REC_SP[c.v]),recNx=c=>!!(c&&S.recF&&S.recF.nx&&S.recF.nx[c.v]),recBB=()=>!S.recF||S.recF.bb!==false,recLF=()=>(!S.recF||S.recF.lf!==false)&&recOn();
+const REC_SP={EX:'EX',CH:'커리어하이',RN:'영구결번/구단레전드'},recSp=c=>!!(c&&REC_SP[c.v]),recNx=c=>!!(c&&S.recF&&S.recF.nx&&S.recF.nx[c.v]),recBB=()=>!S.recF||S.recF.bb!==false,recLF=()=>!!(S.recF&&S.recF.lf===true)&&recOn(); /* SJ 2026-12-11: 추천 조건 필터가 계속 남아 있던 문제 → 추천을 적용한 직후에만 켜고, 메뉴를 옮기거나 필터 초기화하면 끔 */
 // 조건(연도·구단·덱 효과)이 있으면 그 조건에 맞거나 같은 계보(원 소속 구단)인 특수카드만 우선 배치(2026-11-28 SJ: 22 SSG 추천에 다른 구단 커하·EX가 들어감)
 let REC_CH=null; // 조건 추천 때 우선 배치할 커리어하이(와일드로 세는 CH_WILD장만). 나머지 CH는 일반 카드 취급
 const recSpOk=c=>{if(!recSp(c))return false;if(!recOn())return true;if(recMatch(c))return true;if(c.v==='CH'&&REC_CH&&!REC_CH.has(c.id))return false;const f=S.recF||RF0;if(f.team==='all')return false;const x=CARDS.find(x=>x.team===f.team);return !!x&&c.line===x.line};
@@ -1131,7 +1131,7 @@ function dexViewModal(){const c=byId[S.dexView];if(!c)return '';const h=dexHas(c
  return `<div class="modal" data-close="1"><div class="mbox" role="dialog" aria-modal="true" aria-label="${esc(c.name)} 카드">
  <div class="mhead"><b>${c.year} ${esc(c.team)} ${esc(c.name)}${c.v&&c.v!=='FL'?` <small class="mvn">/ ${esc(vnm(c)||c.v)}</small>`:''}</b><span class="pill">${(S.owned[c.id]|0)>0?'보유 중':h?'모은 적 있음 · 지금은 없음':'아직 없는 카드'}</span><button class="ghost" data-close="1" aria-label="닫기">닫기</button></div>
  <p class="mmeta">${[c.rg?`출신 지역 <b>${esc(c.rg0&&c.rg0!==c.rg?c.rg0+' · '+c.rg:c.rg)}</b>`:'',c.hs?`출신 고교 <b>${esc(c.hs0?c.hs0+'(현 '+c.hs+')':c.hs)}</b>`:'',HAND[c.h]||'',PFULL[c.pos]||'',c.v?vnm(c):''].filter(Boolean).join(' · ')}</p>
- <div class="faces${S.mflip?' flipped':''}" data-mflip="1" title="탭하면 앞/뒷면"><div class="face f-front">${card(c,{full:1})}</div><div class="face f-back">${backFace(c,0)}</div></div>
+ ${S.work?xlSheet(c):`<div class="faces${S.mflip?' flipped':''}" data-mflip="1" title="탭하면 앞/뒷면"><div class="face f-front">${card(c,{full:1})}</div><div class="face f-back">${backFace(c,0)}</div></div>`}
  ${S.dexBld?`<p style="text-align:center"><button data-bputx="${esc(c.id)}">덱에 넣기</button></p>`:''}<p class="note" style="text-align:center"><label class="phup">사진 올리기<input type="file" accept="image/*" data-up="${esc(baseId(c.id))}" hidden></label>${(S.photos||{})[baseId(c.id)]?' · <button class="ghost phrm" data-a="rmphoto">올린 사진 지우기</button>':''}${S.work?'':` · <button class="ghost phrm" data-a="cardshot" data-id="${esc(c.id)}">${S.shotMsg||'이미지 저장'}</button>`} · 카드팩·합성으로 획득${credLine(c)?'<br>'+credLine(c):''}</p></div></div>`}
 // 개인 기록: 주간 리그·연도별 리그의 내 구단 시즌 누적(L.ps, 키 '0|카드id')
 function recHTML(c){const f3=v=>v.toFixed(3).replace(/^0/,''),rows=[['주간 리그',S.season],['연도별 리그',S.yl]].map(([n,L])=>{const r=L&&L.ps&&L.ps['0|'+c.id];if(!r)return '';
@@ -1158,7 +1158,7 @@ function bldModal(){const c0=byId[S.bmodal];if(!c0)return '';const c=simCard(c0)
  return `<div class="modal" data-close="1"><div class="mbox" role="dialog" aria-modal="true" aria-label="${esc(c.name)} 카드">
  <div class="mhead"><b>${c.year} ${esc(c.team)} ${esc(c.name)}${c.v&&c.v!=='FL'?` <small class="mvn">/ ${esc(vnm(c)||c.v)}</small>`:''}</b><span class="pill">${S.owned[c.id]?'보유':'미보유'} · 덱 화면 덱 효과 ${esc(T.sum||'')}</span>${S.bmslot?'<button data-bswap="1">자리 교체하기</button>':''}<button class="ghost" data-close="1" aria-label="닫기">닫기</button></div>
  <p class="mmeta">${[c.rg?`출신 지역 <b>${esc(c.rg0&&c.rg0!==c.rg?c.rg0+' · '+c.rg:c.rg)}</b>`:'',c.hs?`출신 고교 <b>${esc(c.hs0?c.hs0+'(현 '+c.hs+')':c.hs)}</b>`:'',HAND[c.h]||'',`${esc(lname(c.line))} 계보`].filter(Boolean).join(' · ')}</p>
- <div class="faces${S.mflip?' flipped':''}" data-mflip="1" title="탭하면 앞/뒷면"><div class="face f-front">${card(c,{full:1,dfx:{bat:T.bat,pit:T.pit,tc:T},dids:ids,nocond:1})}</div><div class="face f-back">${backFace(c0,0,{dfx:{bat:T.bat,pit:T.pit,tc:T},dids:ids})}</div></div>${simPanel(c0)}</div></div>`}
+ ${S.work?xlSheet(c,{dfx:{bat:T.bat,pit:T.pit,tc:T},dids:ids}):`<div class="faces${S.mflip?' flipped':''}" data-mflip="1" title="탭하면 앞/뒷면"><div class="face f-front">${card(c,{full:1,dfx:{bat:T.bat,pit:T.pit,tc:T},dids:ids,nocond:1})}</div><div class="face f-back">${backFace(c0,0,{dfx:{bat:T.bat,pit:T.pit,tc:T},dids:ids})}</div></div>`} /* SJ 2026-12-14: 업무 모드 가상덱·도감 카드 창도 표로 */${simPanel(c0)}</div></div>`}
 // 공지사항(SJ 2026-11-26): 처음 보는 공지는 자동으로 띄우고, 보상(카드팩 등)은 '받기'로 한 번만 지급. 새 공지는 맨 위에 추가
 /*NOTICES*/
 var NOTICES=Array.isArray(NOTICES)?NOTICES:[]; // notices.js가 빠진 빌드에서도 화면이 깨지지 않게 (tools/build2.py로 빌드해야 공지가 들어감)
@@ -1195,7 +1195,7 @@ function revTag(c){const t=[];if(c.v==='EX')t.push('EX');else if(c.v==='GG')t.pu
 function revealHTML(){const c=by[S.reveal[0]]||byId[S.reveal[0]];if(!c){S.reveal.shift();return S.reveal.length?revealHTML():''}const n=S.reveal.length;
  return `<div class="modal reveal${c.cost>=10||c.v==='EX'?' r10':''}" data-revx="1" role="dialog" aria-modal="true" aria-label="${esc(revTag(c))} ${esc(c.name)}"><div class="revbox"><div class="revtag">${esc(revTag(c))}</div><div class="revcard">${card(c,{full:1,fresh:1,dup:!REVD[c.id]})}</div><p class="revn">${esc(c.year+' '+c.team+' '+c.name)}<br><small>${n>1?`탭하면 다음 (${n-1}장 더)`:'탭해서 닫기'}</small></p>${n>1?`<button class="ghost revall" data-revall="1">모두 건너뛰기 (${n}장)</button>`:''}</div></div>`}
 // 업무 모드 카드 상세(SJ 2026-11-26): 앞·뒷면 대신 엑셀 일람표 한 장 · 색 없음
-function xlSheet(c){const B=c.type==='B',keys=B?BK:PKEY,d=deckFx(),bn=used().includes(c.id)?(k=>fxK(d.tc||d,c,k)):0,EQ=ECON.cardEq?ECON.cardEq(S,baseId(c.id),byId):{},SK=skillOf(c.id),ag=ageOf(c);
+function xlSheet(c,o={}){const B=c.type==='B',keys=B?BK:PKEY,d=o.dfx||deckFx(),bn=(o.dids||used()).includes(c.id)?(k=>fxK(d.tc||d,c,k)):0,EQ=ECON.cardEq?ECON.cardEq(S,baseId(c.id),byId):{},SK=skillOf(c.id),ag=ageOf(c);
  const info=[['선수',esc(c.name)],['연도·구단',`${c.year} ${esc(c.team)}`],['포지션',`${PFULL[c.pos]||c.pos}${c.tw?' · 겸업':''}`],['투타',HAND[c.h]||'-'],['나이',ag!=null?ag+'세':'-'],['종류',c.v?esc(vnm(c)||c.v):'일반'],['코스트',c.cost],['능력',c.ovr],...(c.bo?[['타순 적성',boDisp(c).map(x=>BO[x]).join('·')]]:[]),...(c.st?[['출루율 · OPS',`${c.st.obp.toFixed(3).slice(1)} · ${c.st.ops.toFixed(3)} (${c.st.pa}타석)`]]:[])];
  const rows=keys.map(k=>{const v=c.r[k],p=typeof bn==='function'?bn(k):k==='sta'?0:bn,sk=SK[k]||0,eq=EQ[k]||0;return `<tr><td class="l">${SKN[k]||k}</td><td>${v}</td><td>${p?'+'+p:''}</td><td>${sk?'+'+sk:''}</td><td>${eq?'+'+eq:''}</td><td><b>${Math.min(120,v+p+sk+eq)}</b></td></tr>`}).join('');
  const fp=B?POS.filter(p=>p!=='DH'&&FXY[p]&&fit(c,p)!=='X').map(p=>`${p} ${fit(c,p)}·${c.ps[p]}`).join(' / '):'';
@@ -1236,8 +1236,8 @@ vw.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('select,op
  if(D.cmp){S.cmpA=D.cmp;S.modal=null;S.mslot=null;render();return}
  if(D.cmpx){S.cmpA=null;S.modal=null;render();return}
  if(D.cmpre){S.modal=null;render();return}
- if(D.close){if(e.target===t||t.tagName==='BUTTON'){S.modal=null;S.mslot=null;S.dexView=null;S.bmodal=null;S.bmslot=null}else return}
- else if(D.mflip)S.mflip=!S.mflip;
+ if(D.close){if(e.target===t||t.tagName==='BUTTON'||(e.target.classList&&e.target.classList.contains('mbox'))){ /* SJ 2026-12-11: 닫기 버튼이 엄지에서 멀어 → 카드 옆 빈 곳(창 안쪽 여백)을 눌러도 닫힘 */S.modal=null;S.mslot=null;S.dexView=null;S.bmodal=null;S.bmslot=null}else return}
+ else if(D.mflip){if(e.target.classList&&(e.target.classList.contains('faces')||e.target.classList.contains('face'))){S.modal=null;S.mslot=null;S.dexView=null;S.bmodal=null;S.bmslot=null}else S.mflip=!S.mflip}
  else if(D.detail){S.cardId=D.detail;S.back=false;S.modal=null;location.hash='card';render();return}
  else if(D.bigflip)S.back=!S.back;
  else if(D.ojoin)S.ojoin=!S.ojoin;
@@ -1273,7 +1273,7 @@ vw.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('select,op
  else if(D.cell)tapBlk(+D.cell,location.hash==='#skill'?S.skc:S.cardId);
  else if(D.blk){const u=D.blk;S.blkSel=S.blkSel===u?null:u}
  else{const a=D.a;if(a==='rot'){rotBlk(S.blocks.find(x=>x.u===S.blkSel))}if(a==='blkdel'){S.blocks=S.blocks.filter(b=>!(b.u===S.blkSel&&(b.home||b.on)&&!b.pend));S.blkSel=null}if(a==='blkback'){const b=S.blocks.find(x=>x.u===S.blkSel);if(b&&b.pend){b.on=null;b.at=null;delete b.home;delete b.pend}S.blkSel=null}if(a==='blkok'){const cid=location.hash==='#skill'?S.skc:S.cardId;let n=0;for(const b of S.blocks)if(b.pend&&(b.on===cid||(b.home&&b.home.cid===cid))){delete b.pend;n++}S.msg=n?`블록 ${n}개 장착 확정 · 이제 빼면 사라짐`:''}
-  if(a==='recapply'){S.undo=JSON.stringify({lu:S.lu,bench:S.bench,rot:S.rot,pen:S.pen});Object.assign(S,recommend(S.recm));S.recm=null;S.sel=null}
+  if(a==='recapply'){S.undo=JSON.stringify({lu:S.lu,bench:S.bench,rot:S.rot,pen:S.pen});Object.assign(S,recommend(S.recm));S.recF={...RF0,...(S.recF||{}),lf:true};S.recm=null;S.sel=null}
   if(a==='recclose')S.recm=null;
   if(a==='reclfoff')S.recF={...RF0,...(S.recF||{}),lf:false};
   if(a==='recundo'&&S.undo){Object.assign(S,JSON.parse(S.undo));S.undo=null}
@@ -1483,7 +1483,7 @@ function casNotes(){if(S.work)return;vw.querySelectorAll('p.note,p.mini,small.no
  const t=(el.textContent||'').trim();if(t.length<=30)return; /* innerText는 레이아웃 계산을 불러서 느림 → textContent */if(/오류|실패|부족|필요|불가|⚠/.test(t)&&t.length<80)return;el.classList.add('help')})}
 // 메뉴를 옮기면 열려 있던 카드 팝업을 모두 닫음(SJ 2026-11-26: 닫기 안 누르면 다른 메뉴에서도 떠 있던 문제)
 const closePops=()=>{if(!S)return;S.modal=null;S.mslot=null;S.dexView=null;S.bmodal=null;S.bmslot=null;S.mflip=false;S.eqSlot=null};
-addEventListener('hashchange',()=>{closePops();S.synLim=0;render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{closePops();S.synLim=0;if(S&&S.recF)S.recF.lf=false;render();scrollTo(0,0)});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#nav a,#tabbar a,#nav button,#tabbar button')&&S&&(S.modal||S.dexView||S.bmodal)){closePops();render()}},true);
 document.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('[data-hq]');if(q){e.preventDefault();e.stopPropagation();document.body.classList.toggle('showhelp')}},true);
 hdr.addEventListener('click',e=>{const hb=e.target.closest('#helpBtn,#helpBtn2');if(hb){document.body.classList.toggle('showhelp');render()}});
@@ -1507,7 +1507,7 @@ function realClick(b){const a=b.dataset.a;if(a.startsWith('o-')){oAct(a,b);retur
   else if(a==='dkdel'){const id=S.dkView;if(S.dkDel!==id){S.dkDel=id}else{dkLeave();S.decks=(S.decks||[]).filter(x=>x.id!==id);S.deckGone=[...(S.deckGone||[]),id].slice(-200);for(const k in S.modeDeck||{})if(S.modeDeck[k]===id)S.modeDeck[k]='';if(S.deckSel===id)S.deckSel='';S.dkView='';S.dkDel=0;S.toast='덱 삭제됨';save()}render()}
   else if(a==='dkdelx'){S.dkDel=0;render()}
   else if(a==='slotout'){if(S.mslot){setS(S.mslot,null);S.msg='뺌 · 빈자리는 경기 전에 채울 것'}S.modal=null;S.mslot=null;save();render()}
-  else if(a==='lfreset'){S.lf={};S.fteam='all';S.fyear='all';S.pf='all';S.sort='ovr';S.luLim=0;render();return} // 필터 초기화(SJ 2026-11-30)
+  else if(a==='lfreset'){S.lf={};if(S.recF)S.recF.lf=false;S.fteam='all';S.fyear='all';S.pf='all';S.sort='ovr';S.luLim=0;render();return} // 필터 초기화(SJ 2026-11-30)
   else if(a==='bfreset'){const F=S.bldF||{};S.bldF={rx:F.rx,ry:F.ry,rt:F.rt};S.bldLim=0;render();return}
   else if(a==='dkfix'){const d=(S.decks||[]).find(x=>x.id===S.dkView);if(!d)return;const M={};for(const id of deckIds(d.t))if(!S.owned[id]){const o=dkAlt(id);if(o)M[id]=o.id}const f=t=>{if(!t)return;t.lineup=(t.lineup||[]).map(x=>x&&M[x.id]?{...x,id:M[x.id]}:x);for(const k of ['bench','rot','pen'])t[k]=(t[k]||[]).map(id=>M[id]||id)};f(d.t);if(String(S.teamK||'')==='dk:'+d.id){f(S.team);if(S.__ui){S.lu=S.lu.map(([p,id])=>[p,M[id]||id]);for(const k of ['bench','rot','pen'])S[k]=(S[k]||[]).map(id=>M[id]||id)}}if(S.mt&&S.mt['dk:'+d.id])f(S.mt['dk:'+d.id]);S.msg=`${Object.keys(M).length}장을 보유 카드로 바꿈`;save();render()}
   else if(a==='dkvload'){const k=b.dataset.k||'lg',d=(S.decks||[]).find(x=>x.id===S.dkView);if(!d)return;dkSync();const miss=deckIds(d.t).filter(id=>!S.owned[id]),e=[...(miss.length?[`없는 카드 ${miss.length}장`]:[]),...validate()];if(e.length){S.msg='⚠ 등록 불가 · '+e.slice(0,4).join(' / ');render();return}

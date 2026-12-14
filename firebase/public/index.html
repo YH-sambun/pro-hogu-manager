@@ -628,6 +628,7 @@ body.xl .abmw{overflow:visible;max-width:none;margin-left:0}body.xl .abmw .abmap
 .sl tr.ksrow td{color:#e0574f;font-weight:700}.sl tr.ksrow td:first-child{white-space:nowrap}body.xl .sl tr.ksrow td{color:#c0392b}
 .faces.shot{display:grid!important;grid-template-columns:270px 270px!important;gap:14px!important;max-width:none!important;width:max-content;margin:0!important;cursor:default}.faces.shot .face{grid-area:auto!important;display:flex!important;animation:none!important;visibility:visible!important}
 .shotcr{margin:8px 0 0;font-size:11px;color:#a3c1af;max-width:554px}.shotcr a{color:inherit}
+/* SJ 2026-12-11: 폰에서 배팅오더·피칭오더 글자가 겹침 → 탭 줄을 한 줄 전체로, 다음 경기 버튼은 아래 줄 */@media(max-width:699px){.luhead .luot{flex:1 1 100%;display:flex;gap:4px}.luhead .luot button{flex:1 1 0;min-width:max-content;white-space:nowrap;padding-left:8px;padding-right:8px}}
 .bpool{table-layout:fixed}.bpph{font-size:12px}.bpph td,.bpph th{padding:4px 2px!important}.bpph td:nth-child(2){font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:clip}.bpph td.l small{font-size:10px}.bpph tr.own td.l b::after{content:" ✓";color:var(--good,#5c5);font-size:10px}.bpool td.l{overflow:hidden;text-overflow:ellipsis}.bf{flex-wrap:wrap;gap:6px;margin-bottom:6px}.bldv .btop{flex-wrap:wrap;gap:6px}.bldv .btop select{max-width:150px}.bmore{position:relative}.bmore>summary{list-style:none;cursor:pointer;padding:0 14px;font-size:18px;line-height:1}.bmore>summary::-webkit-details-marker{display:none}.bmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:flex;flex-direction:column;gap:6px;min-width:240px;padding:10px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45)}.bmenu input{width:100%}.bline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-top:8px}.bline .bsum{margin:0}.bline .fxpick{margin:0;flex:1 1 420px}.bline .fxpick{flex-wrap:nowrap}.bline .fxg{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px}.bline .fxpick select{max-width:none;width:100%;min-width:0}.bmrec{display:flex;flex-direction:column;gap:6px}.bmrec select{max-width:none!important;width:100%}
 .bldv .ocb .sbadge{font-size:10px;padding:1px 4px;top:auto!important;bottom:2px;left:2px;right:auto;transform:none}
 @media(max-width:700px){.bldv{padding:10px}.bldv .btop{flex-wrap:nowrap;gap:6px}.bldv .btop h2,.bldv .btop .hq{display:none}.bldv .btop>button{flex:1 1 0;padding:0 8px;min-height:38px}.bldv .bmore>summary{padding:0 10px;min-height:38px;display:flex;align-items:center}.bmenu{min-width:min(300px,86vw)}
@@ -2948,7 +2949,7 @@ function recommend0(mode){let r=recommend1(mode,0);if(recOk(r))return r;const hi
  for(let pass=0;pass<2&&!recOk(r);pass++)for(const k of ['B','SP','RP']){if(recRC(r)[k]<=COST_CAP_R[k])continue;let lo=cp[k],hi=Math.max(hi0,lo*2+1),best=null;for(let i=0;i<7;i++){const m=(lo+hi)/2,x=recommend1(mode,{...cp,[k]:m});if(recRC(x)[k]<=COST_CAP_R[k]){hi=m;best=x}else lo=m}cp[k]=hi;r=best||recommend1(mode,cp)}
  if(recCost(r)>COST_CAP){let lo=0,hi=hi0;for(let i=0;i<10;i++){const m=(lo+hi)/2,x=recommend1(mode,{B:cp.B+m,SP:cp.SP+m,RP:cp.RP+m});if(recCost(x)<=COST_CAP){hi=m;r=x}else lo=m}}return r}
 // 2026-11-28 SJ: 추천에 EX·커하·영결 포함 여부 체크(nx: 뺄 종류), 타자 특수카드는 벤치로(bb), 투수 특수카드는 선발 우선, 아래 목록 필터 연동(lf)
-const REC_SP={EX:'EX',CH:'커리어하이',RN:'영구결번/구단레전드'},recSp=c=>!!(c&&REC_SP[c.v]),recNx=c=>!!(c&&S.recF&&S.recF.nx&&S.recF.nx[c.v]),recBB=()=>!S.recF||S.recF.bb!==false,recLF=()=>(!S.recF||S.recF.lf!==false)&&recOn();
+const REC_SP={EX:'EX',CH:'커리어하이',RN:'영구결번/구단레전드'},recSp=c=>!!(c&&REC_SP[c.v]),recNx=c=>!!(c&&S.recF&&S.recF.nx&&S.recF.nx[c.v]),recBB=()=>!S.recF||S.recF.bb!==false,recLF=()=>!!(S.recF&&S.recF.lf===true)&&recOn(); /* SJ 2026-12-11: 추천 조건 필터가 계속 남아 있던 문제 → 추천을 적용한 직후에만 켜고, 메뉴를 옮기거나 필터 초기화하면 끔 */
 // 조건(연도·구단·덱 효과)이 있으면 그 조건에 맞거나 같은 계보(원 소속 구단)인 특수카드만 우선 배치(2026-11-28 SJ: 22 SSG 추천에 다른 구단 커하·EX가 들어감)
 let REC_CH=null; // 조건 추천 때 우선 배치할 커리어하이(와일드로 세는 CH_WILD장만). 나머지 CH는 일반 카드 취급
 const recSpOk=c=>{if(!recSp(c))return false;if(!recOn())return true;if(recMatch(c))return true;if(c.v==='CH'&&REC_CH&&!REC_CH.has(c.id))return false;const f=S.recF||RF0;if(f.team==='all')return false;const x=CARDS.find(x=>x.team===f.team);return !!x&&c.line===x.line};
@@ -3377,6 +3378,7 @@ function bldModal(){const c0=byId[S.bmodal];if(!c0)return '';const c=simCard(c0)
 //  · tix.prem / block / star / gg / ch / ex / legend / abr / pick (econ.js TIX 참고)
 // 형식: {id:'nYYYYMMDD-x', d:'YYYY-MM-DD', t:'제목', b:['바뀐 점 한 줄', ...], rw:{tix:{pk_n:10}}}
 var NOTICES=[
+ {id:'n1211a',d:'2026-12-11',t:'내 팀 화면 편의 수정',b:['덱 아래 카드 목록에 추천 조건(연도·구단) 필터가 계속 남아 있던 문제를 고쳤습니다. 추천 라인업을 적용한 직후에만 걸리고, 메뉴를 옮기면 풀립니다.','카드 창에서 카드 양옆 빈 곳을 누르면 창이 닫힙니다.','폰에서 배팅오더·피칭오더 탭 글자가 겹치던 문제를 고쳤습니다.'],rw:{tix:{pk_n:10}}},
  {id:'n1210f',d:'2026-12-10',t:'기기 간 유학 기록 동기화 수정',b:['두 기기에서 각각 유학을 바꾼 뒤 동기화하면 한쪽 유학 기록(진행 중·결과)이 사라지던 문제를 고쳤습니다. 이제 두 기기의 유학 기록을 합칩니다.','이미 사라진 유학 기록은, 기록이 남아 있는 기기에서 게임을 열면 자동으로 되살려 다시 저장합니다.'],rw:{tix:{pk_n:10}}},
  {id:'n1210e',d:'2026-12-10',t:'포지션별 실책 조정',b:['포지션별 실책 비율을 실제 리그 평균에 가깝게 맞췄습니다. 외야 실책은 줄고 3루 실책은 조금 늘었습니다.','포수가 도루를 허용할 때 가끔 송구 실책이 나와 주자가 한 베이스 더 갑니다.'],rw:{tix:{pk_n:10}}},
  {id:'n1210d',d:'2026-12-10',t:'유학 1군 안내 수정',b:['유학을 보낼 수 없는 1군 선수에게 어느 리그(주간·연도별·친구)의 1군인지 표시합니다.'],rw:{tix:{pk_n:10}}},
@@ -3597,8 +3599,8 @@ vw.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('select,op
  if(D.cmp){S.cmpA=D.cmp;S.modal=null;S.mslot=null;render();return}
  if(D.cmpx){S.cmpA=null;S.modal=null;render();return}
  if(D.cmpre){S.modal=null;render();return}
- if(D.close){if(e.target===t||t.tagName==='BUTTON'){S.modal=null;S.mslot=null;S.dexView=null;S.bmodal=null;S.bmslot=null}else return}
- else if(D.mflip)S.mflip=!S.mflip;
+ if(D.close){if(e.target===t||t.tagName==='BUTTON'||(e.target.classList&&e.target.classList.contains('mbox'))){ /* SJ 2026-12-11: 닫기 버튼이 엄지에서 멀어 → 카드 옆 빈 곳(창 안쪽 여백)을 눌러도 닫힘 */S.modal=null;S.mslot=null;S.dexView=null;S.bmodal=null;S.bmslot=null}else return}
+ else if(D.mflip){if(e.target.classList&&(e.target.classList.contains('faces')||e.target.classList.contains('face'))){S.modal=null;S.mslot=null;S.dexView=null;S.bmodal=null;S.bmslot=null}else S.mflip=!S.mflip}
  else if(D.detail){S.cardId=D.detail;S.back=false;S.modal=null;location.hash='card';render();return}
  else if(D.bigflip)S.back=!S.back;
  else if(D.ojoin)S.ojoin=!S.ojoin;
@@ -3634,7 +3636,7 @@ vw.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('select,op
  else if(D.cell)tapBlk(+D.cell,location.hash==='#skill'?S.skc:S.cardId);
  else if(D.blk){const u=D.blk;S.blkSel=S.blkSel===u?null:u}
  else{const a=D.a;if(a==='rot'){rotBlk(S.blocks.find(x=>x.u===S.blkSel))}if(a==='blkdel'){S.blocks=S.blocks.filter(b=>!(b.u===S.blkSel&&(b.home||b.on)&&!b.pend));S.blkSel=null}if(a==='blkback'){const b=S.blocks.find(x=>x.u===S.blkSel);if(b&&b.pend){b.on=null;b.at=null;delete b.home;delete b.pend}S.blkSel=null}if(a==='blkok'){const cid=location.hash==='#skill'?S.skc:S.cardId;let n=0;for(const b of S.blocks)if(b.pend&&(b.on===cid||(b.home&&b.home.cid===cid))){delete b.pend;n++}S.msg=n?`블록 ${n}개 장착 확정 · 이제 빼면 사라짐`:''}
-  if(a==='recapply'){S.undo=JSON.stringify({lu:S.lu,bench:S.bench,rot:S.rot,pen:S.pen});Object.assign(S,recommend(S.recm));S.recm=null;S.sel=null}
+  if(a==='recapply'){S.undo=JSON.stringify({lu:S.lu,bench:S.bench,rot:S.rot,pen:S.pen});Object.assign(S,recommend(S.recm));S.recF={...RF0,...(S.recF||{}),lf:true};S.recm=null;S.sel=null}
   if(a==='recclose')S.recm=null;
   if(a==='reclfoff')S.recF={...RF0,...(S.recF||{}),lf:false};
   if(a==='recundo'&&S.undo){Object.assign(S,JSON.parse(S.undo));S.undo=null}
@@ -4789,7 +4791,7 @@ const NAVS={home:[['home','홈']],play:[['season','주간 리그'],['years','연
 const NAVG=Object.fromEntries(Object.entries(NAVS).flatMap(([g,L])=>L.map(([h])=>[h,g])));NAVG.card='cards';NAVG.game='play';NAVG.guide='home';NAVG.lineup='play';NAVG.mission='home';
 const NAVN={home:'홈',play:'경기',team:'내 팀',gear:'강화',cards:'카드',store:'상점'};
 const view=()=>{const h=location.hash.slice(1);return ROUTES[h]?h:'home'};
-const BUILD='62aa11f3eb';
+const BUILD='542b42a44b';
 const TABI={gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v2h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4V5a1 1 0 0 1 1-1zm1 3h4V6h-4zM3 12h18v1.6H3z" fill="currentColor"/></svg>',home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>',play:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 5.5q3 6.5 0 13M17 5.5q-3 6.5 0 13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".7"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5zM15 14c4 0 7 2 7 6h-5" fill="currentColor"/></svg>',cards:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="12" height="16" rx="2" fill="currentColor" opacity=".55"/><rect x="4" y="6" width="12" height="16" rx="2" fill="currentColor"/></svg>',store:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.3 11H5.3z" fill="currentColor"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',guide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="currentColor"/></svg>'};
 function head(k){if(NAVG[k]&&NAVS[NAVG[k]].some(([x])=>x===k))S['lastTab_'+NAVG[k]]=k;const s=S.season,tx=Object.values(S.tix||{}).reduce((a,b)=>a+(b|0),0),g=NAVG[k],L=NAVS[g]||[];
   return `${S.work?xlBar(k):''}<div class="logo">${S.work?'업무 현황<small>2026 하반기 실적 집계 · 담당 부서 공유용</small>':`프로호구 매니저<small>KBO 1982–2026 선수카드 매니저 · ${CARDS.length.toLocaleString()}장</small>`}</div>
@@ -4823,7 +4825,7 @@ function casNotes(){if(S.work)return;vw.querySelectorAll('p.note,p.mini,small.no
  const t=(el.textContent||'').trim();if(t.length<=30)return; /* innerText는 레이아웃 계산을 불러서 느림 → textContent */if(/오류|실패|부족|필요|불가|⚠/.test(t)&&t.length<80)return;el.classList.add('help')})}
 // 메뉴를 옮기면 열려 있던 카드 팝업을 모두 닫음(SJ 2026-11-26: 닫기 안 누르면 다른 메뉴에서도 떠 있던 문제)
 const closePops=()=>{if(!S)return;S.modal=null;S.mslot=null;S.dexView=null;S.bmodal=null;S.bmslot=null;S.mflip=false;S.eqSlot=null};
-addEventListener('hashchange',()=>{closePops();S.synLim=0;render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{closePops();S.synLim=0;if(S&&S.recF)S.recF.lf=false;render();scrollTo(0,0)});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#nav a,#tabbar a,#nav button,#tabbar button')&&S&&(S.modal||S.dexView||S.bmodal)){closePops();render()}},true);
 document.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('[data-hq]');if(q){e.preventDefault();e.stopPropagation();document.body.classList.toggle('showhelp')}},true);
 hdr.addEventListener('click',e=>{const hb=e.target.closest('#helpBtn,#helpBtn2');if(hb){document.body.classList.toggle('showhelp');render()}});
@@ -4847,7 +4849,7 @@ function realClick(b){const a=b.dataset.a;if(a.startsWith('o-')){oAct(a,b);retur
   else if(a==='dkdel'){const id=S.dkView;if(S.dkDel!==id){S.dkDel=id}else{dkLeave();S.decks=(S.decks||[]).filter(x=>x.id!==id);S.deckGone=[...(S.deckGone||[]),id].slice(-200);for(const k in S.modeDeck||{})if(S.modeDeck[k]===id)S.modeDeck[k]='';if(S.deckSel===id)S.deckSel='';S.dkView='';S.dkDel=0;S.toast='덱 삭제됨';save()}render()}
   else if(a==='dkdelx'){S.dkDel=0;render()}
   else if(a==='slotout'){if(S.mslot){setS(S.mslot,null);S.msg='뺌 · 빈자리는 경기 전에 채울 것'}S.modal=null;S.mslot=null;save();render()}
-  else if(a==='lfreset'){S.lf={};S.fteam='all';S.fyear='all';S.pf='all';S.sort='ovr';S.luLim=0;render();return} // 필터 초기화(SJ 2026-11-30)
+  else if(a==='lfreset'){S.lf={};if(S.recF)S.recF.lf=false;S.fteam='all';S.fyear='all';S.pf='all';S.sort='ovr';S.luLim=0;render();return} // 필터 초기화(SJ 2026-11-30)
   else if(a==='bfreset'){const F=S.bldF||{};S.bldF={rx:F.rx,ry:F.ry,rt:F.rt};S.bldLim=0;render();return}
   else if(a==='dkfix'){const d=(S.decks||[]).find(x=>x.id===S.dkView);if(!d)return;const M={};for(const id of deckIds(d.t))if(!S.owned[id]){const o=dkAlt(id);if(o)M[id]=o.id}const f=t=>{if(!t)return;t.lineup=(t.lineup||[]).map(x=>x&&M[x.id]?{...x,id:M[x.id]}:x);for(const k of ['bench','rot','pen'])t[k]=(t[k]||[]).map(id=>M[id]||id)};f(d.t);if(String(S.teamK||'')==='dk:'+d.id){f(S.team);if(S.__ui){S.lu=S.lu.map(([p,id])=>[p,M[id]||id]);for(const k of ['bench','rot','pen'])S[k]=(S[k]||[]).map(id=>M[id]||id)}}if(S.mt&&S.mt['dk:'+d.id])f(S.mt['dk:'+d.id]);S.msg=`${Object.keys(M).length}장을 보유 카드로 바꿈`;save();render()}
   else if(a==='dkvload'){const k=b.dataset.k||'lg',d=(S.decks||[]).find(x=>x.id===S.dkView);if(!d)return;dkSync();const miss=deckIds(d.t).filter(id=>!S.owned[id]),e=[...(miss.length?[`없는 카드 ${miss.length}장`]:[]),...validate()];if(e.length){S.msg='⚠ 등록 불가 · '+e.slice(0,4).join(' / ');render();return}
