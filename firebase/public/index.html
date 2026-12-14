@@ -2761,7 +2761,7 @@ function vSup(){const ss=S.ssel&&sp(S.ssel),roster=used().map(id=>by[id]).filter
  ${ss?`<div class="box" style="margin-top:12px"><h3>${esc(ss[1])}를 줄 선수 고르기</h3>${S.sup.length>=2?'<p class="note">서포트 2자리 가득. 하나 해제 필요.</p>':`<div class="pick">${roster.map(c=>`<button class="pk" data-sgive="${esc(c.id)}" ${supOn(c.id)?'disabled':''}><span class="oart" style="--tc:${c.col}">${photo(c,0,0)}</span>${esc(c.name)}</button>`).join('')}</div>`}</div>`:''}
  <p class="note help">1군 선수 1명에게 사용 · 그 선수 출전 2경기 지속. 경기당 서포트 대상 최대 2명. 준 카드 1장 소모, 남은 경기 수는 대전에서만 차감. AI 연습경기: 카드·경기 수 소모 없음.</p>`}
 // 합성: 재료 3개 → 상위 결과. 규칙은 제안안이며 엔진에서 확정
-const SYN={p:{n:'선수',rule:'1군에 없는 선수 카드 3장 → 재료 평균 코스트보다 높은 선수 1장 (평균 +1: 70%, +2: 25%, +3: 5%)'},
+const SYN={p:{n:'선수',rule:'1군에 없는 선수 카드 3장 → 재료 평균 코스트보다 높은 선수 1장 (평균 +1: 70%, +2: 25%, +3: 5%). 자동 추천은 종류 필터가 전체 종류면 일반 카드만 고르고, 특별 카드는 종류 필터에서 고른 종류끼리만 고릅니다.'},
  b:{n:'스킬 블록',rule:'보관 중인 같은 종류(타자용·투수용) 블록 2개 → 같은 등급이면 한 단계 위 55% · 두 단계 위 4% · 세 단계 위 1% · 그대로 40%(C끼리도 1%로 S), 등급이 다르면 높은 쪽 등급 95% · 한 단계 위 4% · 두 단계 위 1%. 모양은 새로 정해지고, 오르는 능력치 합은 칸 수 × 등급 배율(C 0.75 · B 1 · A 1.25 · S 1.5). C·B·A는 능력치 1개, S는 2개 상승.'},
  s:{n:'서포트 카드',rule:'같은 서포트 카드 3장 → 강화판 1장 (효과 1.5배, 3경기 지속)'},
  t:{n:'작전 카드',rule:'같은 등급 작전 카드 3장 → 한 등급 위 카드 1장 (일반 3장: 특수 80% · 황금 20%, 특수 3장: 황금 100%)'}};
@@ -2782,7 +2782,7 @@ function synPool(k){if(k==='p'){const u=usedAll();return OWN.filter(c=>!u.has(c.
  if(k==='s')return SUPS.flatMap(x=>Array.from({length:S.sq[x[0]]||0},(_,i)=>({key:x[0]+'#'+i,x,get html(){return scard(x,{})}})));
  return TCARDS.flatMap(x=>Array.from({length:S.tq[x[0]]||0},(_,i)=>({key:x[0]+'#'+i,x,get html(){return tcard(x,{})}})))}
 const SF0={ty:'all',team:'all',year:'all',cost:'all',pos:'all',sort:'cost',dup:0};
-function synPoolF(k){const p=synPool(k);if(k!=='p')return p;const f=S.sf||SF0,EX=new Set(S.synExM||[]);return p.filter(({c})=>!abOf(c.id)&&!EX.has(c.line)&&(f.ty==='all'||c.type===f.ty)&&(f.team==='all'||lname(c.line)===f.team)&&(f.year==='all'||String(c.year)===f.year)&&(f.cost==='all'||(String(f.cost)[0]==='='?c.cost===+String(f.cost).slice(1):c.cost<=+f.cost))&&(!f.pos||f.pos==='all'||c.pos===f.pos)&&(!f.v||f.v==='all'||(f.v==='sp'?['GG','DF','KM','AS','CH','EX'].includes(c.v):f.v==='n'?!c.v:c.v===f.v))&&(!f.dup||c.dup)).sort(SYNSORT[f.sort||'cost']||SYNSORT.cost)}
+function synPoolF(k){const p=synPool(k);if(k!=='p')return p;const f=S.sf||SF0,EX=new Set(S.synExM||[]);return p.filter(({c})=>!abOf(c.id)&&!EX.has(c.line)&&(f.ty==='all'||c.type===f.ty)&&(f.team==='all'||lname(c.line)===f.team)&&(f.year==='all'||String(c.year)===f.year)&&(f.cost==='all'||(String(f.cost)[0]==='='?c.cost===+String(f.cost).slice(1):c.cost<=+f.cost))&&(!f.pos||f.pos==='all'||c.pos===f.pos)&&(!f.v||f.v==='all'||(f.v==='sp'?['GG','DF','MV','KM','AS','CH','EX'].includes(c.v):f.v==='n'?!c.v:c.v===f.v))&&(!f.dup||c.dup)).sort(SYNSORT[f.sort||'cost']||SYNSORT.cost)}
 const dupN=c=>OWN.filter(x=>x.pk===c.pk&&x.type===c.type).length;
 const SYNSORT={cost:(a,b)=>a.c.cost-b.c.cost||a.c.ovr-b.c.ovr,costd:(a,b)=>b.c.cost-a.c.cost||b.c.ovr-a.c.ovr,ovr:(a,b)=>a.c.ovr-b.c.ovr,ovrd:(a,b)=>b.c.ovr-a.c.ovr,year:(a,b)=>b.c.year-a.c.year,yeara:(a,b)=>a.c.year-b.c.year,team:(a,b)=>lname(a.c.line).localeCompare(lname(b.c.line))||a.c.year-b.c.year,pos:(a,b)=>POSO.indexOf(a.c.pos)-POSO.indexOf(b.c.pos)||a.c.cost-b.c.cost,dup:(a,b)=>dupN(b.c)-dupN(a.c)||a.c.cost-b.c.cost};
 const POSO=['SP','RP','C','1B','2B','3B','SS','LF','CF','RF','DH'];
@@ -2797,7 +2797,9 @@ function synFilt(){const f=S.sf||SF0,base=synPool('p').map(x=>x.c),teams=[...new
  <button class="${f.dup?'':'ghost'}" data-sfd="1" aria-pressed="${!!f.dup}">중복만</button></div>`}
 const hasBlk=id=>S.blocks.some(b=>b.on===id)?1:0;
 // 자동 추천: 잠금·유학 중 제외, 가치 낮은 재료부터
-function synAuto(k){const pool=synPoolF(k).filter(x=>!isLocked(lkey(k,x))&&!(k==='p'&&abOf(x.c.id))),n=NEED(k);let m=[];
+// SJ 2026-12-14: 종류 필터가 '전체 종류'면 일반 카드만(특별 카드가 섞여 보너스 조합이 깨지지 않게). 특별 카드는 종류 필터로 고른 종류끼리만
+const synAllV=()=>{const v=(S.sf||SF0).v;return !v||v==='all'};
+function synAuto(k){const pool=synPoolF(k).filter(x=>!isLocked(lkey(k,x))&&!(k==='p'&&abOf(x.c.id))&&!(k==='p'&&synAllV()&&x.c.v)),n=NEED(k);let m=[];
  if(k==='p')m=pool.sort((a,b)=>hasBlk(a.c.id)-hasBlk(b.c.id)||(b.c.dup?1:0)-(a.c.dup?1:0)||a.c.cost-b.c.cost||a.c.ovr-b.c.ovr).slice(0,n);
  else{const gk=k==='b'?x=>x.b.t:k==='s'?x=>x.x[0]:x=>x.x[3],rank=k==='b'?x=>'CBAS'.indexOf(x.b.g):k==='t'?x=>['일반','특수','황금'].indexOf(x.x[3]):()=>0,g={};
   for(const x of pool)(g[gk(x)]=g[gk(x)]||[]).push(x);
@@ -3378,6 +3380,7 @@ function bldModal(){const c0=byId[S.bmodal];if(!c0)return '';const c=simCard(c0)
 //  · tix.prem / block / star / gg / ch / ex / legend / abr / pick (econ.js TIX 참고)
 // 형식: {id:'nYYYYMMDD-x', d:'YYYY-MM-DD', t:'제목', b:['바뀐 점 한 줄', ...], rw:{tix:{pk_n:10}}}
 var NOTICES=[
+{id:'n1214b',d:'2026-12-14',t:'선수 합성 자동 추천 변경',b:['자동 추천이 종류 필터가 "전체 종류"일 때는 일반 카드만 재료로 고릅니다. 골든글러브·MVP·EX 같은 특별 카드는 종류 필터에서 고른 종류끼리만 자동 추천에 들어갑니다(특별 카드 3장 보너스용).','종류 필터의 "특별 전체"에 MVP 카드가 빠져 있던 것을 고쳤습니다.'],rw:{tix:{pk_n:10}}},
  {id:'n1214a',d:'2026-12-14',t:'업무 모드 카드 창 수정',b:['업무 모드에서 가상덱·도감의 카드 창이 큰 카드 그림으로 나오던 문제를 고쳤습니다. 이제 다른 화면처럼 표로 나옵니다(가상덱은 그 덱의 덱 효과 기준).'],rw:{tix:{pk_n:10}}},
  {id:'n1211a',d:'2026-12-11',t:'내 팀 화면 편의 수정',b:['덱 아래 카드 목록에 추천 조건(연도·구단) 필터가 계속 남아 있던 문제를 고쳤습니다. 추천 라인업을 적용한 직후에만 걸리고, 메뉴를 옮기면 풀립니다.','카드 창에서 카드 양옆 빈 곳을 누르면 창이 닫힙니다.','폰에서 배팅오더·피칭오더 탭 글자가 겹치던 문제를 고쳤습니다.'],rw:{tix:{pk_n:10}}},
  {id:'n1210f',d:'2026-12-10',t:'기기 간 유학 기록 동기화 수정',b:['두 기기에서 각각 유학을 바꾼 뒤 동기화하면 한쪽 유학 기록(진행 중·결과)이 사라지던 문제를 고쳤습니다. 이제 두 기기의 유학 기록을 합칩니다.','이미 사라진 유학 기록은, 기록이 남아 있는 기기에서 게임을 열면 자동으로 되살려 다시 저장합니다.'],rw:{tix:{pk_n:10}}},
@@ -3643,7 +3646,7 @@ vw.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('select,op
   if(a==='recundo'&&S.undo){Object.assign(S,JSON.parse(S.undo));S.undo=null}
   if(a==='synhelp')S.synHelp=!S.synHelp;if(a==='tcall')S.tcAll=!S.tcAll;
   if(a==='mt-k'){useMode(D.k);S.sel=null}
-  if(a==='ga-go'){const g=D.g;if(S.gaArm!==g)S.gaArm=g;else{S.gaArm=null;gaRun(g)}}if(a==='bau-go'){const o={...BAU0,...(S.bau||{})},hi=bauPool(o).filter(b=>GO.indexOf(b.g)>=GO.indexOf(o.g)).length;if(hi&&!S.bauArm)S.bauArm=1;else{S.bauArm=0;bauRun()}}if(a==='ds-go')dsRun();if(a==='ds-pred'&&S.dsPred){const i=+D.i;S.dsPred.pick=S.dsPred.pick===i?null:i}if(a==='ds-reroll')S.dsPred=null;if(a==='synth')doSynth();if(a==='synclr'){S.mat=[];S.synRes=null}if(a==='synauto'){const m=synAuto(S.sk||'p');S.synRes=null;if(m)S.mat=m;else{S.mat=[];S.msg='재료 부족.'}}
+  if(a==='ga-go'){const g=D.g;if(S.gaArm!==g)S.gaArm=g;else{S.gaArm=null;gaRun(g)}}if(a==='bau-go'){const o={...BAU0,...(S.bau||{})},hi=bauPool(o).filter(b=>GO.indexOf(b.g)>=GO.indexOf(o.g)).length;if(hi&&!S.bauArm)S.bauArm=1;else{S.bauArm=0;bauRun()}}if(a==='ds-go')dsRun();if(a==='ds-pred'&&S.dsPred){const i=+D.i;S.dsPred.pick=S.dsPred.pick===i?null:i}if(a==='ds-reroll')S.dsPred=null;if(a==='synth')doSynth();if(a==='synclr'){S.mat=[];S.synRes=null}if(a==='synauto'){const m=synAuto(S.sk||'p');S.synRes=null;if(m)S.mat=m;else{S.mat=[];S.msg=(S.sk||'p')==='p'&&synAllV()?'일반 카드 재료 부족. 특별 카드는 종류 필터에서 고르면 자동 추천에 들어갑니다.':'재료 부족.'}}
   if(a==='tdraw'){if(ECON.pay(S,100).err)S.msg='포인트 부족';else{const u=Math.random(),g=u<.05?'황금':u<.25?'특수':'일반',x=pick(TCARDS.filter(t=>t[3]===g));S.tq[x[0]]=(S.tq[x[0]]||0)+1;S.tdraw=x[0]}}}
  render()});
 vw.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('pdet')&&S)S.pdetOpen=t.open;if(t.classList&&t.classList.contains('dexfd')&&S)S.dexFOpen=t.open},true);
@@ -4792,7 +4795,7 @@ const NAVS={home:[['home','홈']],play:[['season','주간 리그'],['years','연
 const NAVG=Object.fromEntries(Object.entries(NAVS).flatMap(([g,L])=>L.map(([h])=>[h,g])));NAVG.card='cards';NAVG.game='play';NAVG.guide='home';NAVG.lineup='play';NAVG.mission='home';
 const NAVN={home:'홈',play:'경기',team:'내 팀',gear:'강화',cards:'카드',store:'상점'};
 const view=()=>{const h=location.hash.slice(1);return ROUTES[h]?h:'home'};
-const BUILD='a742a38e69';
+const BUILD='444815033b';
 const TABI={gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v2h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4V5a1 1 0 0 1 1-1zm1 3h4V6h-4zM3 12h18v1.6H3z" fill="currentColor"/></svg>',home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>',play:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 5.5q3 6.5 0 13M17 5.5q-3 6.5 0 13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".7"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5zM15 14c4 0 7 2 7 6h-5" fill="currentColor"/></svg>',cards:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="12" height="16" rx="2" fill="currentColor" opacity=".55"/><rect x="4" y="6" width="12" height="16" rx="2" fill="currentColor"/></svg>',store:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.3 11H5.3z" fill="currentColor"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',guide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="currentColor"/></svg>'};
 function head(k){if(NAVG[k]&&NAVS[NAVG[k]].some(([x])=>x===k))S['lastTab_'+NAVG[k]]=k;const s=S.season,tx=Object.values(S.tix||{}).reduce((a,b)=>a+(b|0),0),g=NAVG[k],L=NAVS[g]||[];
   return `${S.work?xlBar(k):''}<div class="logo">${S.work?'업무 현황<small>2026 하반기 실적 집계 · 담당 부서 공유용</small>':`프로호구 매니저<small>KBO 1982–2026 선수카드 매니저 · ${CARDS.length.toLocaleString()}장</small>`}</div>
