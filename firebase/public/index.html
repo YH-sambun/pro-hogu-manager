@@ -1088,8 +1088,8 @@ const baseId=id=>String(id).replace(/~\d+$/,''); // 보유 중복 카드 id는 '
 // EX 제한(2026-11-24, SJ): 1군 25명 중 EX는 타자 1명·투수 1명까지
 // 이름 붙은 라이벌 덱 효과(계보 키 기준)
 const RIVALS=[['롯데','NC','낙동강 더비'],['SK','KT','통신사 더비'],['두산','LG','잠실 더비'],['삼성','롯데','클래식 시리즈'],['KIA','삼성','영호남 더비']];
-// FA 이적 인연 덱 효과(A): 그 선수 카드(아무 시즌) 1장 이상 + 두 계보 각 10명 이상·합계 25명 이상(벤치 포함 25명). [선수, 계보A, 계보B]
-const FA_LINKS=[['강민호','롯데','삼성'],['최형우','삼성','KIA'],['김현수','두산','LG'],['양의지','두산','NC'],['손아섭','롯데','NC'],['정근우','SK','한화'],['이용규','KIA','한화'],['박석민','삼성','NC'],['차우찬','삼성','LG'],['황재균','롯데','KT'],['민병헌','두산','롯데'],['채은성','LG','한화'],['박건우','두산','NC'],['나성범','NC','KIA'],['유강남','LG','롯데'],['홍성흔','두산','롯데'],['심정수','키움','삼성'],['박진만','키움','삼성'],['안치홍','KIA','롯데'],['오재일','두산','삼성'],['최주환','두산','SK'],['박해민','삼성','LG'],['정우람','SK','한화'],['손승락','키움','롯데'],['정수근','두산','롯데'],['김주찬','롯데','KIA'],['장원준','롯데','두산']];
+// FA 이적 인연 덱 효과(2026-12-17 SJ: S칸, 4/3+정신력2): 그 선수의 두 계보 카드(아무 시즌) 1장 이상 필수 + 두 계보 각 10명 이상·합계 25명 이상(벤치 포함 25명). [선수, 계보A, 계보B, (동명이인 구분용 출생연도)]
+const FA_LINKS=[['강민호','롯데','삼성'],['최형우','삼성','KIA'],['김현수','두산','LG'],['양의지','두산','NC'],['손아섭','롯데','NC'],['정근우','SK','한화'],['이용규','KIA','한화'],['박석민','삼성','NC'],['차우찬','삼성','LG'],['황재균','롯데','KT'],['민병헌','두산','롯데'],['채은성','LG','한화'],['박건우','두산','NC',1990],['나성범','NC','KIA'],['유강남','LG','롯데'],['홍성흔','두산','롯데'],['심정수','키움','삼성'],['박진만','키움','삼성'],['안치홍','KIA','롯데'],['오재일','두산','삼성'],['최주환','두산','SK'],['박해민','삼성','LG'],['정우람','SK','한화'],['손승락','키움','롯데'],['정수근','두산','롯데'],['김주찬','롯데','KIA'],['장원준','롯데','두산']];
 // 묶음 계보 덱 효과: 엘롯기 = LG·롯데·KIA(각 4명 이상). 구도 인천 = 삼미·청보·태평양·현대·우리·히어로즈·넥센·키움(키움 계보) + 쌍방울·SK·SSG(SK 계보). 흥참동(흥행 참패 동맹) = SK·KT·키움·NC 계보(각 3명 이상)
 // [이름, 계보들, 계보별 최소 인원]. 합계 25명 이상(벤치 포함)
 const LINE_UNIONS=[ // 2026-11-26(SJ): 옛 '구도 인천'(키움+SK 계보) 폐기. 현대·넥센·키움은 인천이 아님 → 삼미·청보·태평양 시대 세트가 '구도 인천'
@@ -1130,7 +1130,7 @@ const FX_TARGETS=[...FX_LINES.map(l=>({k:'L:'+l,g:'단일구단',n:FX_LN[l]||l,m
  ...NAME_SETS.map(([n,l,names])=>({k:'N:'+n,g:'특별',n,m:c=>(!l||c.line===l)&&names.some(e=>nsHit(c,e)),loose:1,must:names})),
  ...NAT_SETS.map(([n,y,ls])=>{const L=ls.split(' ');return {k:'K:'+n,g:'국가대표',n,m:c=>c.year===y,ls:[],must:L,mhit:(c,e)=>natHit(c,y,e)}}),
  {k:'H:잠수함 군단',g:'특별',n:'잠수함 군단 (언더·사이드 투수)',m:c=>c.type!=='P'||!!c.arm,ls:[]},{k:'H:좌완 왕국',g:'특별',n:'좌완 왕국 (투수 전원 좌투)',m:c=>c.type!=='P'||c.ph==='L',ls:[]},{k:'H:좌타 라인업',g:'특별',n:'좌타 라인업 (타자 전원 좌타·스위치)',m:c=>c.type!=='B'||c.bh==='L'||c.bh==='S',ls:[]},
- ...FA_LINKS.map(([p,a,b])=>({k:'F:'+p,g:'FA 이적',n:`${p} (${a}·${b})`,m:c=>c.line===a||c.line===b,ls:[a,b],s:p,q:{[a]:10,[b]:10}}))];
+ ...FA_LINKS.map(([p,a,b,by])=>({k:'F:'+p,g:'FA 이적',n:`${p} (${a}·${b})`,m:c=>c.line===a||c.line===b,ls:[a,b],s:p,sb:by||null,q:{[a]:10,[b]:10}}))];
 const FX_T_BY=Object.fromEntries(FX_TARGETS.map(t=>[t.k,t]));
 const CH_WILD=1; // 커리어하이: 연도 무관으로 단일연도 인원에 넣을 수 있는 장수
 const EX_MAX={B:1,P:1},exCount=ids=>{const n={B:0,P:0};for(const id of ids){const c=byId[baseId(id)];if(c&&c.v==='EX')n[c.type]++}return n},
@@ -1432,10 +1432,10 @@ function teamColor(cards,sel,bench){
   {const yy=yk[0];if(yy){const n=yy[1];if(n>=25)add(mk('Y','S','단일연도',tname(yy[0]),5,4));else if(n>=20)add(mk('Y','A','단일연도',tname(yy[0]),4,3));else if(n>=12)add(mk('Y','B','단일연도',tname(yy[0]),0,0,{ctl:2,men:2}))}}
   for(const l in byLine){const a=byLine[l];if(a.length>=2&&a[0][1]>=9&&a[1][1]>=9&&a[0][1]+a[1][1]>=25)add(mk('Y','A','연도 듀얼',`${a[0][0].split(' ')[0]}+${a[1][0].split(' ')[0]} ${lname(l)}`,3,3,{men:2}))}
   if(m1>=25)add(mk('F','A','단일구단',lname(l1),3,cost>=125?3:2));else if(m1>=15)add(mk('F','B','단일구단',lname(l1),0,0,{fnd:2,men:2}));
-  // 이름 붙은 라이벌(A): 두 구단 각 8명 이상, 합계 20명 이상. 그 외 두 구단 조합은 일반 라이벌 듀얼(B)
-  {const nm=new Set(cards.map(c=>c.name));for(const [p,a,b] of FA_LINKS)if(nm.has(p)&&(lc[a]||0)>=10&&(lc[b]||0)>=10&&lc[a]+lc[b]>=25)add(mk('F','A','FA 이적: '+p,`${lname(a)}+${lname(b)}`,3,3,{men:2}))}
-  for(const [a,b,n] of RIVALS)if((lc[a]||0)>=10&&(lc[b]||0)>=10&&lc[a]+lc[b]>=25)add(mk('F','A',n,`${lname(a)}+${lname(b)}`,3,3,{men:2}));
-  if(ln.length>=2&&ln[0][1]>=10&&ln[1][1]>=10&&ln[0][1]+ln[1][1]>=25&&!all.some(x=>x.fam==='F'&&x.g==='A'&&x.name!=='단일구단'))add(mk('F','B','라이벌 듀얼',`${lname(ln[0][0])}+${lname(ln[1][0])}`,0,0,{pow:2,men:2}));
+  // 이름 붙은 라이벌(2026-12-17 SJ: S칸, 4/3+정신력2): 두 구단 각 10명 이상, 합계 25명 이상. 그 외 두 구단 조합은 일반 라이벌 듀얼(B)
+  {for(const [p,a,b,by] of FA_LINKS)if(cards.some(c=>c&&c.name===p&&(c.line===a||c.line===b)&&(!by||c.b===by))&&(lc[a]||0)>=10&&(lc[b]||0)>=10&&lc[a]+lc[b]>=25)add(mk('F','S','FA 이적: '+p,`${lname(a)}+${lname(b)}`,4,3,{men:2}))}
+  for(const [a,b,n] of RIVALS)if((lc[a]||0)>=10&&(lc[b]||0)>=10&&lc[a]+lc[b]>=25)add(mk('F','S',n,`${lname(a)}+${lname(b)}`,4,3,{men:2})) /* 2026-12-17 SJ: 라이벌 더비 A→S, 4/3+정신력2 */;
+  if(ln.length>=2&&ln[0][1]>=10&&ln[1][1]>=10&&ln[0][1]+ln[1][1]>=25&&!all.some(x=>x.fam==='F'&&(x.g==='A'&&x.name!=='단일구단'||x.g==='S'&&(RIVALS.some(r=>r[2]===x.name)||x.name.startsWith('FA 이적:')))))add(mk('F','B','라이벌 듀얼',`${lname(ln[0][0])}+${lname(ln[1][0])}`,0,0,{pow:2,men:2}));
   // 2026-11-27(SJ): 지역 효과는 구단 연고지가 아니라 선수 출신 지역(c.reg, 고교 기준). 1군 25명 중 같은 출신 6명 이상이면 B, 보너스는 그 출신 선수에게만
   {const m={};for(const c of cards)if(c.reg){(m[c.reg]=m[c.reg]||new Set()).add(c.pk)}const r=Object.entries(m).map(([k,v])=>[k,v.size]).sort((a,b)=>b[1]-a[1])[0];
    if(r&&r[1]>=BQ.reg){const x=mk('E','B','출신 지역',`${r[0]} 출신 ${r[1]}명 · 해당 선수만`,0,0,{men:2,spd:2});x.only='reg:'+r[0];add(x)}}
@@ -1472,7 +1472,7 @@ function teamColor(cards,sel,bench){
   if(l1){nr('A','단일구단',lname(l1),25-m1);nr('B','단일구단',lname(l1),15-m1)}
   if(ln[1])nr('B','라이벌 듀얼',`${lname(ln[0][0])}+${lname(ln[1][0])}`,sh(ln[0][1],ln[1][1],10,10,25));
   if(l1&&byLine[l1]&&byLine[l1][1]){const a=byLine[l1];nr('A','연도 듀얼',`${a[0][0].split(' ')[0]}+${a[1][0].split(' ')[0]} ${lname(l1)}`,sh(a[0][1],a[1][1],9,9,25))}
-  {const r=best(RIVALS.map(([a,b,n])=>({n,d:`${lname(a)}+${lname(b)}`,p:Math.min(lc[a]||0,lc[b]||0),k:sh(lc[a]||0,lc[b]||0,10,10,25)})));if(r)nr('A',r.n,r.d,r.k)}
+  {const r=best(RIVALS.map(([a,b,n])=>({n,d:`${lname(a)}+${lname(b)}`,p:Math.min(lc[a]||0,lc[b]||0),k:sh(lc[a]||0,lc[b]||0,10,10,25)})));if(r)nr('S',r.n,r.d,r.k)}
   {const r=best(LINE_UNIONS.map(([n,ls,mn,lb])=>({n,d:lb||ls.map(lname).join('+'),p:ls.filter(l=>lc[l]).length>=2?1:0,k:Math.max(25-ls.reduce((x,l)=>x+(lc[l]||0),0),ls.reduce((x,l)=>x+Math.max(0,(mn||1)-(lc[l]||0)),0))})));if(r)nr('A',r.n,r.d,r.k)}
   {const r=best(ERA_SETS.map(([n,l,y0,y1,need,lb])=>({n,d:`${y0}~${y1} ${lb||lname(l)}`,p:cards.filter(c=>c&&c.line===l&&c.year>=y0&&c.year<=y1).length,k:need-cards.filter(c=>c&&(any(c)||c.line===l&&(chW.has(c)||c.year>=y0&&c.year<=y1))).length})));if(r)nr('S',r.n,r.d,r.k)}
   {const r=best(AGAIN_SETS.map(a=>{const c=againCount(a,cards);return {n:againName(a[0],a[2]),p:c,k:AGAIN_NEED-c}}));if(r)nr('S',r.n,'우승년도',r.k)}
@@ -2664,8 +2664,8 @@ function tcRow(){const d=deckFx(),m=MG.find(x=>x.id===S.mgr)||MG[0];return `<div
 let FXCAT_=null;function fxCatalog(){if(FXCAT_)return FXCAT_;const L=[],e=(g,name,d,b,p,gx,side)=>{const x={g,name,d,b:side==='P'?0:b,p:side==='B'?0:p,gx:gx||{},side:side||null};x.txt=fxText(x);L.push(x)},ln=l=>lname(l); // 2026-12-03 SJ: 효과별 수치·계열(core2 teamColor와 같은 값). 고칠 때 둘 다
  e('S','단일연도','같은 연도·같은 구단 25명',5,4);e('A','단일연도','같은 연도·같은 구단 20명',4,3);e('B','단일연도','같은 연도·같은 구단 12명',0,0,{ctl:2,men:2});
  e('A','연도 듀얼','같은 구단 두 연도 각 9명 이상 · 합 25명',3,3,{men:2});e('A','단일구단','같은 구단 25명 · 코스트 125 이상이면 전체 +3',3,2);e('B','단일구단','같은 구단 15명',0,0,{fnd:2,men:2});
- for(const [a,b,n] of RIVALS)e('A',n,`${ln(a)}·${ln(b)} 각 10명 이상 · 합 25명`,3,3,{men:2});
- for(const [pl,a,b] of FA_LINKS)e('A','FA 이적: '+pl,`${pl} 카드 + ${ln(a)}·${ln(b)} 각 10명 이상 · 합 25명`,3,3,{men:2});
+ for(const [a,b,n] of RIVALS)e('S',n,`${ln(a)}·${ln(b)} 각 10명 이상 · 합 25명`,4,3,{men:2});
+ for(const [pl,a,b] of FA_LINKS)e('S','FA 이적: '+pl,`${pl}(${ln(a)}·${ln(b)} 시절) 카드 필수 + ${ln(a)}·${ln(b)} 각 10명 이상 · 합 25명`,4,3,{men:2});
  e('B','라이벌 듀얼','아무 두 구단 각 10명 이상 · 합 25명',0,0,{pow:2,men:2});
  for(const [n,ls,mn,lb] of LINE_UNIONS)e('A',n,`${lb||ls.map(ln).join('·')} 합 25명 · 구단마다 ${mn||1}명 이상`,3,3,{fnd:1});
  for(const [n,l,y0,y1,need,lb,men] of ERA_SETS)e('S',n,`${y0}~${y1} ${lb||ln(l)} ${need}명${men?` · 정신력 +${men}`:''}`,3,3);
@@ -2965,7 +2965,7 @@ let REC_ALL=0;function recommendAll(fx,year,team){const keep=S.recF;S.recF={...R
 // FA 이적 목표: 그 선수(t.s)가 주전에 없으면 같은 자리에 설 수 있는 가장 약한 주전과 바꿔 넣음(코스트 상한 안에서)
 function recStar(r,t){if(t&&t.must){for(const e of t.must){const [n,y]=e.split(':'),nm=n.split('@')[0];r=recStar(r,{s:nm,m:t.mhit?c=>t.mhit(c,e):c=>t.m(c)&&(!y||c.year===+y),keep:new Set(t.must.map(e=>e.split(/[:@]/)[0]))})}return r}if(!t||!t.s)return r;const ids=[...r.lu.map(x=>x[1]),...r.rot,...r.pen].filter(Boolean);if(ids.some(id=>byId[id]&&(byId[id].on||byId[id].name)===t.s&&t.m(byId[id])))return r;
  const sl=[...r.lu.map((x,i)=>['lu',i]),...r.rot.map((x,i)=>['rot',i]),...r.pen.map((x,i)=>['pen',i])],get=([k,i])=>k==='lu'?r.lu[i][1]:r[k][i],set=([k,i],id)=>{if(k==='lu')r.lu[i][1]=id;else r[k][i]=id};
- const room=recRoom(r),C=CARDS.filter(c=>(c.on||c.name)===t.s&&t.m(c)&&c.v!=='EX').sort((a,b)=>b.ovr-a.ovr);
+ const room=recRoom(r),C=CARDS.filter(c=>(c.on||c.name)===t.s&&t.m(c)&&(!t.sb||c.b===t.sb)&&c.v!=='EX').sort((a,b)=>b.ovr-a.ovr);
  for(const c of C)for(const s of sl.filter(s=>{const o=byId[get(s)];return o&&o.type===c.type&&o.v!=='EX'&&!(t.keep&&t.keep.has(o.on||o.name))&&c.cost<=o.cost+room(s)&&(s[0]==='lu'?canPos(c,r.lu[s[1]][0]):s[0]==='rot'?c.pos==='SP':true)}).sort((a,b)=>byId[get(a)].ovr-byId[get(b)].ovr)){const o=byId[get(s)];if(t.q&&t.q[o.line]&&o.line!==c.line)continue;set(s,c.id);r.bench=r.bench.filter(id=>!id||(byId[id].on||byId[id].name)!==t.s);return r}
  return r}
 // 계보별 최소 인원(t.q)이 모자라면 벤치 포함 25명 중(2026-11-26 SJ: 팀컬러 25명 기준) 남는 계보의 낮은 능력 선수를 같은 자리에 설 수 있는 부족 계보 선수로 바꿈(코스트 상한 안에서)
@@ -3382,6 +3382,7 @@ function bldModal(){const c0=byId[S.bmodal];if(!c0)return '';const c=simCard(c0)
 //  · tix.prem / block / star / gg / ch / ex / legend / abr / pick (econ.js TIX 참고)
 // 형식: {id:'nYYYYMMDD-x', d:'YYYY-MM-DD', t:'제목', b:['바뀐 점 한 줄', ...], rw:{tix:{pk_n:10}}}
 var NOTICES=[
+{id:'n1216b',d:'2026-12-17',t:'라이벌 더비·FA 이적 팀컬러 상향',b:['이름 붙은 라이벌 더비 5종과 FA 이적 인연 27종 팀컬러가 S칸(4/3, 정신력 +2)으로 올라갑니다.','FA 이적 인연은 그 선수의 두 팀 시절 카드가 모두 덱에 있어야 발동합니다.','라이벌 듀얼은 같은 덱의 더비·FA 이적 효과와 겹치지 않습니다.'],rw:{tix:{pk_n:10}}},
 {id:'n1216a',d:'2026-12-16',t:'카드 능력치·코스트 개편',b:['적게 뛴 시즌의 카드(타자 150타석, 투수 상대 타자 200명 미만)는 출전한 만큼만 능력치가 반영되도록 바뀌었어요.','코스트는 충분히 뛴 카드끼리 비교해서 다시 정했어요. 짧게 뛴 고코스트 카드 일부가 많이 뛴 카드로 바뀌었어요.'],rw:{tix:{pk_n:10,prem:1}},prem:1},
 {id:'n1214d',d:'2026-12-14',t:'기기 간 기록 합치기 보강',b:['두 기기에서 따로 플레이한 뒤 동기화할 때, 연도별 리그 우승 기록·시즌 이력·미션 챕터 진행·국가대표 미션 완료가 한쪽 기기 것으로 덮이지 않고 합쳐지도록 고쳤습니다.'],rw:{tix:{pk_n:10}}},
 {id:'n1214c',d:'2026-12-14',t:'영구결번·국가대표 카드 보호',b:['영구결번(구단 레전드)·국가대표 카드는 미션 보상으로만 얻고 다시 얻을 수 없어서, 이제 선수 합성 재료와 미션 제출에 쓸 수 없습니다. EX 카드는 지금처럼 재료로 쓸 수 있습니다.','이미 합성으로 써 버린 영구결번·국가대표 카드는 접속하면 한 번 돌려드립니다(완료한 챕터·대회 기준).'],rw:{tix:{pk_n:10}}},
@@ -4813,7 +4814,7 @@ const NAVS={home:[['home','홈']],play:[['season','주간 리그'],['years','연
 const NAVG=Object.fromEntries(Object.entries(NAVS).flatMap(([g,L])=>L.map(([h])=>[h,g])));NAVG.card='cards';NAVG.game='play';NAVG.guide='home';NAVG.lineup='play';NAVG.mission='home';
 const NAVN={home:'홈',play:'경기',team:'내 팀',gear:'강화',cards:'카드',store:'상점'};
 const view=()=>{const h=location.hash.slice(1);return ROUTES[h]?h:'home'};
-const BUILD='4f01486c67';
+const BUILD='efd000b4b2';
 const TABI={gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v2h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4V5a1 1 0 0 1 1-1zm1 3h4V6h-4zM3 12h18v1.6H3z" fill="currentColor"/></svg>',home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>',play:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 5.5q3 6.5 0 13M17 5.5q-3 6.5 0 13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".7"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5zM15 14c4 0 7 2 7 6h-5" fill="currentColor"/></svg>',cards:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="12" height="16" rx="2" fill="currentColor" opacity=".55"/><rect x="4" y="6" width="12" height="16" rx="2" fill="currentColor"/></svg>',store:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.3 11H5.3z" fill="currentColor"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',guide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="currentColor"/></svg>'};
 function head(k){if(NAVG[k]&&NAVS[NAVG[k]].some(([x])=>x===k))S['lastTab_'+NAVG[k]]=k;const s=S.season,tx=Object.values(S.tix||{}).reduce((a,b)=>a+(b|0),0),g=NAVG[k],L=NAVS[g]||[];
   return `${S.work?xlBar(k):''}<div class="logo">${S.work?'업무 현황<small>2026 하반기 실적 집계 · 담당 부서 공유용</small>':`프로호구 매니저<small>KBO 1982–2026 선수카드 매니저 · ${CARDS.length.toLocaleString()}장</small>`}</div>

@@ -17,8 +17,8 @@ const baseId=id=>String(id).replace(/~\d+$/,''); // 보유 중복 카드 id는 '
 // EX 제한(2026-11-24, SJ): 1군 25명 중 EX는 타자 1명·투수 1명까지
 // 이름 붙은 라이벌 덱 효과(계보 키 기준)
 const RIVALS=[['롯데','NC','낙동강 더비'],['SK','KT','통신사 더비'],['두산','LG','잠실 더비'],['삼성','롯데','클래식 시리즈'],['KIA','삼성','영호남 더비']];
-// FA 이적 인연 덱 효과(A): 그 선수 카드(아무 시즌) 1장 이상 + 두 계보 각 10명 이상·합계 25명 이상(벤치 포함 25명). [선수, 계보A, 계보B]
-const FA_LINKS=[['강민호','롯데','삼성'],['최형우','삼성','KIA'],['김현수','두산','LG'],['양의지','두산','NC'],['손아섭','롯데','NC'],['정근우','SK','한화'],['이용규','KIA','한화'],['박석민','삼성','NC'],['차우찬','삼성','LG'],['황재균','롯데','KT'],['민병헌','두산','롯데'],['채은성','LG','한화'],['박건우','두산','NC'],['나성범','NC','KIA'],['유강남','LG','롯데'],['홍성흔','두산','롯데'],['심정수','키움','삼성'],['박진만','키움','삼성'],['안치홍','KIA','롯데'],['오재일','두산','삼성'],['최주환','두산','SK'],['박해민','삼성','LG'],['정우람','SK','한화'],['손승락','키움','롯데'],['정수근','두산','롯데'],['김주찬','롯데','KIA'],['장원준','롯데','두산']];
+// FA 이적 인연 덱 효과(2026-12-17 SJ: S칸, 4/3+정신력2): 그 선수의 두 계보 카드(아무 시즌) 1장 이상 필수 + 두 계보 각 10명 이상·합계 25명 이상(벤치 포함 25명). [선수, 계보A, 계보B, (동명이인 구분용 출생연도)]
+const FA_LINKS=[['강민호','롯데','삼성'],['최형우','삼성','KIA'],['김현수','두산','LG'],['양의지','두산','NC'],['손아섭','롯데','NC'],['정근우','SK','한화'],['이용규','KIA','한화'],['박석민','삼성','NC'],['차우찬','삼성','LG'],['황재균','롯데','KT'],['민병헌','두산','롯데'],['채은성','LG','한화'],['박건우','두산','NC',1990],['나성범','NC','KIA'],['유강남','LG','롯데'],['홍성흔','두산','롯데'],['심정수','키움','삼성'],['박진만','키움','삼성'],['안치홍','KIA','롯데'],['오재일','두산','삼성'],['최주환','두산','SK'],['박해민','삼성','LG'],['정우람','SK','한화'],['손승락','키움','롯데'],['정수근','두산','롯데'],['김주찬','롯데','KIA'],['장원준','롯데','두산']];
 // 묶음 계보 덱 효과: 엘롯기 = LG·롯데·KIA(각 4명 이상). 구도 인천 = 삼미·청보·태평양·현대·우리·히어로즈·넥센·키움(키움 계보) + 쌍방울·SK·SSG(SK 계보). 흥참동(흥행 참패 동맹) = SK·KT·키움·NC 계보(각 3명 이상)
 // [이름, 계보들, 계보별 최소 인원]. 합계 25명 이상(벤치 포함)
 const LINE_UNIONS=[ // 2026-11-26(SJ): 옛 '구도 인천'(키움+SK 계보) 폐기. 현대·넥센·키움은 인천이 아님 → 삼미·청보·태평양 시대 세트가 '구도 인천'
@@ -59,7 +59,7 @@ const FX_TARGETS=[...FX_LINES.map(l=>({k:'L:'+l,g:'단일구단',n:FX_LN[l]||l,m
  ...NAME_SETS.map(([n,l,names])=>({k:'N:'+n,g:'특별',n,m:c=>(!l||c.line===l)&&names.some(e=>nsHit(c,e)),loose:1,must:names})),
  ...NAT_SETS.map(([n,y,ls])=>{const L=ls.split(' ');return {k:'K:'+n,g:'국가대표',n,m:c=>c.year===y,ls:[],must:L,mhit:(c,e)=>natHit(c,y,e)}}),
  {k:'H:잠수함 군단',g:'특별',n:'잠수함 군단 (언더·사이드 투수)',m:c=>c.type!=='P'||!!c.arm,ls:[]},{k:'H:좌완 왕국',g:'특별',n:'좌완 왕국 (투수 전원 좌투)',m:c=>c.type!=='P'||c.ph==='L',ls:[]},{k:'H:좌타 라인업',g:'특별',n:'좌타 라인업 (타자 전원 좌타·스위치)',m:c=>c.type!=='B'||c.bh==='L'||c.bh==='S',ls:[]},
- ...FA_LINKS.map(([p,a,b])=>({k:'F:'+p,g:'FA 이적',n:`${p} (${a}·${b})`,m:c=>c.line===a||c.line===b,ls:[a,b],s:p,q:{[a]:10,[b]:10}}))];
+ ...FA_LINKS.map(([p,a,b,by])=>({k:'F:'+p,g:'FA 이적',n:`${p} (${a}·${b})`,m:c=>c.line===a||c.line===b,ls:[a,b],s:p,sb:by||null,q:{[a]:10,[b]:10}}))];
 const FX_T_BY=Object.fromEntries(FX_TARGETS.map(t=>[t.k,t]));
 const CH_WILD=1; // 커리어하이: 연도 무관으로 단일연도 인원에 넣을 수 있는 장수
 const EX_MAX={B:1,P:1},exCount=ids=>{const n={B:0,P:0};for(const id of ids){const c=byId[baseId(id)];if(c&&c.v==='EX')n[c.type]++}return n},
@@ -361,10 +361,10 @@ function teamColor(cards,sel,bench){
   {const yy=yk[0];if(yy){const n=yy[1];if(n>=25)add(mk('Y','S','단일연도',tname(yy[0]),5,4));else if(n>=20)add(mk('Y','A','단일연도',tname(yy[0]),4,3));else if(n>=12)add(mk('Y','B','단일연도',tname(yy[0]),0,0,{ctl:2,men:2}))}}
   for(const l in byLine){const a=byLine[l];if(a.length>=2&&a[0][1]>=9&&a[1][1]>=9&&a[0][1]+a[1][1]>=25)add(mk('Y','A','연도 듀얼',`${a[0][0].split(' ')[0]}+${a[1][0].split(' ')[0]} ${lname(l)}`,3,3,{men:2}))}
   if(m1>=25)add(mk('F','A','단일구단',lname(l1),3,cost>=125?3:2));else if(m1>=15)add(mk('F','B','단일구단',lname(l1),0,0,{fnd:2,men:2}));
-  // 이름 붙은 라이벌(A): 두 구단 각 8명 이상, 합계 20명 이상. 그 외 두 구단 조합은 일반 라이벌 듀얼(B)
-  {const nm=new Set(cards.map(c=>c.name));for(const [p,a,b] of FA_LINKS)if(nm.has(p)&&(lc[a]||0)>=10&&(lc[b]||0)>=10&&lc[a]+lc[b]>=25)add(mk('F','A','FA 이적: '+p,`${lname(a)}+${lname(b)}`,3,3,{men:2}))}
-  for(const [a,b,n] of RIVALS)if((lc[a]||0)>=10&&(lc[b]||0)>=10&&lc[a]+lc[b]>=25)add(mk('F','A',n,`${lname(a)}+${lname(b)}`,3,3,{men:2}));
-  if(ln.length>=2&&ln[0][1]>=10&&ln[1][1]>=10&&ln[0][1]+ln[1][1]>=25&&!all.some(x=>x.fam==='F'&&x.g==='A'&&x.name!=='단일구단'))add(mk('F','B','라이벌 듀얼',`${lname(ln[0][0])}+${lname(ln[1][0])}`,0,0,{pow:2,men:2}));
+  // 이름 붙은 라이벌(2026-12-17 SJ: S칸, 4/3+정신력2): 두 구단 각 10명 이상, 합계 25명 이상. 그 외 두 구단 조합은 일반 라이벌 듀얼(B)
+  {for(const [p,a,b,by] of FA_LINKS)if(cards.some(c=>c&&c.name===p&&(c.line===a||c.line===b)&&(!by||c.b===by))&&(lc[a]||0)>=10&&(lc[b]||0)>=10&&lc[a]+lc[b]>=25)add(mk('F','S','FA 이적: '+p,`${lname(a)}+${lname(b)}`,4,3,{men:2}))}
+  for(const [a,b,n] of RIVALS)if((lc[a]||0)>=10&&(lc[b]||0)>=10&&lc[a]+lc[b]>=25)add(mk('F','S',n,`${lname(a)}+${lname(b)}`,4,3,{men:2})) /* 2026-12-17 SJ: 라이벌 더비 A→S, 4/3+정신력2 */;
+  if(ln.length>=2&&ln[0][1]>=10&&ln[1][1]>=10&&ln[0][1]+ln[1][1]>=25&&!all.some(x=>x.fam==='F'&&(x.g==='A'&&x.name!=='단일구단'||x.g==='S'&&(RIVALS.some(r=>r[2]===x.name)||x.name.startsWith('FA 이적:')))))add(mk('F','B','라이벌 듀얼',`${lname(ln[0][0])}+${lname(ln[1][0])}`,0,0,{pow:2,men:2}));
   // 2026-11-27(SJ): 지역 효과는 구단 연고지가 아니라 선수 출신 지역(c.reg, 고교 기준). 1군 25명 중 같은 출신 6명 이상이면 B, 보너스는 그 출신 선수에게만
   {const m={};for(const c of cards)if(c.reg){(m[c.reg]=m[c.reg]||new Set()).add(c.pk)}const r=Object.entries(m).map(([k,v])=>[k,v.size]).sort((a,b)=>b[1]-a[1])[0];
    if(r&&r[1]>=BQ.reg){const x=mk('E','B','출신 지역',`${r[0]} 출신 ${r[1]}명 · 해당 선수만`,0,0,{men:2,spd:2});x.only='reg:'+r[0];add(x)}}
@@ -401,7 +401,7 @@ function teamColor(cards,sel,bench){
   if(l1){nr('A','단일구단',lname(l1),25-m1);nr('B','단일구단',lname(l1),15-m1)}
   if(ln[1])nr('B','라이벌 듀얼',`${lname(ln[0][0])}+${lname(ln[1][0])}`,sh(ln[0][1],ln[1][1],10,10,25));
   if(l1&&byLine[l1]&&byLine[l1][1]){const a=byLine[l1];nr('A','연도 듀얼',`${a[0][0].split(' ')[0]}+${a[1][0].split(' ')[0]} ${lname(l1)}`,sh(a[0][1],a[1][1],9,9,25))}
-  {const r=best(RIVALS.map(([a,b,n])=>({n,d:`${lname(a)}+${lname(b)}`,p:Math.min(lc[a]||0,lc[b]||0),k:sh(lc[a]||0,lc[b]||0,10,10,25)})));if(r)nr('A',r.n,r.d,r.k)}
+  {const r=best(RIVALS.map(([a,b,n])=>({n,d:`${lname(a)}+${lname(b)}`,p:Math.min(lc[a]||0,lc[b]||0),k:sh(lc[a]||0,lc[b]||0,10,10,25)})));if(r)nr('S',r.n,r.d,r.k)}
   {const r=best(LINE_UNIONS.map(([n,ls,mn,lb])=>({n,d:lb||ls.map(lname).join('+'),p:ls.filter(l=>lc[l]).length>=2?1:0,k:Math.max(25-ls.reduce((x,l)=>x+(lc[l]||0),0),ls.reduce((x,l)=>x+Math.max(0,(mn||1)-(lc[l]||0)),0))})));if(r)nr('A',r.n,r.d,r.k)}
   {const r=best(ERA_SETS.map(([n,l,y0,y1,need,lb])=>({n,d:`${y0}~${y1} ${lb||lname(l)}`,p:cards.filter(c=>c&&c.line===l&&c.year>=y0&&c.year<=y1).length,k:need-cards.filter(c=>c&&(any(c)||c.line===l&&(chW.has(c)||c.year>=y0&&c.year<=y1))).length})));if(r)nr('S',r.n,r.d,r.k)}
   {const r=best(AGAIN_SETS.map(a=>{const c=againCount(a,cards);return {n:againName(a[0],a[2]),p:c,k:AGAIN_NEED-c}}));if(r)nr('S',r.n,'우승년도',r.k)}

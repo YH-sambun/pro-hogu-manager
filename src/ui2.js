@@ -460,8 +460,8 @@ function tcRow(){const d=deckFx(),m=MG.find(x=>x.id===S.mgr)||MG[0];return `<div
 let FXCAT_=null;function fxCatalog(){if(FXCAT_)return FXCAT_;const L=[],e=(g,name,d,b,p,gx,side)=>{const x={g,name,d,b:side==='P'?0:b,p:side==='B'?0:p,gx:gx||{},side:side||null};x.txt=fxText(x);L.push(x)},ln=l=>lname(l); // 2026-12-03 SJ: 효과별 수치·계열(core2 teamColor와 같은 값). 고칠 때 둘 다
  e('S','단일연도','같은 연도·같은 구단 25명',5,4);e('A','단일연도','같은 연도·같은 구단 20명',4,3);e('B','단일연도','같은 연도·같은 구단 12명',0,0,{ctl:2,men:2});
  e('A','연도 듀얼','같은 구단 두 연도 각 9명 이상 · 합 25명',3,3,{men:2});e('A','단일구단','같은 구단 25명 · 코스트 125 이상이면 전체 +3',3,2);e('B','단일구단','같은 구단 15명',0,0,{fnd:2,men:2});
- for(const [a,b,n] of RIVALS)e('A',n,`${ln(a)}·${ln(b)} 각 10명 이상 · 합 25명`,3,3,{men:2});
- for(const [pl,a,b] of FA_LINKS)e('A','FA 이적: '+pl,`${pl} 카드 + ${ln(a)}·${ln(b)} 각 10명 이상 · 합 25명`,3,3,{men:2});
+ for(const [a,b,n] of RIVALS)e('S',n,`${ln(a)}·${ln(b)} 각 10명 이상 · 합 25명`,4,3,{men:2});
+ for(const [pl,a,b] of FA_LINKS)e('S','FA 이적: '+pl,`${pl}(${ln(a)}·${ln(b)} 시절) 카드 필수 + ${ln(a)}·${ln(b)} 각 10명 이상 · 합 25명`,4,3,{men:2});
  e('B','라이벌 듀얼','아무 두 구단 각 10명 이상 · 합 25명',0,0,{pow:2,men:2});
  for(const [n,ls,mn,lb] of LINE_UNIONS)e('A',n,`${lb||ls.map(ln).join('·')} 합 25명 · 구단마다 ${mn||1}명 이상`,3,3,{fnd:1});
  for(const [n,l,y0,y1,need,lb,men] of ERA_SETS)e('S',n,`${y0}~${y1} ${lb||ln(l)} ${need}명${men?` · 정신력 +${men}`:''}`,3,3);
@@ -761,7 +761,7 @@ let REC_ALL=0;function recommendAll(fx,year,team){const keep=S.recF;S.recF={...R
 // FA 이적 목표: 그 선수(t.s)가 주전에 없으면 같은 자리에 설 수 있는 가장 약한 주전과 바꿔 넣음(코스트 상한 안에서)
 function recStar(r,t){if(t&&t.must){for(const e of t.must){const [n,y]=e.split(':'),nm=n.split('@')[0];r=recStar(r,{s:nm,m:t.mhit?c=>t.mhit(c,e):c=>t.m(c)&&(!y||c.year===+y),keep:new Set(t.must.map(e=>e.split(/[:@]/)[0]))})}return r}if(!t||!t.s)return r;const ids=[...r.lu.map(x=>x[1]),...r.rot,...r.pen].filter(Boolean);if(ids.some(id=>byId[id]&&(byId[id].on||byId[id].name)===t.s&&t.m(byId[id])))return r;
  const sl=[...r.lu.map((x,i)=>['lu',i]),...r.rot.map((x,i)=>['rot',i]),...r.pen.map((x,i)=>['pen',i])],get=([k,i])=>k==='lu'?r.lu[i][1]:r[k][i],set=([k,i],id)=>{if(k==='lu')r.lu[i][1]=id;else r[k][i]=id};
- const room=recRoom(r),C=CARDS.filter(c=>(c.on||c.name)===t.s&&t.m(c)&&c.v!=='EX').sort((a,b)=>b.ovr-a.ovr);
+ const room=recRoom(r),C=CARDS.filter(c=>(c.on||c.name)===t.s&&t.m(c)&&(!t.sb||c.b===t.sb)&&c.v!=='EX').sort((a,b)=>b.ovr-a.ovr);
  for(const c of C)for(const s of sl.filter(s=>{const o=byId[get(s)];return o&&o.type===c.type&&o.v!=='EX'&&!(t.keep&&t.keep.has(o.on||o.name))&&c.cost<=o.cost+room(s)&&(s[0]==='lu'?canPos(c,r.lu[s[1]][0]):s[0]==='rot'?c.pos==='SP':true)}).sort((a,b)=>byId[get(a)].ovr-byId[get(b)].ovr)){const o=byId[get(s)];if(t.q&&t.q[o.line]&&o.line!==c.line)continue;set(s,c.id);r.bench=r.bench.filter(id=>!id||(byId[id].on||byId[id].name)!==t.s);return r}
  return r}
 // 계보별 최소 인원(t.q)이 모자라면 벤치 포함 25명 중(2026-11-26 SJ: 팀컬러 25명 기준) 남는 계보의 낮은 능력 선수를 같은 자리에 설 수 있는 부족 계보 선수로 바꿈(코스트 상한 안에서)
