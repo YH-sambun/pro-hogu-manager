@@ -234,7 +234,7 @@ async function preload(){if(!('caches' in window)){ON.pre={err:'이 브라우저
   await Promise.all(Array.from({length:6},async()=>{while(i<L.length)await one(L[i++])}));P.run=0;try{localStorage.setItem(KEY+'-pre',String(Date.now()))}catch(e){}tick()}
 function preHTML(){const P=ON.pre,t=+(localStorage.getItem(KEY+'-pre')||0);
   return `<div class="btns" style="margin-top:8px"><button class="ghost" data-a="o-pre" ${P&&P.run?'disabled':''}>사진 미리 받기</button><span class="mini">${P&&P.err?esc(P.err):P&&P.run?`받는 중 ${P.done}/${P.total}`:P?`완료 · 새로 ${P.done-P.skip-P.fail}장, 이미 있음 ${P.skip}장${P.fail?`, 실패 ${P.fail}장`:''}`:t?`마지막으로 받은 때 ${new Date(t).toLocaleDateString('ko-KR')}`:'기본 선수 사진을 한 번에 받아 두면 이후 접속 때는 다시 받지 않음(와이파이 권장)'}</span></div>`}
-async function oAct(a,b){const F=fb(),u=ON.user;ON.msg='';
+async function oAct(a,b){if(a==='o-pick'){S.onOpp=b.dataset.u;render();return}const F=fb(),u=ON.user;ON.msg='';
   try{
   if(a==='o-login'){await F.signInWithPopup(F.auth,new F.GoogleAuthProvider());return}
   if(a==='o-logout'){await F.signOut(F.auth);return}
@@ -305,16 +305,17 @@ function vOnline(){useMode('on');
   const head=`<section class="ofc"><div class="ofhead"><h2>친구 리그</h2><span class="pill">${pill}</span>${tb}</div>${ON.msg?`<div class="toast">${esc(ON.msg)}</div>`:''}</section>`;
   if(o[0]==='lu')return head+vLineup();
   const gate=!F?`<section class="band"><p>친구 리그는 배포본에서만 열림. 미리보기에서는 라인업만 편집 가능.</p>${preHTML()}</section>`
-    :!ON.user?`<section class="band"><p>Google 로그인 후 친구와 리그를 만들고 서로의 라인업에 도전.</p><button class="big" data-a="o-login">Google로 로그인</button>${preHTML()}</section>`:'';
+    :!ON.user?`<section class="band"><p>Google 로그인 후 친구와 리그를 만들고 서로의 라인업에 도전.</p>${S.work?'<button class="big" data-a="o-login">Google로 로그인</button>':''}${preHTML()}</section>`:'';
   const info=`<section class="band"><div class="tools"><h3 style="margin:0">계정</h3><span class="mini">${esc(myName())} · ${esc(ON.sync||'')}</span><button data-a="o-save">지금 클라우드 저장</button><button data-a="o-logout" class="ghost">로그아웃</button></div>${preHTML()}
    <div class="cols" style="margin-top:10px"><div><h3>리그 만들기</h3><div class="btns"><input id="oln" maxlength="20" placeholder="리그 이름" aria-label="리그 이름"><button data-a="o-create">만들기</button></div></div>
    <div><h3>코드로 참가</h3><div class="btns"><input id="olc" maxlength="6" placeholder="6자리 코드" aria-label="리그 코드"><button data-a="o-join">참가</button></div></div></div>
    ${ON.leagues.length?`<h3 style="margin-top:12px">참가 중인 리그</h3><div class="btns">${ON.leagues.map(l=>`<button data-a="o-sel" data-l="${esc(l.id)}" class="${l.id===ON.cur?'big':'ghost'}">${esc(l.name)}</button>`).join('')}</div>`:'<p class="mini">참가한 리그 없음</p>'}
    ${L?`<p class="mini" style="margin-top:10px">${esc(L.name)} · 참가 코드 <b>${esc(L.code)}</b> · ${L.members.length}명 · 도전한 쪽 원정 · 컨디션은 내 팀만 · 승 300 · 무 150 · 패 100 코인</p>`:''}</section>`;
-  if(gate)return head+(o[0]==='lg'||o[0]==='ofc'?gate:`<section class="band"><p class="note">로그인 후 사용</p></section>`);
+  const wait=(t,r)=>S.work||o[0]!=='ofc'?'':stage({a:t})+abar(homeLeft(),[['disabled','결과만 보기'],r]);
+  if(gate)return head+wait('친구 리그',F?['data-hk="1" data-a="o-login"','로그인']:['disabled','경기하기'])+(o[0]==='lg'||o[0]==='ofc'?gate:`<section class="band"><p class="note">로그인 후 사용</p></section>`);
   if(o[0]==='lg')return head+info;
   const noL=`<section class="band"><p class="note">참가한 리그 없음 · <button class="ghost" data-a="lgtab" data-g="on" data-k="lg">리그 정보</button>에서 만들기·참가</p></section>`;
-  if(!L)return head+noL;
+  if(!L)return head+wait('참가 전',['data-hk="1" data-a="lgtab" data-g="on" data-k="lg"','리그 참가'])+noL;
   if(ON.loadedL!==L.id){ensureLeague();return head+`<section class="band"><p class="note">${esc(L.name)} 리그 불러오는 중…</p></section>`}
   const tname2=u=>{const t=ON.teams[u];return esc(t?t.name+' ('+t.owner+')':(L.memberNames||{})[u]||'?')};
   const chal=u=>`<button data-a="o-play" data-u="${esc(u)}" title="5판 3선승 · 마지막 경기 하이라이트">하이라이트</button><button class="ghost" data-a="o-quick" data-u="${esc(u)}" title="5판 3선승 결과만">결과만</button>`;
@@ -324,9 +325,12 @@ function vOnline(){useMode('on');
   if(o[0]==='sc')return head+full;
   if(o[0]==='st'){const RL=onRecL(L);return head+recordsHTML(RL&&Object.keys(RL.ps).length?RL:null,()=>`<section class="band"><h3>최근 경기</h3><div class="res">${games(8)}</div></section>`+myTeamHTML(null,'on'))+(RL&&Object.keys(RL.ps).length?'':'<p class="note" style="margin:8px 4px">선수 기록은 이번 업데이트 이후 치른 친선전부터 쌓임</p>')}
   const mt=ON.teams[me],opp=tbl.filter(x=>x.u!==me&&ON.teams[x.u]);
-  return head+`<section class="ofc"><div class="ofg">
+  const cu=opp.find(x=>x.u===S.onOpp)||opp[0],ck=cu?tbl.indexOf(cu)+1:0,rt=(k,x)=>`${k||'-'}위 <i></i>${x.w||0}승 ${x.l||0}패`,onn=u=>esc((ON.teams[u]||{}).name||'?');
+  const stg=S.work?'':stage({a:esc(S.team.name),as:rt(rk,my),b:cu?onn(cu.u):'상대 없음',bs:cu?rt(ck,cu):'',t:`${esc(L.name)} · 5판 3선승`})+abar(homeLeft('data-a="lgtab" data-g="on" data-k="sc"'),[[cu?`data-hk="2" data-a="o-quick" data-u="${esc(cu.u)}"`:'disabled','결과만 보기'],[cu?`data-hk="1" data-a="o-play" data-u="${esc(cu.u)}"`:'disabled','경기하기']]);
+  const pick=u=>S.work?chal(u):`<button class="${cu&&cu.u===u?'':'ghost'}" data-a="o-pick" data-u="${esc(u)}" aria-pressed="${!!(cu&&cu.u===u)}">상대로</button>`;
+  return head+stg+`<section class="ofc"><div class="ofg">
    <div class="ofp"><h3>내 팀</h3><table class="oft"><tr><td>순위</td><td><b>${rk||'-'}위</b> <small>${my.w||0}승 ${my.l||0}패${my.d?' '+my.d+'무':''}</small></td></tr><tr><td>등록 라인업</td><td>${mt?`평균 ${mt.ovr} · 코스트 ${mt.cost}`:'미등록'}${mt&&mt.lu&&(()=>{try{return validateT(JSON.parse(mt.lu)).length}catch(e){return 0}})()?' <b style="color:#ff8a7a">· 규칙이 바뀌어 재등록 필요</b>':''}</td></tr><tr><td>득실</td><td>${my.rs||0} / ${my.ra||0}</td></tr></table><div class="tools" style="margin-top:8px"><button class="playb" data-a="o-reg">내 라인업 등록/갱신</button></div></div>
-   <div class="ofp"><h3>도전 상대 <small>5판 3선승</small></h3>${opp.length?`<table class="oft">${opp.slice(0,5).map(x=>`<tr><td>${tname2(x.u)} <small>${x.w}승 ${x.l}패</small></td><td><div class="btns">${chal(x.u)}</div></td></tr>`).join('')}</table>`:'<p class="note">라인업 등록한 상대 없음</p>'}</div>
+   <div class="ofp"><h3>도전 상대 <small>5판 3선승</small></h3>${opp.length?`<table class="oft">${opp.slice(0,S.work?5:20).map(x=>`<tr><td>${tname2(x.u)} <small>${x.w}승 ${x.l}패</small></td><td><div class="btns">${pick(x.u)}</div></td></tr>`).join('')}</table>`:'<p class="note">라인업 등록한 상대 없음</p>'}</div>
    <div class="ofp"><h3>최근 경기</h3><div class="res">${games(5)}</div></div>
    <div class="ofp"><h3>순위</h3><table class="tbl ofst"><thead><tr><th></th><th class="l">구단</th><th>승</th><th>패</th><th>승률</th></tr></thead><tbody>${tbl.map((x,k)=>`<tr class="${x.u===me?'me':''}"><td>${k+1}</td><td class="l">${tname2(x.u)}</td><td>${x.w}</td><td>${x.l}</td><td>${f3(x.pct)}</td></tr>`).join('')}</tbody></table></div>
    <div class="ofp"><h3>리그 정보</h3><p style="margin:0">${esc(L.name)} · 참가 코드 <b>${esc(L.code)}</b> · ${L.members.length}명</p><p class="mini">도전한 쪽 원정 · 컨디션은 내 팀만 · 승 300 · 무 150 · 패 100 코인</p></div>
