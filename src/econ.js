@@ -232,7 +232,19 @@ function equip(S,u,cardId,byId){const it=(S.eq||[]).find(x=>x.u===u),c=byId[card
   it.on=cardId;return {ok:true,bonus:eqBonus(it,c)}}
 function unequip(S,u){const it=(S.eq||[]).find(x=>x.u===u);if(it)it.on=null;return {ok:!!it}}
 // 카드에 끼운 장비 합계 {stat:+v}. 엔진이 능력치에 더할 때 사용
-function cardEq(S,cardId,byId){const o={},c=byId[cardId];for(const it of S.eq||[])if(it.on===cardId){const b=eqBonus(it,c);if(b)o[b.stat]=(o[b.stat]|0)+b.v}return o}
+function eqOnly(S,cardId,byId){const o={},c=byId[cardId];for(const it of S.eq||[])if(it.on===cardId){const b=eqBonus(it,c);if(b)o[b.stat]=(o[b.stat]|0)+b.v}return o}
+// 장비 + 카드 강화. 화면 막대·경기·친구 리그가 모두 이 값을 씀
+function cardEq(S,cardId,byId){const o=eqOnly(S,cardId,byId);for(const k of enhOf(S,cardId))o[k]=(o[k]|0)+1;return o}
+// ── 카드 강화(SJ 2026-12-25) ─────────────────────────────────
+// 같은 선수(연도·구단 무관, c.pk) 카드 1장 → 2장 → 3장을 써서 단계마다 고른 능력치 +1, 3강까지 합계 +3. 실패·하락 없음, 코스트 그대로
+// S.enh[카드 id]=['con','pow',…] (길이 = 단계, 값 = 그 단계에 올린 능력치)
+const ENH_MAX=3,enhOf=(S,id)=>(S.enh||{})[id]||[];
+function enhance(S,byId,id,k,mats){const c=byId[id],L=enhOf(S,id),use={};if(!c||!((S.owned[id]|0)>0))return {err:'없는 카드'};
+  if(L.length>=ENH_MAX)return {err:'강화 끝난 카드'};if(!c.r||c.r[k]==null)return {err:'능력치 선택'};if(mats.length!==L.length+1)return {err:`재료 ${L.length+1}장 선택`};
+  for(const m of mats){if(!byId[m]||byId[m].pk!==c.pk)return {err:'같은 선수만 재료로 사용'};use[m]=(use[m]|0)+1}
+  for(const m in use)if((S.owned[m]|0)-use[m]<(m===id||enhOf(S,m).length?1:0))return {err:'재료 부족'};
+  for(const m in use){S.owned[m]-=use[m];if(S.owned[m]<=0){delete S.owned[m];(S.gone=S.gone||{})[m]=Date.now()}}
+  S.enh={...(S.enh||{}),[id]:[...L,k]};return {lv:L.length+1}}
 // ── 미션 챕터(OOTP식) ─────────────────────────────────────────
 // 구단 계보마다 챕터 1개, 미션 ★1~★5. 미션 3개 → 그 구단 EX 확정권, 5개 → 영구결번 카드(v:'RN', mx) 1장 + 전설 장비. 챕터 재완료는 없음
 // 챕터 3개 완료 → 레전드 선택권, 전부 → 명예의 전당 보상(첫 완료 기준 S.msFin). 진행 기록 S.ms[챕터id]={cyc,m1:시각,...,mid,fin}
@@ -276,7 +288,7 @@ function missionCheck(S){const out=[];for(const ch of CHAPTERS)for(const mid of 
 function missionSubmit(S,line,ids){const ch=CHAPTERS.find(c=>c.line===line);if(!ch)return {err:'없는 챕터'};S.ms=S.ms||{};const st=S.ms[ch.id]=S.ms[ch.id]||{};
   if(st.m3)return {err:'이미 완료한 미션'};const last=S.opt&&S.opt.submitLast,use={};
   for(const id of ids){const c=CARDS_.find(x=>x.id===id);if(!c||c.line!==line||c.cost<7)return {err:'그 구단 7코스트 이상 카드만 제출 가능'};if(c.mx)return {err:'영구결번·국가대표 카드는 제출 불가'};use[id]=(use[id]|0)+1}
-  for(const id in use){const keep=last?0:1;if((S.owned[id]|0)-use[id]<keep)return {err:last?'보유 장수 초과':'중복 카드만 제출 가능 (옵션에서 마지막 1장 제출 허용 가능)'}}
+  for(const id in use){const keep=last&&!enhOf(S,id).length?0:1; /* 강화한 카드의 마지막 1장은 제출하지 않음 */if((S.owned[id]|0)-use[id]<keep)return {err:last?'보유 장수 초과':'중복 카드만 제출 가능 (옵션에서 마지막 1장 제출 허용 가능)'}}
   const room=msReq(st.cyc|0).m3-(st.sub|0);let n=0;for(const id in use){const k=Math.min(use[id],room-n);if(k<=0)break;S.owned[id]-=k;if(S.owned[id]<=0){delete S.owned[id];(S.gone=S.gone||{})[id]=Date.now()}n+=k} /* gone: 합성·제출로 다 쓴 카드 기록(기기 합칠 때 진짜로 쓴 것만 0으로) */
   st.sub=(st.sub|0)+n;const out=[];if(st.sub>=msReq(st.cyc|0).m3)msDone(S,ch,'m3',out);return {used:n,have:st.sub,out}}
 // ★4: 리그 우승 때 모드 쪽에서 호출(주간 리그 1위·연도별 리그 한국시리즈 우승). lineupCards = 1군 카드 객체 배열
@@ -314,6 +326,6 @@ function migrate(S){if(S.pt==null){S.pt=S.coins|0;delete S.coins}S.tix=S.tix||{}
   S.dexDone=S.dexDone||{};return S}
 
 const ECON={tierMul,LEAGUE,WIN,POST,leagueGame,leagueEnd,leaguePost,CHAL,challenge,TITLES,TITLE_PT,MVP_PT,titleBonus,AWARD_PT,seasonAwards,PRED,predOffer,predSettle,yearGame,yearLeague,W,PACKS,PITY,FLOOR,pityTick,blockGrades,tcGrades,TIX,DISMANTLE,buyCards,useTicket,dismantle,wpick,
-  DEX,buildSets,get SETS(){return SETS},get SET_BY(){return SET_BY},setsOf:id=>IN_SETS[id]||[],setProgress,dexHas,gain,grant,rwText,migrate,DAILY,login,mission,CAP,capped,PRED_CAP,predCapped,redeem,MS_DEF,MS_META,buildMissions,get CHAPTERS(){return CHAPTERS},msProg,msText,msReq,msCyc,missionCheck,missionSubmit,missionLeague,isMissionOnly,buildNat,get NATS(){return NATS},natProg,natCheck,SPM,spmProg,spmCheck,EQ_KIND,EQ_SLOTS,EQ_G,EQ_BASE,mkEquip,eqName,eqBonus,equip,unequip,cardEq,STUDY,STUDY_BY,RUSH,studyFee,studyRoll,studyOdds,canStudy,abResetFee,rushFee,pay,setRnd:f=>{rnd=f}};
+  DEX,buildSets,get SETS(){return SETS},get SET_BY(){return SET_BY},setsOf:id=>IN_SETS[id]||[],setProgress,dexHas,gain,grant,rwText,migrate,DAILY,login,mission,CAP,capped,PRED_CAP,predCapped,redeem,MS_DEF,MS_META,buildMissions,get CHAPTERS(){return CHAPTERS},msProg,msText,msReq,msCyc,missionCheck,missionSubmit,missionLeague,isMissionOnly,buildNat,get NATS(){return NATS},natProg,natCheck,SPM,spmProg,spmCheck,EQ_KIND,EQ_SLOTS,EQ_G,EQ_BASE,mkEquip,eqName,eqBonus,equip,unequip,cardEq,eqOnly,ENH_MAX,enhOf,enhance,STUDY,STUDY_BY,RUSH,studyFee,studyRoll,studyOdds,canStudy,abResetFee,rushFee,pay,setRnd:f=>{rnd=f}};
 if(typeof module!=='undefined'&&module.exports)module.exports=ECON;else root.ECON=ECON;
 })(typeof window!=='undefined'?window:globalThis);

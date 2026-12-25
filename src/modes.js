@@ -19,8 +19,8 @@ const H9=9*36e5;
 function wkStart(t){const d=new Date((t||Date.now())+H9),day=(d.getUTCDay()+6)%7;return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-day)-H9}
 const md=t=>{const d=new Date(t+H9);return `${d.getUTCMonth()+1}/${d.getUTCDate()}`};
 const wkLabel=w=>`${md(w)}~${md(w+2*864e5)} (정규 ${md(w)}~${md(w+864e5)} · 포스트시즌 ${md(w+2*864e5)})`;
-// 3일 주기: 2026-11-23(월) KST 0시부터 3일 단위
-const CY_D=3,CY0=Date.UTC(2026,10,23)-H9,cyStart=t=>{t=t||Date.now();return CY0+Math.floor((t-CY0)/(CY_D*864e5))*CY_D*864e5},poOpen=s=>Date.now()>=s.wk+2*864e5;
+// 3일 주기: 2026-11-23(월) KST 0시부터 3일 단위. 2026-12-25 이후 새로 시작한 사람은 시작한 날이 1일차(S.cyOff = 0~2일 밀기) → 첫 시즌이 늘 1경기부터. 예전 저장에는 cyOff가 없어 그대로
+const CY_D=3,CY0=Date.UTC(2026,10,23)-H9,cyStart=t=>{t=t||Date.now();const b=CY0+((S&&S.cyOff)|0)*864e5;return b+Math.floor((t-b)/(CY_D*864e5))*CY_D*864e5},poOpen=s=>Date.now()>=s.wk+2*864e5;
 // --- 공통: 리그 표·대진 ---
 const teamOf=(i,L)=>i===0?userT(L||S.season):(L||S.season).teams[i];
 const tname=(i,L)=>i===0?S.team.name:(L||S.season).teams[i].name;
@@ -82,7 +82,7 @@ function accStats(L,pr,g){const P=L.ps=L.ps||{},rec=(t,c)=>P[t+'|'+c.id]=P[t+'|'
       // 기록실 확장(SJ 2026-11-29): 득점·삼진·출장·연속 안타·최근 5경기
       r.run=(r.run||0)+(b.r||0);r.bk=(r.bk||0)+(b.k||0);r.g=(r.g||0)+1;if(b.ab+b.bb>0){if(b.h>0){r.hs=(r.hs||0)+1;if(r.hs>(r.hsx||0))r.hsx=r.hs}else if(b.ab>0)r.hs=0}
       r.rb=[...(r.rb||[]),[b.ab,b.h,b.hr,b.rbi,b.bb]].slice(-5)}
-    for(const x of g.px[s]){const r=rec(t,x.c);r.outs+=x.outs;r.er+=x.r;r.so+=x.k;
+    for(const x of g.px[s]){const r=rec(t,x.c);r.outs+=x.outs;r.er+=x.er??x.r;r.so+=x.k;
       r.pg=(r.pg||0)+1;if(x.starter)r.gs=(r.gs||0)+1;r.ph=(r.ph||0)+(x.h||0);r.pbb=(r.pbb||0)+(x.bb||0);r.phr=(r.phr||0)+(x.hr||0);
       r.rp=[...(r.rp||[]),[x.outs,x.r,x.k,(x.h||0)+(x.bb||0)]].slice(-5)}}
   if(g.res>=0){const lp=g.px[1-g.res].slice().sort((a,b)=>b.r-a.r||(b.starter?1:0)-(a.starter?1:0))[0];if(lp){const r=rec(pr[1-g.res],lp.c);r.l=(r.l||0)+1}}
@@ -202,7 +202,7 @@ function startGame(auto,mode){mode=mode||'lg';useMode(mode==='yl'?'yl':'lg');con
   simAll(G);if(auto)endGame();else{G.hl=1;location.hash='game';render()}}
 const go=h=>{if(location.hash!=='#'+h)location.hash=h;else render()};
 function endGame(){if(G.mode==='yl')ylFinish();else finishRound()}
-function finishRound(){const s=S.season;let msg;
+function finishRound(){const s=S.season;let msg;tutDone('g');
   if(s.po){const x=lgPoSer(s),res=x?lgPoGame(s,x,G):null;msg=userReward(res,'lg',s.tier)+lgPoTick(s)}
   else{const res=lgPlay(s,G);msg=userReward(res,'lg',s.tier);if(s.round>=s.sched.length)msg+=lgClose(s)+(poOpen(s)?lgPoTick(s):'')}
   S.last=s.last;S.toast=msg;rollCond();G=null;save();go('season')}
@@ -217,14 +217,17 @@ function ylSlots(t){const k=t+H9,d=Math.floor(k/864e5),m=Math.floor((k-d*864e5)/
 function ylNextAt(t){const k=t+H9,d=Math.floor(k/864e5),m=(k-d*864e5)/6e4;let nm=m<YL_FROM?YL_FROM:YL_FROM+(Math.floor((m-YL_FROM)/YL_STEP)+1)*YL_STEP,dd=d;if(nm>YL_TO){dd++;nm=YL_FROM}return dd*864e5+nm*6e4-H9}
 function schedYL(n){const m=n%2?n+1:n,base=rr(m),reps=Math.max(1,Math.round(YL_GAMES/(n-1))),out=[];for(let r=0;r<reps;r++)out.push(...(r%2?base.map(x=>x.map(p=>[p[1],p[0]])):base));return out}
 // 내 경기 기록 보관(최근 20경기): 라인스코어·박스스코어·하이라이트
-function recGame(L,g,pr,tag){const B=s=>Object.values(g.bx[s]).map(b=>[b.c.name,b.pos,b.ab,b.h,b.hr,b.rbi,b.r,b.bb,b.k,b.sb,b.a||0,b.e||0]),P=s=>g.px[s].map(p=>[p.c.name,p.outs,p.h,p.r,p.bb,p.k]);
+// 박스스코어 한 팀 표(SJ 2026-12-25): 방금 경기 창과 지난 경기 기록이 같은 표를 씀. 2루타·3루타·도루는 있을 때만 표 아래 한 줄. 예전 저장 경기에 없는 값은 '-'
+const bxB=b=>[b.c.name,b.pos,b.ab,b.h,b.hr,b.rbi,b.r,b.bb,b.k,b.sb,b.a||0,b.e||0,b.d2||0,b.d3||0],bxP=p=>[p.c.name,p.outs,p.h,p.r,p.bb,p.k,p.np||0,p.hr||0,p.er??p.r];
+function bxTbl(team,B,P){const nt=[['2루타',12],['3루타',13],['도루',9]].map(([n,i])=>[n,B.filter(b=>b[i]>0).map(b=>esc(b[0])+(b[i]>1?' '+b[i]:'')).join(', ')]).filter(x=>x[1]),d=v=>v??'-';
+  return `<table class="tbl bxt1"><thead><tr><th class="l">${esc(team)}</th><th>타수</th><th>안타</th><th>홈런</th><th>타점</th><th>득점</th><th>볼넷</th><th>삼진</th><th>보살</th><th>실책</th></tr></thead><tbody>${B.map(b=>`<tr><td class="l">${esc(b[0])} <small>${PK[b[1]]||b[1]}</small></td>${[2,3,4,5,6,7,8,10,11].map(i=>`<td>${b[i]}</td>`).join('')}</tr>`).join('')}</tbody></table>${nt.length?`<dl class="bxn">${nt.map(([n,t])=>`<div><dt>${n}</dt><dd>${t}</dd></div>`).join('')}</dl>`:''}
+   <table class="tbl bxt1"><thead><tr><th class="l">투수</th><th>이닝</th><th>투구</th><th>피안타</th><th>피홈런</th><th>볼넷</th><th>삼진</th><th>실점</th><th>자책</th></tr></thead><tbody>${P.map(p=>`<tr><td class="l">${esc(p[0])}</td><td>${Math.floor(p[1]/3)}.${p[1]%3}</td><td>${d(p[6])}</td><td>${p[2]}</td><td>${d(p[7])}</td><td>${p[4]}</td><td>${p[5]}</td><td>${p[3]}</td><td>${d(p[8])}</td></tr>`).join('')}</tbody></table>`}
+function recGame(L,g,pr,tag){const B=s=>Object.values(g.bx[s]).map(b=>[b.c.name,b.pos,b.ab,b.h,b.hr,b.rbi,b.r,b.bb,b.k,b.sb,b.a||0,b.e||0,...(b.d2||b.d3?[b.d2||0,b.d3||0]:[])]),P=s=>g.px[s].map(bxP);
   L.gl=[...(L.gl||[]),{n:tag||L.round+1,a:pr[0],h:pr[1],sc:g.sc,ln:g.line,ht:g.hits,bx:[B(0),B(1)],px:[P(0),P(1)],hl:hlOf(g,pr).log}].slice(-10)} /* 저장 용량: 최근 10경기만 보관(2026-11-30) */
-function gamesHTML(L){const G0=(L.gl||[]).slice().reverse();if(!G0.length)return '';const G=G0.slice(0,S.glLim||5); /* 최근 5경기만, 나머지는 더 보기(SJ 2026-11-30) */const ip=o=>`${Math.floor(o/3)}.${o%3}`;
-  return `<section class="band"><h3>내 경기 기록</h3>${G.map(x=>{const me=x.a===0?0:1,w=x.sc[me]>x.sc[1-me]?'승':x.sc[me]<x.sc[1-me]?'패':'무',n=Math.max(9,x.ln[0].length);
+function gamesHTML(L){const G0=(L.gl||[]).slice().reverse();if(!G0.length)return '';const G=G0.slice(0,S.glLim||5); /* 최근 5경기만, 나머지는 더 보기(SJ 2026-11-30) */return `<section class="band"><h3>내 경기 기록</h3>${G.map(x=>{const me=x.a===0?0:1,w=x.sc[me]>x.sc[1-me]?'승':x.sc[me]<x.sc[1-me]?'패':'무',n=Math.max(9,x.ln[0].length);
    return `<details class="gl"><summary class="glr"><b class="wl ${w==='승'?'w':w==='패'?'l':'d'}">${w}</b><span class="gn">${typeof x.n==='number'?x.n+'경기':esc(x.n)}</span><span class="ta${me===0?' me':''}">${esc(tname(x.a,L))}</span><span class="gs"><i class="${x.sc[0]>x.sc[1]?'hi':''}">${x.sc[0]}</i><em>:</em><i class="${x.sc[1]>x.sc[0]?'hi':''}">${x.sc[1]}</i></span><span class="th${me===1?' me':''}">${esc(tname(x.h,L))}</span><small class="ha">${me?'홈':'원정'}</small></summary>
    <div class="scroll"><table class="tbl ls"><thead><tr><th class="l"></th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join('')}<th>R</th><th>H</th></tr></thead><tbody>${[0,1].map(s=>`<tr><td class="l">${esc(tname(s?x.h:x.a,L))}</td>${Array.from({length:n},(_,i)=>`<td>${x.ln[s][i]??''}</td>`).join('')}<td><b>${x.sc[s]}</b></td><td>${x.ht[s]}</td></tr>`).join('')}</tbody></table></div>
-   ${(bt=>bxTabs(esc(tname(x.a,L)),esc(tname(x.h,L)),bt(0),bt(1),me===1))(s=>`<div class="scroll"><table class="tbl"><thead><tr><th class="l">${esc(tname(s?x.h:x.a,L))}</th><th>타수</th><th>안타</th><th>홈런</th><th>타점</th><th>득점</th><th>볼넷</th><th>삼진</th><th>도루</th><th>보살</th><th>실책</th></tr></thead><tbody>${x.bx[s].map(b=>`<tr><td class="l">${esc(b[0])} <small>${PK[b[1]]||b[1]}</small></td>${b.slice(2).map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>
-   <table class="tbl"><thead><tr><th class="l">투수</th><th>이닝</th><th>피안타</th><th>실점</th><th>볼넷</th><th>삼진</th></tr></thead><tbody>${x.px[s].map(p=>`<tr><td class="l">${esc(p[0])}</td><td>${ip(p[1])}</td>${p.slice(2).map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`)}
+   ${(bt=>bxTabs(esc(tname(x.a,L)),esc(tname(x.h,L)),bt(0),bt(1),me===1))(s=>`<div class="scroll">${bxTbl(tname(s?x.h:x.a,L),x.bx[s],x.px[s])}</div>`)}
    ${x.hl.length?`<ol class="glog">${x.hl.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}</details>`}).join('')}${G0.length>G.length?`<div class="tools" style="justify-content:center"><button class="ghost" data-a="glmore">더 보기 (${G0.length-G.length})</button></div>`:''}</section>`}
 // 내 선수 시즌 누적 기록(정규시즌, L.ps)
 function statsHTML(L){const P=Object.values(L.ps||{}).filter(r=>r.t===0);if(!P.length)return '';const nm=r=>esc((byId[baseId(r.id)]||{}).name||'?'),f3=v=>v.toFixed(3).replace(/^0/,'');

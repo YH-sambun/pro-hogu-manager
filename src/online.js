@@ -109,7 +109,8 @@ const goneOf=(a,b)=>{const g={},t0=Date.now()-30*864e5;for(const o of [a,b])for(
 // 카드별 결과(abSt·abSum)는 합친 목록에서 그 카드의 가장 최근 결과, 이력(abHist)은 더 긴 쪽. 한쪽에만 있는 카드 결과는 남김
 const ABK=['ab','abSt','abSum','abHist'];
 // 연도별 리그 우승 기록·시즌 이력·국가대표 미션 완료(SJ 2026-12-14: 기기마다 클리어 여부가 바뀌는지): 지우는 일이 없는 기록이라 두 기기 값이 다르면 항상 합침
-const UNK={ylWon:(l,c)=>{const r={...(c||{})};for(const y in l||{})r[y]=Math.max(r[y]|0,l[y]|0);return r},
+const UNK={enh:(l,c)=>{const r={...(c||{})};for(const k in l||{})if(!r[k]||l[k].length>r[k].length)r[k]=l[k];return r}, // 카드 강화(SJ 2026-12-25): 단계가 내려가는 일이 없으므로 카드마다 더 높은 쪽
+ ylWon:(l,c)=>{const r={...(c||{})};for(const y in l||{})r[y]=Math.max(r[y]|0,l[y]|0);return r},
  ylHist:(l,c)=>{const mp=new Map();for(const x of [...(c||[]),...(l||[])])if(x)mp.set(x.t+'|'+x.year,x);return [...mp.values()].sort((a,b)=>(a.t||0)-(b.t||0)).slice(-40)},
  nat:(l,c)=>{const r={...(c||{})};for(const k in l||{})r[k]=r[k]?Math.min(r[k],l[k]):l[k];return r},
  // 미션 챕터 진행: 회차(cyc)가 높은 쪽, 같은 회차면 완료 표시는 합치고 제출 수(sub)·우승 수(lw)는 큰 값
