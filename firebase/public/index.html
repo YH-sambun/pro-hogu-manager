@@ -1097,6 +1097,13 @@ body:not(.xl) .modal{z-index:70}body:not(.xl) .modal.reveal{z-index:90}
 .cb-ab:disabled{opacity:.45;cursor:default}.cb-ab em{font:700 14px/20px var(--fh);padding:0 8px;border-radius:10px;background:#35463c;color:#fff}.cb-abl .cb-ab:first-child em{background:var(--acc);color:#1a0d03}
 .cb-ab:focus-visible,.cb-hib:focus-visible{outline:3px solid #fff;outline-offset:2px}
 body:not(.xl):has(.cb-abar){padding-bottom:var(--barh)}
+/* 아래 버튼 사선 모양(SJ 2026-12-25 1안). 글자는 그대로, 바탕(::before)만 기울임 */
+.cb-ab{position:relative;isolation:isolate;background:none!important;overflow:visible}
+.cb-ab::before{content:"";position:absolute;inset:0 6px;z-index:-1;transform:skewX(-14deg);border-radius:4px;background:#24332b;border-bottom:3px solid #4a6155}
+.cb-ab.pri::before{background:var(--acc);border-bottom-color:color-mix(in srgb,var(--acc) 62%,#000)}
+.cb-ab.pri span::after{content:"";display:inline-block;width:9px;height:9px;margin-left:12px;border:solid currentColor;border-width:3px 3px 0 0;transform:translateY(-1px) rotate(45deg)}
+@media(hover:hover){.cb-ab:not(.pri):not(:disabled):hover::before{background:#30443a}}
+@media(max-width:700px){.cb-ab::before{inset:0 3px;transform:skewX(-8deg)}.cb-abr .cb-ab:not(.pri){font-size:12.5px}.cb-ab.pri span::after{margin-left:8px}}
 /* 리그 화면: 탭 자리 고정 */
 body:not(.xl) .ofhead h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}body:not(.xl) .ofhead .lgtabs2{order:-1}body:not(.xl) .ofhead .pill{margin-left:auto}body:not(.xl):has(.cb-stg) .ofhead .pill{display:none}
 body:not(.xl):not(.showhelp) .help{display:none!important}
@@ -1116,7 +1123,7 @@ body:not(.xl)[data-v=game] .lg{position:relative;min-height:calc(100vh - 64px - 
 .cb-gres{position:absolute;left:0;right:0;top:27vh;text-align:center;text-shadow:0 3px 18px rgba(0,0,0,.8)}.cb-gres b{font:700 clamp(56px,8vw,104px)/1.1 var(--fb);letter-spacing:-.04em;color:#fff}.cb-gres b.w{color:var(--acc)}
 .cb-gdl{position:absolute;z-index:2;right:28px;bottom:16px;display:flex;flex-wrap:wrap;gap:0;max-width:calc(100% - 56px);padding:14px 26px;background:rgba(11,19,16,.86);border-radius:8px}.cb-gdl:empty{display:none}.cb-gdl>div:not(.btns)+div:not(.btns){margin-left:26px;padding-left:26px;border-left:1px solid #47534c}.cb-gdl small{font-size:13px;color:var(--sub)}.cb-gdl p{margin:0;display:flex;align-items:baseline;gap:14px}.cb-gdl b{font-size:24px;white-space:nowrap}.cb-gdl span{font-size:17px;white-space:nowrap}.cb-gdl .btns{flex:1 0 100%;margin-top:8px}
 .cb-grl{position:absolute;z-index:2;left:28px;bottom:16px;list-style:none;margin:0;width:min(420px,36vw);padding:12px 18px;background:rgba(11,19,16,.86);border-radius:8px;font-size:15px}.cb-grl:empty{display:none}.cb-grl li{padding:4px 0;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cb-grl li:first-child{color:#fff;font-weight:700}
-@media(max-width:1100px) and (min-width:701px){.cb-abar,body:not(.xl) #hdr{padding-left:16px!important;padding-right:16px!important}.cb-ab{padding:0 14px;min-width:0}.cb-abr .cb-ab{min-width:104px}.cb-ab.pri{min-width:150px}.cb-abl .cb-ab svg{display:none}body:not(.xl) #hdr{gap:0 12px!important}body:not(.xl) #hdr #nav a{padding:0 9px}.cb-grl{display:none}}
+@media(max-width:1100px) and (min-width:701px){.cb-abar,body:not(.xl) #hdr{padding-left:16px!important;padding-right:16px!important}.cb-ab{padding:0 14px;min-width:0}.cb-abr .cb-ab{min-width:104px}.cb-ab.pri{min-width:176px}.cb-abl .cb-ab svg{display:none}body:not(.xl) #hdr{gap:0 12px!important}body:not(.xl) #hdr #nav a{padding:0 9px}.cb-grl{display:none}}
 @media(max-width:700px){
 :root{--tabh:calc(60px + env(safe-area-inset-bottom));--barh:calc(180px + env(safe-area-inset-bottom))}
 body:not(.xl):is([data-v=home],[data-v=season],[data-v=years],[data-v=online],[data-v=dsim]) .bgl{background-image:url(img/bg-field-m.jpg)}
@@ -1130,7 +1137,7 @@ body:not(.xl) #tabbar a{justify-content:center;padding:0;color:var(--sub);font-w
 body:not(.xl):has(.subnav2),body:not(.xl){padding-bottom:calc(var(--tabh) + 12px)!important}body:not(.xl):has(.cb-abar){padding-bottom:calc(var(--barh) + 12px)!important}
 body:not(.xl) .ofnav{position:static!important;background:none!important;border:0!important;padding:0!important;margin:0 0 8px!important;backdrop-filter:none}
 .cb-abar{bottom:var(--tabh);height:120px;padding:8px 16px 4px;flex-direction:column;align-items:stretch;gap:8px;justify-content:flex-start}
-.cb-abl{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px}.cb-abr{gap:8px}.cb-ab{height:46px;min-width:0;padding:0 8px;font-size:15px;gap:7px}.cb-abl .cb-ab svg{display:none}.cb-abr{justify-content:flex-end}.cb-abr .cb-ab{height:54px;min-width:0;flex:1 1 0;padding:0 2px;font-size:13.5px;letter-spacing:-.03em}.cb-abr .cb-ab.pri{min-width:0;flex:0 0 56%;font-size:18px}.cb-ab em{padding:0 6px}
+.cb-abl{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px}.cb-abr{gap:8px}.cb-ab{height:46px;min-width:0;padding:0 8px;font-size:15px;gap:7px}.cb-abl .cb-ab svg{display:none}.cb-abr{justify-content:flex-end}.cb-abr .cb-ab{height:54px;min-width:0;flex:1 1 0;padding:0 2px;font-size:13.5px;letter-spacing:-.03em}.cb-abr .cb-ab.pri{min-width:0;flex:0 0 50%;font-size:17px}.cb-ab em{padding:0 6px}
 .cb-stg{padding:16px 0 20px}.cb-stvs{display:block}.cb-stvs>div,.cb-stvs>div:first-child,.cb-stvs>div:last-child{text-align:center}.cb-stvs b{font-size:42px}.cb-stvs span{font-size:16px;min-height:24px}.cb-stvs em{display:block;font-size:22px;margin:6px 0 0}.cb-stg p{font-size:14px}
 body:not(.xl)[data-v=season] .cb-stg,body:not(.xl)[data-v=years] .cb-stg,body:not(.xl)[data-v=online] .cb-stg{padding:10px 0 14px}
 .cb-gls{width:100%;border-radius:0;padding:8px 14px;display:block;background:var(--barbg)}.cb-gst{display:flex;align-items:center;gap:12px}.cb-gst b{font-size:16px}.cb-gout{margin:0}.cb-gl{width:100%;font-size:18px}.cb-gl td,.cb-gl th{min-width:0;padding:5px 1px}.cb-gl tbody th{font-size:14px;max-width:92px}.cb-gl td.r{font-size:22px}
@@ -3489,6 +3496,7 @@ function bldModal(){const c0=byId[S.bmodal];if(!c0)return '';const c=simCard(c0)
 //  · tix.prem / block / star / gg / ch / ex / legend / abr / pick (econ.js TIX 참고)
 // 형식: {id:'nYYYYMMDD-x', d:'YYYY-MM-DD', t:'제목', b:['바뀐 점 한 줄', ...], rw:{tix:{pk_n:10}}}
 var NOTICES=[
+{id:'n1224b',d:'2026-12-25',t:'아래 버튼 모양 변경',b:['화면 아래 버튼을 사선 모양으로 바꿨습니다. 버튼 자리와 크기는 그대로입니다.'],rw:{tix:{pk_n:10}}},
 {id:'n1224a',d:'2026-12-24',t:'홈·경기 화면 새 디자인',b:['홈과 경기 화면을 새로 꾸몄습니다. 경기 버튼은 모든 모드에서 화면 아래 같은 자리에 있습니다.','공지·쿠폰·가이드·구단 설정은 오른쪽 위 아이콘으로, 순위·박스스코어·하이라이트는 창으로 열립니다.','폰의 하위 메뉴는 화면 위로 옮겼습니다.'],rw:{tix:{pk_n:10}}},
 {id:'n1216b',d:'2026-12-17',t:'라이벌 더비·FA 이적 팀컬러 상향',b:['이름 붙은 라이벌 더비 5종과 FA 이적 인연 27종 팀컬러가 S칸(4/3, 정신력 +2)으로 올라갑니다.','FA 이적 인연은 그 선수의 두 팀 시절 카드가 모두 덱에 있어야 발동합니다.','라이벌 듀얼은 같은 덱의 더비·FA 이적 효과와 겹치지 않습니다.'],rw:{tix:{pk_n:10}}},
 {id:'n1216a',d:'2026-12-16',t:'카드 능력치·코스트 개편',b:['적게 뛴 시즌의 카드(타자 150타석, 투수 상대 타자 200명 미만)는 출전한 만큼만 능력치가 반영되도록 바뀌었어요.','코스트는 충분히 뛴 카드끼리 비교해서 다시 정했어요. 짧게 뛴 고코스트 카드 일부가 많이 뛴 카드로 바뀌었어요.'],rw:{tix:{pk_n:10,prem:1}},prem:1},
@@ -4933,7 +4941,7 @@ const NAVS={home:[['home','홈']],play:[['season','주간 리그'],['years','연
 const NAVG=Object.fromEntries(Object.entries(NAVS).flatMap(([g,L])=>L.map(([h])=>[h,g])));NAVG.card='cards';NAVG.game='play';NAVG.guide='home';NAVG.lineup='play';NAVG.mission='home';
 const NAVN={home:'홈',play:'경기',team:'내 팀',gear:'강화',cards:'카드',store:'상점'};
 const view=()=>{const h=location.hash.slice(1);return ROUTES[h]?h:'home'};
-const BUILD='90c861ce7c';
+const BUILD='126892aeea';
 const TABI={gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v2h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4V5a1 1 0 0 1 1-1zm1 3h4V6h-4zM3 12h18v1.6H3z" fill="currentColor"/></svg>',home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>',play:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 5.5q3 6.5 0 13M17 5.5q-3 6.5 0 13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><circle cx="17" cy="9" r="2.8" fill="currentColor" opacity=".7"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5zM15 14c4 0 7 2 7 6h-5" fill="currentColor"/></svg>',cards:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="12" height="16" rx="2" fill="currentColor" opacity=".55"/><rect x="4" y="6" width="12" height="16" rx="2" fill="currentColor"/></svg>',store:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.3 11H5.3z" fill="currentColor"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',guide:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="currentColor"/></svg>'};
 const tabbarHTML=(k,g)=>`<nav id="tabbar" aria-label="메뉴">${Object.keys(NAVS).map(gk=>{const on=gk==='guide'?k==='guide':gk===g&&k!=='guide',h=gk==='guide'?'guide':(NAVS[gk].find(([x])=>x===S['lastTab_'+gk])||NAVS[gk][0])[0];return `<a href="#${h}" class="${on?'on':''}"${on?' aria-current="page"':''}>${TABI[gk]}<span>${gk==='guide'?'가이드':NAVN[gk]}</span></a>`}).join('')}</nav>`;
 function headA(k,g){const M=NAVS[g]||[],L=k==='home'||k==='game'?NAVS.play:M,nw=ntcDays().some(([,L])=>L.some(n=>n.rw&&!(S.ntc||{})[n.id])),D0=ntcDays()[0],ib=(at,ic,n,dot)=>`<button class="cb-hib" ${at} aria-label="${n}" title="${n}">${ICO[ic]}${dot?'<i></i>':''}</button>`;
