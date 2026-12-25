@@ -124,6 +124,17 @@ function loadCards(json){
 // 미리 계산한 카드 파일 읽기(2026-12-09 폰 로딩 속도): 빌드(tools/precards.js)가 loadCards 결과를 열 단위로 저장. 결과 객체(키 순서 포함)는 loadCards와 같음(빌드 때 자동 확인)
 //  cols=모든 카드에 있는 값, sp=일부 카드만. enc(줄인 열): r=능력치 배열(타자 BK·투수 PKEY 순), ri·psi=r·ps+기준점 이동(SH), st·xb·bo=실제 기록 x로 계산,
 //  tab=같은 값 목록 번호(카드마다 새로 복사), dict=문자열 목록 번호, def=대부분 같은 값+예외, id·pk=이름 등으로 만들고 예외만 저장
+// ── 선수 식별(SJ 2026-12-25 동명이인): c.pk는 이름+출신고라 출신고가 빈 선수(외국인 등)는 동명이인이 섞임 → 출생연도까지 봐서 실제 같은 사람만 묶음
+// 출생연도 자료가 틀렸거나 같은 해에 태어난 동명이인은 아래 표로 바로잡음. [이름, 투타, 구단들, 시작 연도, 끝 연도, 묶음 표시]
+const WHO_FIX=[['박종호','B','LG',1992,1994,1973],['박종호','B','삼성',1994,1994,'삼성'],['박영진','P','삼성',2000,2000,'삼성'],['김유신','P','KIA',2018,2018,'KIA'],['박정환','B','삼성',2000,2000,1977],['김기태','P','삼성',2007,2012,1987],['정성훈','B','해태 KIA',1999,2001,1980],['이진영','B','KT',2017,2018,1980],['이진영','B','KIA',2019,2020,1997],['강동우','B','한화',2013,2013,1974],['최원준','B','KIA',2016,2019,1997],['김도환','B','삼성',2019,2020,2000],['박상원','P','한화',2017,2017,1994],['이정훈','P','넥센',2016,2016,1977],['이민호','P','LG',2020,2022,2001],['박건우','B','NC',2025,2026,1990],['이상호','B','LG KT',2022,2023,1989],['김민성','B','LG',2022,2023,1988],['최우석','P','NC',2024,2024,2005],['김태훈','P','삼성',2025,2025,1992],['최승민','B','NC',2019,2019,1996],['박한결','B','NC',2023,2024,2004],['김민석','B','롯데 두산',2023,2025,2004],['김정운','P','KT',2023,2023,2004],
+  ['가르시아','B','한화',2011,2011,1975],['가르시아','B','한화',2002,2002,'루이스'],['앤더슨','P','KIA',2023,2023,'숀'],['스미스','P','SK',2003,2003,'트래비스'],['이상훈','P','삼성 두산',1990,2003,'삼성'],['김기덕','P','LG',1991,1996,'LG'],['김상진','P','해태',1996,1998,1977],['이승호','P','SK',2000,2004,1981],['정대현','P','롯데',2015,2016,1978],['이원석','B','키움',2023,2024,'키움']];
+const WHO_N=new Set(WHO_FIX.map(x=>x[0])),whoFix=c=>{const f=WHO_N.has(c.name)&&WHO_FIX.find(([n,t,tm,a,z])=>n===c.name&&t===c.type&&c.year>=a&&c.year<=z&&tm.split(' ').includes(c.team));return f?f[5]:c.name==='이승현'&&c.type==='P'&&/#2/.test(c.id)?2002:null};
+let WHO=null;
+function whoOf(c){if(!WHO){const N={},HS={},TN={},I=[];
+    for(const x of CARDS){if(x.v==='FL')continue;const f=whoFix(x),h=f==null?x.hs0||x.hs:null,g=x.name+'|'+(f==null?x.b:f)+'|'+x.type,m=(x.id.match(/#\d+/)||[''])[0],e={x,h,g,m,y:g+x.year+x.team};I.push(e);if(h)(HS[g]=HS[g]||new Set()).add(h);if(!x.v)N[e.y]=(N[e.y]|0)+1}
+    for(const e of I)if(e.m&&N[e.y]>1)TN[e.g]=1; // 같은 해 같은 구단에 두 명이면 '#2' 카드는 다른 사람
+    WHO=new Map(I.map(e=>[e.x,e.g.slice(0,-1)+(e.h||(HS[e.g]&&HS[e.g].size===1?[...HS[e.g]][0]:e.x.type))+(TN[e.g]?e.m:'')]))}
+  return WHO.get(c)||c.id}
 function loadPre(j){const K=j.keys,n=j.n,E=j.enc||{},X=j.aux.x,SH={};for(const T of ['B','P'])SCALE_F[T]=j.g.sf[T].slice();LGX=j.g.lgx;
   for(const T of ['B','P']){const ks=T==='B'?BK:PKEY;SH[T]=Object.fromEntries(ks.map((k,i)=>[k,Math.round(70*(1-SCALE_F[T][i]))]))}
   const cp=v=>{if(v===null||typeof v!=='object')return v;if(Array.isArray(v)){const o=new Array(v.length);for(let q=0;q<v.length;q++)o[q]=cp(v[q]);return o}const o={};for(const k in v)o[k]=cp(v[k]);return o};
@@ -511,7 +522,7 @@ const SUP_MAX=2;
 // 선수 합성 조합 규칙: 재료 3장이 공통점을 가지면 결과가 그 범위에서 나오거나 확률이 오른다. 여러 규칙이 겹치면 모두 적용
 // up = [+1, +2, +3] 확률(기본 70/25/5)
 function synthRules(cs){const all=f=>cs.length===3&&cs.every(f),same=k=>all(c=>c[k]!=null&&c[k]===cs[0][k]),L=[];let up=[.70,.25,.05],gg=false;
-  if(same('pk'))L.push({n:'같은 선수 3장 → 목표 코스트 안에서 그 선수의 다른 시즌 카드',player:1});
+  if(all(c=>whoOf(c)===whoOf(cs[0])))L.push({n:'같은 선수 3장 → 목표 코스트 안에서 그 선수의 다른 시즌 카드',player:1});
   else{
     if(same('year')&&same('team'))L.push({n:`같은 팀(${cs[0].year} ${cs[0].team}) → 그 팀 선수`,f:c=>c.year===cs[0].year&&c.team===cs[0].team});
     else{if(same('line'))L.push({n:`같은 구단 계보(${cs[0].line}) → 그 계보 선수`,f:c=>c.line===cs[0].line});
@@ -526,7 +537,7 @@ function synthRules(cs){const all=f=>cs.length===3&&cs.every(f),same=k=>all(c=>c
   else if(same('cost')){up=[.55,.35,.10];L.push({n:'같은 코스트 3장 → +2 이상 확률 45%'})}
   {const n=cs.filter(c=>c.v==='EX').length,s=cs.filter(c=>c.v==='GG'||c.v==='AS'||c.v==='MV'||c.v==='DF'||c.v==='KM').length;if(n===3)L.unshift({n:'EX 3장 → EX 1장 확정 (평균 코스트 이상'+(cs.every(c=>c.line===cs[0].line)?', 같은 구단':'')+')'});else if(n===2)L.unshift({n:'EX 2장 → EX 50%'});else if(n===1&&s===2)L.unshift({n:'EX 1장 + 특별 2장 → EX 25%, 실패해도 골든글러브판'})}
   if(all(c=>c.v==='GG'||c.v==='EX'||c.v==='AS'||c.v==='CH'||c.v==='MV'||c.v==='DF'||c.v==='KM')){gg=true;L.push({n:'특별 카드 3장(골글·수비상·올스타·커하·MVP·KS MVP·EX) → 특별판 25% (골글판, 없으면 커하판)'})}
-  const player=L.some(x=>x.player)?c=>c.pk===cs[0].pk&&!cs.some(m=>m.year===c.year):null;return {list:L,up,gg,player}}
+  const player=L.some(x=>x.player)?c=>whoOf(c)===whoOf(cs[0])&&!cs.some(m=>m.year===c.year):null;return {list:L,up,gg,player}}
 const L3same=cs=>cs.every(c=>c.line===cs[0].line);
 // opt.ex: 결과에서 뺄 구단 계보(line) 목록, 최대 SYN_EX_MAX개. 걸러서 후보가 없으면 제외를 무시
 const SYN_EX_MAX=3,SYN_EX10=.05;
@@ -557,7 +568,7 @@ function synth(kind,mats,locks,opt){
         const hi=P.filter(c=>c.cost>a&&c.cost<=t).sort((x,y)=>Math.abs(x.cost-t)-Math.abs(y.cost-t));if(hi.length){out=pick(hi.filter(c=>c.cost===hi[0].cost));break}}
       if(!fs.length){const Z=CARDS.filter(c=>base(c)&&c.cost===t);out=pick(Z.length?Z:CARDS.filter(c=>c.v!=='EX'&&c.v!=='AS'&&c.cost===t));break}fs=fs.slice(0,-1)}
     if(R.gg&&out.v!=='GG'&&out.v!=='CH'&&rnd()<.25){const g=CARDS.find(c=>c.v==='GG'&&c.pk===out.pk&&c.year===out.year)||CARDS.find(c=>c.v==='CH'&&c.pk===out.pk&&c.year===out.year&&okL(c));if(g)out=g;else{const Q=CARDS.filter(c=>(c.v==='GG'||c.v==='CH')&&!c.mx&&okL(c)&&c.cost===out.cost&&c.type===out.type);if(Q.length)out=pick(Q)}} // 같은 선수 특별판이 없으면 같은 코스트·같은 투타의 골글/커하 중 하나
-    return {kind,out:out.id,cost:out.cost,rules:R.list.filter(x=>R.player?x.player&&out.pk===cs[0].pk:(!x.f||fs.includes(x.f))).map(x=>x.n).concat(exN?[exN]:[])}}
+    return {kind,out:out.id,cost:out.cost,rules:R.list.filter(x=>R.player?x.player&&whoOf(out)===whoOf(cs[0]):(!x.f||fs.includes(x.f))).map(x=>x.n).concat(exN?[exN]:[])}}
   if(kind==='b'){if(mats.length!==2)return {err:'블록 2개 필요'};const t=mats[0].t;if(mats.some(b=>b.t!==t))return {err:'같은 종류(타자용/투수용) 블록만 합성 가능'};
     const order='CBAS',a=order.indexOf(mats[0].g),b=order.indexOf(mats[1].g),u=rnd();/* 블록 합성 확률(SJ 2026-11-30: 최하급끼리도 낮은 확률로 S급). 같은 등급: +3 1% · +2 4% · +1 55% · 그대로 40%. 다른 등급: 높은 쪽 기준 +2 1% · +1 4% · 그대로 95% */const up=a===b?(u<.01?3:u<.05?2:u<.60?1:0):(u<.01?2:u<.05?1:0),g=order[Math.min(3,Math.max(a,b)+up)];return {kind,out:mkBlock(t,g),up}}
   if(kind==='s'){if(mats.some(x=>x!==mats[0]))return {err:'같은 서포트 카드 3장 필요'};if(mats[0].endsWith('+'))return {err:'강화판은 합성 불가'};return {kind,out:mats[0]+'+'}}
@@ -810,4 +821,4 @@ function teamYear(key){const [y,t]=key.split(' '),ids=TEAMYEARS[key],c=byId[ids[
   return {name:`${y} ${t}`,full:`${y} ${t}`,key,color:LINE_COLOR[c.line]||'#555',...tyFill(key,bestLineup(ids)),rotIdx:0}}
 function teamOvr(T){const cs=[...T.lineup.map(x=>x.id),...(T.bench||[]),...T.rot,...T.pen].map(id=>byId[id]).filter(Boolean);return Math.round(cs.reduce((s,c)=>s+c.ovr,0)/Math.max(1,cs.length))}
 function rr(n){const t=[...Array(n).keys()],R=[];for(let r=0;r<n-1;r++){const pr=[];for(let i=0;i<n/2;i++){const a=t[i],b=t[n-1-i];pr.push(r%2?[a,b]:[b,a])}R.push(pr);t.splice(1,0,t.pop())}return R}
-if(typeof module!=='undefined'&&typeof window==='undefined')module.exports={skMul,fatStreak,SCALE_F,envOf,KCAL,setMEN:v=>{MEN_K=v},PEN_RL,setPW,AGAIN_SETS,againCount,againName,CHAMPS,isChamp,RTIER,DTIER,TIER_FX,ptTier,potMul,abCapC,NAT_SETS,natHit,ARM_N,armOf,ptGrades,ptLetter,FAT,fatAdd,fatRest,fatSP,FX_TARGETS,FX_T_BY,FA_LINKS,ERA_SETS,LINE_UNIONS,RIVALS,CH_WILD,AB_MUL,abMul,abGain,abCap,EX_MAX,exCount,exErr,exTrim,SYN_EX_MAX,baseId,condMin,sameTY,FX_FAM,pkt,ADJ,ADJ_PCT,adjPair,adjBonus,ABD,AB_BY,AB_CAP,ABG,ageOf,abAge,abRoll,SK_MUL,BO_PEN,BO_TH,BO_PA,BO_OBP,BO_OPS,rates,boKey,boScore,boOf,slotBo,boOk,PAT,patOf,openCount,isOpen,TCARDS,TC_BY,SUPS,SUP_BY,synth,clash,battery,TAC_DEF,MANAGERS,tactic,loadCards,loadPre,preGlobals,get CARDS(){return CARDS},get byId(){return byId},get TEAMYEARS(){return TEAMYEARS},simTeam,mkGame,pa,simAll,teamYear,bestLineup,teamOvr,rr,teamColor,fxK,FXG,mkBlock,cellsOf,canPlace,skillOf,setRnd:f=>{rnd=f}};
+if(typeof module!=='undefined'&&typeof window==='undefined')module.exports={whoOf,skMul,fatStreak,SCALE_F,envOf,KCAL,setMEN:v=>{MEN_K=v},PEN_RL,setPW,AGAIN_SETS,againCount,againName,CHAMPS,isChamp,RTIER,DTIER,TIER_FX,ptTier,potMul,abCapC,NAT_SETS,natHit,ARM_N,armOf,ptGrades,ptLetter,FAT,fatAdd,fatRest,fatSP,FX_TARGETS,FX_T_BY,FA_LINKS,ERA_SETS,LINE_UNIONS,RIVALS,CH_WILD,AB_MUL,abMul,abGain,abCap,EX_MAX,exCount,exErr,exTrim,SYN_EX_MAX,baseId,condMin,sameTY,FX_FAM,pkt,ADJ,ADJ_PCT,adjPair,adjBonus,ABD,AB_BY,AB_CAP,ABG,ageOf,abAge,abRoll,SK_MUL,BO_PEN,BO_TH,BO_PA,BO_OBP,BO_OPS,rates,boKey,boScore,boOf,slotBo,boOk,PAT,patOf,openCount,isOpen,TCARDS,TC_BY,SUPS,SUP_BY,synth,clash,battery,TAC_DEF,MANAGERS,tactic,loadCards,loadPre,preGlobals,get CARDS(){return CARDS},get byId(){return byId},get TEAMYEARS(){return TEAMYEARS},simTeam,mkGame,pa,simAll,teamYear,bestLineup,teamOvr,rr,teamColor,fxK,FXG,mkBlock,cellsOf,canPlace,skillOf,setRnd:f=>{rnd=f}};

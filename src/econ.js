@@ -236,12 +236,12 @@ function eqOnly(S,cardId,byId){const o={},c=byId[cardId];for(const it of S.eq||[
 // 장비 + 카드 강화. 화면 막대·경기·친구 리그가 모두 이 값을 씀
 function cardEq(S,cardId,byId){const o=eqOnly(S,cardId,byId);for(const k of enhOf(S,cardId))o[k]=(o[k]|0)+1;return o}
 // ── 카드 강화(SJ 2026-12-25) ─────────────────────────────────
-// 같은 선수(연도·구단 무관, c.pk) 카드 1장 → 2장 → 3장을 써서 단계마다 고른 능력치 +1, 3강까지 합계 +3. 실패·하락 없음, 코스트 그대로
+// 같은 선수(연도·구단 무관, core2 whoOf: 동명이인 제외) 카드 1장 → 2장 → 3장을 써서 단계마다 고른 능력치 +1, 3강까지 합계 +3. 실패·하락 없음, 코스트 그대로
 // S.enh[카드 id]=['con','pow',…] (길이 = 단계, 값 = 그 단계에 올린 능력치)
 const ENH_MAX=3,enhOf=(S,id)=>(S.enh||{})[id]||[];
-function enhance(S,byId,id,k,mats){const c=byId[id],L=enhOf(S,id),use={};if(!c||!((S.owned[id]|0)>0))return {err:'없는 카드'};
+function enhance(S,byId,id,k,mats,who=c=>c.pk){const c=byId[id],L=enhOf(S,id),use={};if(!c||!((S.owned[id]|0)>0))return {err:'없는 카드'};
   if(L.length>=ENH_MAX)return {err:'강화 끝난 카드'};if(!c.r||c.r[k]==null)return {err:'능력치 선택'};if(mats.length!==L.length+1)return {err:`재료 ${L.length+1}장 선택`};
-  for(const m of mats){if(!byId[m]||byId[m].pk!==c.pk)return {err:'같은 선수만 재료로 사용'};use[m]=(use[m]|0)+1}
+  for(const m of mats){if(!byId[m]||who(byId[m])!==who(c))return {err:'같은 선수만 재료로 사용'};use[m]=(use[m]|0)+1}
   for(const m in use)if((S.owned[m]|0)-use[m]<(m===id||enhOf(S,m).length?1:0))return {err:'재료 부족'};
   for(const m in use){S.owned[m]-=use[m];if(S.owned[m]<=0){delete S.owned[m];(S.gone=S.gone||{})[m]=Date.now()}}
   S.enh={...(S.enh||{}),[id]:[...L,k]};return {lv:L.length+1}}
